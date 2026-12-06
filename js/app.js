@@ -1,7 +1,7 @@
 // Apps Taklimat Agensi – paparan & navigasi (hash router)
-import * as DB from './db.js';
-import * as S from './surat.js';
-import * as U from './util.js';
+import * as DB from './db.js?v=6';
+import * as S from './surat.js?v=6';
+import * as U from './util.js?v=6';
 const { esc, pill, CFG } = U;
 
 const $app = document.getElementById('app');

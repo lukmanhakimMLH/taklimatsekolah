@@ -8,7 +8,7 @@ import {
   getFirestore, connectFirestoreEmulator, doc, collection, getDoc, getDocs, setDoc, updateDoc, deleteDoc, query, where,
   writeBatch, runTransaction, serverTimestamp, Timestamp, arrayUnion,
 } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
-import { CFG, normalize, normId, kodTKL, luput, BOLEH_PINDAH, AKTIF } from './util.js';
+import { CFG, normalize, normId, kodTKL, luput, BOLEH_PINDAH, AKTIF } from './util.js?v=6';
 
 const EMU = new URLSearchParams(location.search).has('emu');
 const app = initializeApp(EMU ? { apiKey: 'demo', projectId: new URLSearchParams(location.search).get('emu') || 'demo-tkl', authDomain: 'localhost' } : CFG.firebase);
