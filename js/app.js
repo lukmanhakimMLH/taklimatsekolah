@@ -1,7 +1,7 @@
 // Apps Taklimat Agensi – paparan & navigasi (hash router)
-import * as DB from './db.js?v=6';
-import * as S from './surat.js?v=6';
-import * as U from './util.js?v=6';
+import * as DB from './db.js?v=7';
+import * as S from './surat.js?v=7';
+import * as U from './util.js?v=7';
 const { esc, pill, CFG } = U;
 
 const $app = document.getElementById('app');
@@ -263,7 +263,7 @@ r('/dashboard', async () => {
   const ps = await mine();
   const c = k => ps.filter(p => k.includes(p.status)).length;
   const dahEmail = ps.filter(p => p.status === 'dah_email');
-  const perluFU = dahEmail.filter(p => U.hariSejak(p.lastActivity) >= 3 || U.hariLagi(p.lastActivity) <= 10).length;
+  const belumFU = dahEmail.filter(p => !fuN(p)).length, sedangFU = dahEmail.filter(p => fuN(p) > 0).length;
   const hampir = ps.filter(p => ['surat_siap', 'dah_email'].includes(p.status) && U.hariLagi(p.lastActivity) <= 10).length;
   const rekod = ps.filter(p => p.status === 'dapat_taklimat' && tkTarikh(p) < U.hariIni()).length;
   const masalah = dahEmail.filter(p => p.emailStatus === 'bermasalah').length;
@@ -301,8 +301,8 @@ r('/dashboard', async () => {
   ${ingat ? al('warn', '#/senarai/follow-up', `⏰ ${ingat} peringatan follow up hari ini`, 'Anda minta diingatkan hari ini.') : ''}
   <div class="boxes">
     <a class="box b1" href="#/senarai/surat"><div class="i">✉</div><b>Surat</b><small>Belum email</small><div class="n">${c(['surat_siap'])}</div></a>
-    <a class="box b2" href="#/senarai/dah-email"><div class="i">➤</div><b>Dah Email</b><small>Tunggu jawapan</small><div class="n">${dahEmail.length}</div></a>
-    <a class="box b3" href="#/senarai/follow-up"><div class="i">↻</div><b>Follow Up</b><small>Perlu tindakan</small><div class="n">${perluFU}</div></a>
+    <a class="box b2" href="#/senarai/dah-email"><div class="i">➤</div><b>Dah Email</b><small>Belum follow up</small><div class="n">${belumFU}</div></a>
+    <a class="box b3" href="#/senarai/follow-up"><div class="i">↻</div><b>Follow Up</b><small>Sedang follow up</small><div class="n">${sedangFU}</div></a>
   </div>
   <div class="boxes2">
     <a class="box2 g" href="#/senarai/dapat">✓ Dapat Taklimat<small>${c(['dapat_taklimat', 'selesai'])} agensi</small></a>
@@ -313,8 +313,8 @@ r('/dashboard', async () => {
 
 const SENARAI = {
   'surat': ['Surat (belum email)', p => p.status === 'surat_siap'],
-  'dah-email': ['Dah Email', p => p.status === 'dah_email'],
-  'follow-up': ['Follow Up', p => p.status === 'dah_email'],
+  'dah-email': ['Dah Email (belum follow up)', p => p.status === 'dah_email' && !fuN(p)],
+  'follow-up': ['Follow Up', p => p.status === 'dah_email' && fuN(p) > 0],
   'dapat': ['Dapat Taklimat', p => ['dapat_taklimat', 'selesai'].includes(p.status)],
   'tak-berjaya': ['Tak Berjaya', p => ['tak_berjaya', 'dilepaskan'].includes(p.status)],
   'semua': ['Semua Permohonan', () => true],
@@ -341,7 +341,7 @@ r('/senarai/:jenis', async ({ jenis }, q) => {
     const hampir = rows.filter(p => U.hariLagi(p.lastActivity) <= 10).length;
     if (hampir) top = `<div class="alert err small">⚠ <b>${hampir} agensi</b> akan dilepaskan tidak lama lagi. Follow up untuk kekalkan.</div>`;
     const lepas = ps.filter(p => p.status === 'dilepaskan').sort((a, b) => tms(b.closedAt) - tms(a.closedAt)).slice(0, 5);
-    return render({ title: X[0], back: '#/dashboard', body: top + (rows.map(p => item(p)).join('') || '<div class="empty">Tiada agensi untuk di-follow up.</div>') + (lepas.length ? `<h3>Baru dilepaskan</h3><div style="opacity:.65">${lepas.map(p => item(p)).join('')}</div>` : '') });
+    return render({ title: X[0], back: '#/dashboard', body: top + (rows.map(p => item(p)).join('') || '<div class="empty">Belum ada agensi yang di-follow up.<br>Buka agensi di <a href="#/senarai/dah-email">Dah Email</a> dan tekan + FOLLOW UP.</div>') + (lepas.length ? `<h3>Baru dilepaskan</h3><div style="opacity:.65">${lepas.map(p => item(p)).join('')}</div>` : '') });
   }
   const search = `<form data-f="cari" data-base="#/senarai/${jenis}"><input name="q" placeholder="🔍 Cari agensi…" value="${esc(q.q)}"><input type="hidden" name="tab" value="${esc(q.tab || '')}"></form><div style="height:10px"></div>`;
   return render({ title: X[0], back: '#/dashboard', tone: jenis === 'tak-berjaya' ? 'red' : '', body: search + top + (rows.map(p => item(p)).join('') || '<div class="empty">Tiada rekod.</div>') });
