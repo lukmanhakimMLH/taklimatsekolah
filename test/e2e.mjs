@@ -198,7 +198,11 @@ try {
     await ali.fill('#nota', nota); await ali.click('button:has-text("SIMPAN FOLLOW UP")'); await flash(ali);
   }
   await ali.waitForSelector('text=Follow up kali ke-2'); await shot(ali, '10-followup');
-  ok('Follow up kali ke-1 & ke-2 dikira automatik');
+  await ali.goto(URL0 + '#/dashboard'); await ali.waitForSelector('.boxes');
+  assert.equal((await ali.locator('.box.b3 .n').textContent()).trim(), '1', 'Follow Up box');
+  assert.equal((await ali.locator('.box.b2 .n').textContent()).trim(), '0', 'Dah Email box');
+  await ali.goto(URL0 + '#/senarai/follow-up'); await ali.waitForSelector('text=Politeknik Mersing');
+  ok('Follow up kali ke-1 & ke-2 dikira automatik; agensi pindah dari kotak Dah Email ke Follow Up');
 
   // 9. Dapat taklimat → hasil
   await ali.goto(URL0 + `#/p/${p1}/dapat`); await ali.waitForSelector('#tarikh');

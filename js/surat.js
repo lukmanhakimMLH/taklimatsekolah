@@ -1,5 +1,5 @@
 // Pakej permohonan: surat (jsPDF) + kertas kerja (templat PDF diisi dengan pdf-lib) + lampiran sokongan
-import { CFG, tarikh, toDate, esc, alamatSebaris, kodEmail } from './util.js?v=6';
+import { CFG, tarikh, toDate, esc, alamatSebaris, kodEmail } from './util.js?v=7';
 
 const BULAN_PENUH = ['Januari', 'Februari', 'Mac', 'April', 'Mei', 'Jun', 'Julai', 'Ogos', 'September', 'Oktober', 'November', 'Disember'];
 const tarikhPanjang = t => { const d = toDate(t) || new Date(); return `${d.getDate()} ${BULAN_PENUH[d.getMonth()]} ${d.getFullYear()}`; };
