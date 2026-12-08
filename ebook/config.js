@@ -14,5 +14,5 @@ window.EB_CONFIG = {
   // Pautan bayaran (cth bil ToyyibPay / Billplz / Stripe). Kosongkan jika tiada.
   pautanBayar: '',
   // No. WhatsApp untuk sahkan bayaran / jadi klien, format 60123456789. Kosongkan jika tiada.
-  whatsapp: '',
+  whatsapp: '60197784918',
 };
