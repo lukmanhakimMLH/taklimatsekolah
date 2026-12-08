@@ -1,0 +1,205 @@
+// Ujian hujung-ke-hujung Apps Ebook (folder ebook/) – Firebase Emulator + Playwright.
+// Jalankan: cd test && npm install && npm run test:ebook
+// PDF contoh: EBOOK_PDF_PERCUMA=/laluan/a.pdf EBOOK_PDF_PREMIUM=/laluan/b.pdf (jika tiada, PDF kecil dijana)
+import http from 'node:http';
+import fs from 'node:fs';
+import path from 'node:path';
+import assert from 'node:assert';
+import { fileURLToPath } from 'node:url';
+import { chromium, devices } from 'playwright';
+
+const DIR = path.dirname(fileURLToPath(import.meta.url));
+const ROOT = path.join(DIR, '..');
+const PROJ = 'demo-tkl';
+const FS = `http://127.0.0.1:8080/v1/projects/${PROJ}/databases/(default)/documents`;
+const AUTH = 'http://127.0.0.1:9099/identitytoolkit.googleapis.com/v1';
+const SHOTS = process.env.SHOTS || '';
+let n = 0;
+const ok = m => console.log(`  ✓ ${++n}. ${m}`);
+
+const MIME = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.svg': 'image/svg+xml', '.png': 'image/png' };
+const server = http.createServer((req, res) => {
+  const f = path.join(ROOT, decodeURIComponent(req.url.split('?')[0]).replace(/\/$/, '/index.html'));
+  if (!f.startsWith(ROOT) || !fs.existsSync(f)) { res.writeHead(404); return res.end(); }
+  res.writeHead(200, { 'Content-Type': MIME[path.extname(f)] || 'application/octet-stream' }); fs.createReadStream(f).pipe(res);
+}).listen(0);
+const BASE = `http://localhost:${server.address().port}`;
+
+const j = async (url, opt = {}) => { const r = await fetch(url, { ...opt, headers: { 'Content-Type': 'application/json', ...(opt.headers || {}) } }); const t = await r.text(); return { status: r.status, body: t ? JSON.parse(t) : {} }; };
+const login = async email => (await j(`${AUTH}/accounts:signInWithPassword?key=x`, { method: 'POST', body: JSON.stringify({ email, password: 'rahsia123', returnSecureToken: true }) })).body;
+const owner = { Authorization: 'Bearer owner' };
+const bearer = t => ({ Authorization: 'Bearer ' + t.idToken });
+const get = (p, h = owner) => j(`${FS}/${p}`, { headers: h });
+async function patch(p, fields, h = owner) {
+  const mask = Object.keys(fields).map(k => `updateMask.fieldPaths=${k}`).join('&');
+  return j(`${FS}/${p}?${mask}`, { method: 'PATCH', headers: h, body: JSON.stringify({ fields }) });
+}
+
+const browser = await chromium.launch(fs.existsSync('/opt/pw-browsers/chromium') ? { executablePath: '/opt/pw-browsers/chromium' } : {});
+const VENDOR = path.join(DIR, 'vendor');
+// PDF contoh dijana dengan Chromium
+async function pdfKecil(tajuk, n) {
+  const pg = await browser.newPage();
+  await pg.setContent(`<title>${tajuk}</title>` + Array.from({ length: n }, (_, i) => `<div style="height:190mm;page-break-after:always;font:bold 28px sans-serif;color:#14213d;padding:40px">${tajuk}<br>Halaman ${i + 1}</div>`).join(''));
+  const out = path.join(DIR, `.${tajuk.replace(/\W+/g, '_')}.pdf`);
+  await pg.pdf({ path: out, format: 'A5' }); await pg.close(); return out;
+}
+async function halaman() {
+  const c = await browser.newContext({ ...devices['iPhone 13'], baseURL: BASE });
+  await c.route(/gstatic\.com\/firebasejs\/10\.12\.2\/(.+)$/, r => r.fulfill({ path: path.join(VENDOR, r.request().url().split('/').pop()), contentType: 'text/javascript' }));
+  await c.route(/cdnjs\.cloudflare\.com\/.*pdf\.worker\.min\.js/, r => r.fulfill({ path: path.join(VENDOR, 'pdf.worker.min.js'), contentType: 'text/javascript' }));
+  await c.route(/cdnjs\.cloudflare\.com\/.*pdf\.min\.js/, r => r.fulfill({ path: path.join(VENDOR, 'pdf.min.js'), contentType: 'text/javascript' }));
+  await c.route(/lukmanhakimmlh\.github\.io\/BIJAKKEWANGAN/, r => r.fulfill({ body: '<h1>Bijak Kewangan</h1>', contentType: 'text/html' }));
+  const p = await c.newPage();
+  p.on('pageerror', e => console.log('   [pageerror]', e.message));
+  p.on('dialog', d => d.accept());
+  return p;
+}
+const shot = async (p, name, full = true) => { if (SHOTS) { await p.waitForTimeout(250); await p.screenshot({ path: path.join(SHOTS, name + '.png'), fullPage: full }); } };
+const URL0 = `/ebook/?emu=${PROJ}`;
+const flash = p => p.locator('.flash').first().textContent({ timeout: 10000 });
+
+async function daftar(p, v) {
+  await p.goto(URL0 + '#/daftar');
+  for (const k of ['nama', 'telefon', 'email', 'ic', 'jawatan', 'agensi']) await p.fill('#' + k, v[k]);
+  await p.fill('#password', 'rahsia123'); await p.fill('#password2', 'rahsia123');
+  await p.click('button:has-text("DAFTAR")');
+}
+const keluar = async p => { await p.click('button:has-text("Keluar")'); await p.waitForURL('**#/login'); };
+
+try {
+  const pdfA = process.env.EBOOK_PDF_PERCUMA || await pdfKecil('Ebook Percuma Ujian', 3);
+  const pdfB = process.env.EBOOK_PDF_PREMIUM || await pdfKecil('Ebook Premium Ujian', 2);
+  assert(pdfA && pdfB, 'perlu PDF contoh');
+
+  // 1. Admin daftar dahulu
+  const A = await halaman();
+  await daftar(A, { nama: 'Lukman Hakim', telefon: '0123456789', email: 'admin@x.my', ic: '880101-01-5555', jawatan: 'Penceramah', agensi: 'Qaizer Group' });
+  assert.match(await flash(A), /ADMIN/);
+  await A.waitForSelector('a.chip:has-text("Admin")');
+  ok('Pendaftar pertama menjadi ADMIN');
+
+  // 2. Admin muat naik ebook (PDF → gambar halaman)
+  await A.goto(URL0 + '#/admin/ebook');
+  await A.setInputFiles('input[name=pdf]', pdfA); await A.check('input[name=percuma]');
+  await A.click('button:has-text("MUAT NAIK")');
+  assert.match(await flash(A), /1 ebook dimuat naik/);
+  await A.setInputFiles('input[name=pdf]', pdfB);
+  await A.click('button:has-text("MUAT NAIK")');
+  await A.waitForSelector('.ebrow >> nth=1', { timeout: 120000 });
+  const ebs = (await j(`${FS}/eb_ebooks`, { headers: owner })).body.documents;
+  assert.equal(ebs.length, 2);
+  const idOf = pc => ebs.find(e => e.fields.percuma.booleanValue === pc).name.split('/').pop();
+  const idA = idOf(true), idB = idOf(false);
+  await shot(A, 'eb-admin-ebook');
+  ok('Admin muat naik 2 ebook (1 percuma, 1 premium) – PDF ditukar kepada halaman gambar');
+
+  // 3. Peserta daftar → dashboard
+  const P = await halaman();
+  await daftar(P, { nama: 'Siti Aminah binti Ali', telefon: '019-876 5432', email: 'siti@x.my', ic: '900202-03-1234', jawatan: 'Guru DG44', agensi: 'SK Taman Merdeka' });
+  await P.waitForSelector('.profil');
+  const prof = await P.locator('.profil').textContent();
+  for (const t of ['Siti Aminah binti Ali', '0198765432', 'siti@x.my', '900202-03-1234', 'Guru DG44', 'SK Taman Merdeka', 'AKSES PERCUMA']) assert(prof.includes(t), t);
+  assert(await P.locator('.duo >> text=Belum disemak').count());
+  assert(await P.locator('.duo .ebk.kunci').count() === 1, 'ebook percuma dikunci sebelum semakan');
+  await shot(P, 'eb-1-belum-semak');
+  ok('Peserta daftar: maklumat di atas, ebook percuma dikunci sehingga semakan');
+
+  // 4. IC sama tidak boleh daftar dua kali
+  const X = await halaman();
+  await daftar(X, { nama: 'Orang Lain', telefon: '0111111111', email: 'lain@x.my', ic: '900202031234', jawatan: 'Kerani', agensi: 'JPN' });
+  assert.match(await flash(X), /No\. IC ini sudah didaftarkan/);
+  assert.match((await login('lain@x.my')).error?.message || '', /EMAIL_NOT_FOUND|INVALID_LOGIN/, 'akaun auth dibuang');
+  ok('No. IC yang sama ditolak (akaun Auth dibuang semula)');
+
+  // 5. Peraturan: tidak boleh baca halaman sebelum semakan; tidak boleh naikkan akses sendiri
+  const tP = await login('siti@x.my');
+  assert.equal((await get(`eb_ebooks/${idA}/hal/1`, bearer(tP))).status, 403);
+  assert.equal((await patch(`eb_users/${tP.localId}`, { akses: { stringValue: 'klien' } }, bearer(tP))).status, 403);
+  assert.equal((await patch(`eb_semakan/900202031234`, { pendapatan: { integerValue: 1 } }, bearer(tP))).status, 403);
+  ok('Peraturan: halaman ebook tertutup, peserta tidak boleh ubah akses / semakan sendiri');
+
+  // 6. Klik ebook premium & Rancang Kewangan → mesej takaful / RM999
+  await P.click('.rancang');
+  const m = await P.locator('.mbox').textContent();
+  assert.match(m, /belum subscribe mana-mana plan takaful/); assert.match(m, /RM999/); assert.match(m, /setahun/);
+  await shot(P, 'eb-2-mesej-kunci', false);
+  await P.click('.mbox button:has-text("Tutup")');
+  await P.click('.grid .ebk.kunci');
+  assert.match(await P.locator('.mbox').textContent(), /plan takaful/);
+  await P.click('.mbox button:has-text("Tutup")');
+  await P.goto(URL0 + '#/rancang'); await P.waitForSelector('.mbox');
+  assert.equal(await P.locator('iframe.rframe').count(), 0);
+  ok('Ebook premium & Rancang Kewangan dikunci: "Maaf anda belum subscribe… RM999 setahun"');
+
+  // 7. Penceramah isi semakan
+  await A.goto(URL0 + '#/admin/semakan');
+  await A.fill('input[name=ic]', '900202-03-1234'); await A.click('button:has-text("TERUSKAN")');
+  await A.waitForSelector('form[data-f=semakan]');
+  await A.fill('input[name=pendapatan]', '4000'); await A.fill('input[name=bersihSlip]', '1700');
+  await A.fill('input[name=kereta]', '650'); await A.fill('input[name=kadKredit]', '200'); await A.fill('input[name=payLater]', '150');
+  await A.fill('textarea[name=catatan]', 'Langsaikan PayLater dahulu.');
+  assert.match(await A.locator('#live').textContent(), /17\.5%/);
+  await shot(A, 'eb-admin-semakan');
+  await A.click('button:has-text("SIMPAN SEMAKAN")');
+  assert.match(await flash(A), /Semakan disimpan/);
+  ok('Penceramah isi semakan ikut No. IC (kiraan langsung 42.5% slip / 17.5% sebenar)');
+
+  // 8. Peserta nampak semakan & boleh baca ebook percuma
+  await P.goto(URL0 + '#/'); await P.reload(); await P.waitForSelector('.sm-ring');
+  assert.match(await P.locator('.sm-ring').textContent(), /17\.5%.*MERAH/s);
+  await shot(P, 'eb-3-dashboard');
+  await P.click('.duo .ebk'); await P.waitForSelector('.pembaca canvas', { timeout: 20000 });
+  assert.equal(await P.locator('.pembaca img').count(), 0, 'tiada <img> dalam pembaca');
+  await shot(P, 'eb-4-pembaca', false);
+  await P.goto(URL0 + '#/semakan'); await P.waitForSelector('.tb');
+  assert.match(await P.locator('.tb').textContent(), /RM700\.00/);
+  await shot(P, 'eb-5-semakan');
+  assert.equal((await get(`eb_ebooks/${idA}/hal/1`, bearer(tP))).status, 200);
+  assert.equal((await get(`eb_ebooks/${idB}/hal/1`, bearer(tP))).status, 403);
+  ok('Selepas semakan: Detail Semakan dipapar, ebook percuma boleh dibaca (canvas + tera air), premium masih ditutup');
+
+  // 9. Admin rekod bayaran RM999 → akses penuh 1 tahun
+  await A.goto(URL0 + '#/admin');
+  await A.click('.li:has-text("Siti Aminah")');
+  await A.click('button:has-text("Rekod bayaran RM999")');
+  assert.match(await flash(A), /Akses dikemas kini/);
+  await P.goto(URL0 + '#/'); await P.reload(); await P.waitForSelector('.profil');
+  assert.match(await P.locator('.profil').textContent(), /AKSES PENUH · hingga/);
+  assert.equal(await P.locator('.grid .ebk.kunci').count(), 0);
+  await P.click('.rancang'); await P.waitForSelector('iframe.rframe');
+  assert.equal((await get(`eb_ebooks/${idB}/hal/1`, bearer(tP))).status, 200);
+  ok('Bayaran RM999 direkod: semua ebook + Rancang Kewangan dibuka (sah 1 tahun)');
+
+  // 10. Tamat tempoh → dikunci semula
+  await patch(`eb_users/${tP.localId}`, { aksesHingga: { timestampValue: new Date(Date.now() - 86400000).toISOString() } });
+  assert.equal((await get(`eb_ebooks/${idB}/hal/1`, bearer(tP))).status, 403);
+  await P.goto(URL0 + '#/'); await P.reload(); await P.waitForSelector('.rancang.kunci');
+  await P.click('.rancang'); assert.match(await P.locator('.mbox').textContent(), /telah tamat/);
+  ok('Akses bayaran tamat selepas 1 tahun → dikunci semula');
+
+  // 11. Klien takaful → akses penuh tanpa had
+  await A.reload(); await A.click('button:has-text("Jadikan KLIEN TAKAFUL")');
+  assert.match(await flash(A), /Akses dikemas kini/);
+  assert.equal((await get(`eb_ebooks/${idB}/hal/1`, bearer(tP))).status, 200);
+  ok('Jadikan klien takaful → akses penuh');
+
+  // 12. Penceramah: boleh semakan, tidak boleh urus ebook / akses
+  const C = await halaman();
+  await daftar(C, { nama: 'Penceramah Dua', telefon: '0133333333', email: 'pen@x.my', ic: '850505-05-5050', jawatan: 'Penceramah', agensi: 'Qaizer' });
+  await C.waitForSelector('.profil');
+  const tC = await login('pen@x.my');
+  await A.goto(URL0 + '#/admin'); await A.click('.li:has-text("Penceramah Dua")');
+  await A.click('.seg button:has-text("penceramah")'); assert.match(await flash(A), /Peranan/);
+  assert.equal((await patch(`eb_semakan/700101011111`, { pendapatan: { integerValue: 3000 }, bersihSlip: { integerValue: 2000 } }, bearer(tC))).status, 200);
+  assert.equal((await patch(`eb_ebooks/${idA}`, { percuma: { booleanValue: false } }, bearer(tC))).status, 403);
+  assert.equal((await patch(`eb_users/${tP.localId}`, { akses: { stringValue: 'free' } }, bearer(tC))).status, 403);
+  ok('Penceramah boleh isi semakan; tidak boleh ubah ebook atau akses');
+
+  console.log(`\nSEMUA ${n} UJIAN LULUS`);
+} catch (e) {
+  console.error('\n✗ GAGAL:', e); process.exitCode = 1;
+} finally {
+  await browser.close(); server.close();
+  for (const f of fs.readdirSync(DIR)) if (f.startsWith('.') && f.endsWith('.pdf')) fs.unlinkSync(path.join(DIR, f));
+}
