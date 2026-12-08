@@ -1,0 +1,44 @@
+# Panduan – Financial Apps (Ebook Peserta Taklimat)
+
+Apps untuk peserta taklimat penjawat awam. Pautan: **https://lukmanhakimmlh.github.io/taklimatsekolah/ebook/**
+
+Guna **projek Firebase yang sama** dengan apps Taklimat Agensi (`qaizer-taklimat`). Data disimpan dalam koleksi `eb_*` – tidak bertembung.
+
+## Aliran
+
+1. Taklimat → peserta buka pautan → **Daftar** (Nama, No. tel, Email, No. IC, Jawatan, Agensi).
+2. Penceramah buat **semakan gaji** (Admin → *+ Semakan* → masukkan No. IC). Boleh dibuat sebelum atau selepas peserta daftar – dipadankan melalui No. IC.
+3. Selepas semakan direkod → **ebook percuma dibuka** + **Detail Semakan** dipapar.
+4. Ebook premium & **Rancang Kewangan** dikunci → mesej *"Maaf anda belum subscribe mana-mana plan takaful lagi…"*.
+5. Admin buka akses penuh: **Jadikan KLIEN TAKAFUL** (tiada had masa) atau **Rekod bayaran RM999** (sah 1 tahun, kemudian dikunci semula automatik).
+
+## Pasang (sekali sahaja, ~5 minit)
+
+1. **Kemas kini peraturan Firestore**: Firebase Console → Firestore Database → **Rules** → padam semua → tampal isi [`../firestore.rules`](../firestore.rules) → **Publish**.
+   (Fail ini sudah mengandungi peraturan apps Taklimat Agensi + apps ebook.)
+2. Buka pautan apps → **Daftar dahulu**. **Orang pertama yang daftar = ADMIN.** Pastikan anda daftar sebelum kongsi pautan.
+3. Admin → tab **Ebook** → pilih fail PDF (boleh pilih banyak serentak) → tanda *PERCUMA* untuk ebook percuma → **Muat naik**.
+   - Muat naik ebook percuma dahulu (tanda kotak), kemudian ebook premium (tanpa tanda).
+   - Biarkan halaman terbuka sehingga siap (≈1–2 minit setiap ebook).
+4. Isi `config.js`:
+   - `whatsapp`: no. WhatsApp anda (cth `60123456789`) – butang "subscribe plan takaful" & "bayar RM999" akan buka WhatsApp dengan mesej siap.
+   - `pautanBayar`: (pilihan) pautan bil ToyyibPay / Billplz untuk RM999.
+5. Lantik penceramah lain: minta mereka daftar → Admin → klik nama → Peranan → **penceramah**.
+
+## Perlindungan ebook
+
+- PDF **tidak disimpan** dalam repo (repo awam). Admin muat naik terus ke Firebase; setiap halaman disimpan sebagai gambar dan **hanya boleh dibaca** oleh yang layak (dikuatkuasa oleh peraturan Firestore, bukan sekadar sorok butang).
+- Tiada butang muat turun; halaman dilukis pada *canvas* (tiada fail gambar untuk disimpan); tekan lama / klik kanan / pilih teks / cetak disekat.
+- Setiap halaman ada **tera air** nama, No. IC (separa) & no. telefon pembaca – jika ada yang tangkap skrin dan kongsi, anda tahu siapa.
+- Skrin dikaburkan bila apps ditukar / ditinggalkan, dan bila kekunci Print Screen ditekan (komputer).
+
+> ⚠️ Jujur: **tiada laman web yang boleh menyekat butang tangkap skrin telefon 100%** (iPhone & Android). Tera air ialah pencegah utama. Jika perlu sekatan penuh, apps perlu dibungkus sebagai apps Android/iOS sebenar (Android boleh sekat tangkap skrin sepenuhnya).
+>
+> Apps **Rancang Kewangan** (BIJAKKEWANGAN) dibuka dalam apps ini untuk yang layak sahaja, tetapi pautan asalnya masih awam di GitHub Pages – sesiapa yang tahu pautan itu boleh membukanya terus.
+
+## Ujian
+
+```bash
+cd test && npm install && npm run test:ebook
+```
+12 senario: admin pertama, muat naik PDF, daftar peserta, IC berganda, peraturan keselamatan, mesej kunci, semakan, baca ebook, bayar RM999, tamat 1 tahun, klien takaful, peranan penceramah.

@@ -125,5 +125,73 @@ service cloud.firestore {
       allow read: if isAdmin();
       allow create: if isRobot();
     }
+
+    // =================================================================
+    //  APPS EBOOK (folder ebook/) – koleksi eb_*
+    // =================================================================
+    function ebHas() { return signedIn() && exists(/databases/$(db)/documents/eb_users/$(request.auth.uid)); }
+    function ebMe() { return get(/databases/$(db)/documents/eb_users/$(request.auth.uid)).data; }
+    function ebAdmin() { return ebHas() && ebMe().role == 'admin'; }
+    function ebStaf() { return ebHas() && ebMe().role in ['admin', 'penceramah']; }
+    // Akses penuh: klien takaful, atau bayar RM999 (sah sehingga aksesHingga, 1 tahun)
+    function ebPenuh() {
+      return ebMe().akses == 'klien' || (ebMe().akses == 'bayar' && ebMe().aksesHingga > request.time);
+    }
+    // Boleh baca halaman ebook: staf, klien, atau ebook percuma + semakan sudah direkod
+    function ebBolehBaca(id) {
+      return ebHas() && (ebMe().role in ['admin', 'penceramah'] || ebPenuh()
+        || (get(/databases/$(db)/documents/eb_ebooks/$(id)).data.percuma == true && exists(/databases/$(db)/documents/eb_semakan/$(ebMe().ic))));
+    }
+    function ebProfilOk(d) {
+      return d.nama is string && d.nama.size() > 1 && d.nama.size() < 120
+        && d.telefon is string && d.telefon.size() < 20
+        && d.jawatan is string && d.jawatan.size() < 120
+        && d.agensi is string && d.agensi.size() < 160;
+    }
+
+    match /eb_meta/admin {
+      allow read: if signedIn();
+      allow create: if signedIn() && request.resource.data.uid == request.auth.uid;
+    }
+    match /eb_users/{uid} {
+      allow read: if signedIn() && (request.auth.uid == uid || ebStaf());
+      allow create: if signedIn() && request.auth.uid == uid
+        && ebProfilOk(request.resource.data)
+        && request.resource.data.ic.matches('^[0-9]{12}$')
+        && request.resource.data.akses == 'free'
+        && getAfter(/databases/$(db)/documents/eb_ic/$(request.resource.data.ic)).data.uid == uid
+        && (request.resource.data.role == 'peserta'
+            || (request.resource.data.role == 'admin' && getAfter(/databases/$(db)/documents/eb_meta/admin).data.uid == uid));
+      // peserta kemas kini profil sendiri (bukan IC, email, peranan atau akses)
+      allow update: if signedIn() && request.auth.uid == uid && ebProfilOk(request.resource.data)
+        && changed().hasOnly(['nama', 'telefon', 'jawatan', 'agensi', 'updatedAt']);
+      // admin: tukar akses (free / klien takaful / bayar 1 tahun) & peranan pengguna lain
+      allow update: if ebAdmin() && request.auth.uid != uid
+        && changed().hasOnly(['akses', 'aksesOleh', 'aksesAt', 'aksesHingga', 'role', 'updatedAt'])
+        && request.resource.data.akses in ['free', 'klien', 'bayar']
+        && (request.resource.data.akses != 'bayar' || request.resource.data.aksesHingga is timestamp)
+        && request.resource.data.role in ['peserta', 'penceramah', 'admin'];
+      allow delete: if ebAdmin() && request.auth.uid != uid;
+    }
+    // indeks No. IC → uid (satu IC satu akaun)
+    match /eb_ic/{ic} {
+      allow read: if signedIn();
+      allow create: if signedIn() && request.resource.data.uid == request.auth.uid
+        && getAfter(/databases/$(db)/documents/eb_users/$(request.auth.uid)).data.ic == ic;
+      allow delete: if ebAdmin();
+    }
+    // semakan gaji – diisi penceramah/admin; peserta baca semakan IC sendiri sahaja
+    match /eb_semakan/{ic} {
+      allow read: if ebStaf() || (ebHas() && ebMe().ic == ic);
+      allow write: if ebStaf() && ic.matches('^[0-9]{12}$');
+    }
+    match /eb_ebooks/{id} {
+      allow read: if ebHas();
+      allow write: if ebAdmin();
+      match /hal/{n} {
+        allow read: if ebBolehBaca(id);
+        allow write: if ebAdmin();
+      }
+    }
   }
 }
