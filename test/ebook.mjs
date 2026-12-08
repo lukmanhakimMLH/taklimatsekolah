@@ -101,7 +101,7 @@ try {
   const prof = await P.locator('.profil').textContent();
   for (const t of ['Siti Aminah binti Ali', '0198765432', 'siti@x.my', '900202-03-1234', 'Guru DG44', 'SK Taman Merdeka', 'AKSES PERCUMA']) assert(prof.includes(t), t);
   assert(await P.locator('.duo >> text=Belum disemak').count());
-  assert(await P.locator('.duo .ebk.kunci').count() === 1, 'ebook percuma dikunci sebelum semakan');
+  assert(await P.locator('.ebk.lebar.kunci').count() === 1, 'ebook percuma dikunci sebelum semakan');
   await shot(P, 'eb-1-belum-semak');
   ok('Peserta daftar: maklumat di atas, ebook percuma dikunci sehingga semakan');
 
@@ -142,14 +142,15 @@ try {
   assert.match(await A.locator('#live').textContent(), /17\.5%/);
   await shot(A, 'eb-admin-semakan');
   await A.click('button:has-text("SIMPAN SEMAKAN")');
-  assert.match(await flash(A), /Semakan disimpan/);
+  assert.match(await flash(A), /Semakan gaji disimpan/);
+  assert.match(await A.locator('.ulasan').first().textContent(), /sebenar 17\.5%/);
   ok('Penceramah isi semakan ikut No. IC (kiraan langsung 42.5% slip / 17.5% sebenar)');
 
   // 8. Peserta nampak semakan & boleh baca ebook percuma
   await P.goto(URL0 + '#/'); await P.reload(); await P.waitForSelector('.sm-ring');
   assert.match(await P.locator('.sm-ring').textContent(), /17\.5%.*MERAH/s);
   await shot(P, 'eb-3-dashboard');
-  await P.click('.duo .ebk'); await P.waitForSelector('.pembaca canvas', { timeout: 20000 });
+  await P.click('.ebk.lebar'); await P.waitForSelector('.pembaca canvas', { timeout: 20000 });
   assert.equal(await P.locator('.pembaca img').count(), 0, 'tiada <img> dalam pembaca');
   await shot(P, 'eb-4-pembaca', false);
   await P.goto(URL0 + '#/semakan'); await P.waitForSelector('.tb');
@@ -158,6 +159,34 @@ try {
   assert.equal((await get(`eb_ebooks/${idA}/hal/1`, bearer(tP))).status, 200);
   assert.equal((await get(`eb_ebooks/${idB}/hal/1`, bearer(tP))).status, 403);
   ok('Selepas semakan: Detail Semakan dipapar, ebook percuma boleh dibaca (canvas + tera air), premium masih ditutup');
+
+  // 8b. SPEKAR (contoh penyata ANGKASA) – peserta lain, tanpa semakan gaji
+  const K = await halaman();
+  await daftar(K, { nama: 'Nur Aina binti Ahmad', telefon: '0122222222', email: 'aina@x.my', ic: '800315-01-4321', jawatan: 'Guru', agensi: 'SMK Taman Contoh' });
+  await K.waitForSelector('.ebk.lebar.kunci');
+  await A.goto(URL0 + '#/admin/semakan/800315014321'); await A.waitForSelector('form[data-f=spekar][data-ic="800315014321"]');
+  const baris = [['D0222', 'Pinjaman', '456.90', '092011', '072031'], ['JL505', 'Yuran', '7', '122014', 'P'], ['W0011', 'Pinjaman', '179', '092012', '042013'], ['W0035', 'Pinjaman', '656', '022015', '042033']];
+  for (const [i, [kod, jenis, rmv, mula, akhir]] of baris.entries()) {
+    if (i) await A.click('button:has-text("Tambah baris")');
+    const b = A.locator('.baris').nth(i);
+    await b.locator('[name=kod]').fill(kod); await b.locator('[name=jenis]').selectOption(jenis);
+    await b.locator('[name=jumlah]').fill(rmv); await b.locator('[name=mula]').fill(mula);
+    if (akhir === 'P') await b.locator('[name=pencen]').check(); else await b.locator('[name=akhir]').fill(akhir);
+  }
+  assert.match(await A.locator('.baris').first().locator('.org').textContent(), /KOPERASI WAWASAN MALAYSIA BERHAD/);
+  await A.click('button:has-text("SIMPAN SPEKAR")');
+  assert.match(await flash(A), /SPEKAR disimpan/);
+  const ul = await A.locator('.ulasan').last().textContent();
+  assert.match(ul, /RM1,119\.90/); assert.match(ul, /overlap/); assert.match(ul, /2 pinjaman aktif/);
+  await shot(A, 'eb-admin-spekar');
+  await K.reload(); await K.waitForSelector('.sm-ring.sp');
+  assert.equal(await K.locator('.ebk.lebar.kunci').count(), 0, 'ebook percuma dibuka selepas SPEKAR sahaja');
+  await shot(K, 'eb-6-dashboard-spekar');
+  await K.click('a:has-text("Lihat butiran")'); await K.waitForSelector('.tb.sp');
+  const tb = await K.locator('.tb.sp').textContent();
+  assert.match(tb, /Sampai pencen/); assert.match(tb, /KESATUAN PERKHIDMATAN PERGURUAN SEMENANJUNG/); assert.doesNotMatch(tb, /Anggaran/);
+  await shot(K, 'eb-7-spekar');
+  ok('SPEKAR manual: kod → nama organisasi, 9999 = Sampai pencen, ulasan (overlap, jumlah), peserta nampak jadual ringkas & ebook percuma dibuka');
 
   // 9. Admin rekod bayaran RM999 → akses penuh 1 tahun
   await A.goto(URL0 + '#/admin');

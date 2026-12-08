@@ -1,5 +1,6 @@
 // Financial Apps – ebook & semakan untuk peserta taklimat penjawat awam (hash router, tanpa server)
 import * as DB from './db.js?v=3';
+import { KOD } from './kod-organisasi.js?v=1';
 
 const CFG = window.EB_CONFIG || {};
 const HARGA = CFG.harga || 999;
@@ -35,6 +36,71 @@ export function kira(s) {
 }
 const ZON = { hijau: ['🟢 HIJAU', 'Ada ruang simpan dan melabur. Jaga kedudukan ini.'], kuning: ['🟡 KUNING', 'Masih ok, tetapi satu pinjaman lagi boleh tolak anda ke zon merah. Berhenti tambah hutang.'], merah: ['🔴 MERAH', 'Bahaya. Mulakan pelan penyelamat dalam ebook percuma anda (Bab 5).'] };
 const pct = n => (Math.round(n * 10) / 10).toFixed(1) + '%';
+const adaGaji = sm => !!sm && Number(sm.pendapatan) > 0;
+const adaSpekar = sm => !!sm && Array.isArray(sm.spekar) && sm.spekar.length > 0;
+
+// Ulasan automatik Semakan Gaji
+function ulasanGaji(sm, k) {
+  const u = [];
+  const potPct = k.A ? k.potongan / k.A * 100 : 0;
+  u.push(k.pSlip < 40
+    ? `Gaji bersih dalam slip ${pct(k.pSlip)} – <b>bawah had 40%</b>. Potongan baru melalui gaji tidak akan diluluskan.`
+    : `Gaji bersih dalam slip ${pct(k.pSlip)} – lepas had 40% di atas kertas.`);
+  if (potPct >= 50) u.push(`Potongan dalam slip sudah ${pct(potPct)} daripada pendapatan. Elak overlap dan pinjaman baru.`);
+  if (k.C > 0) {
+    const luar = [['ansuran kereta', sm.kereta], ['kad kredit', sm.kadKredit], ['PayLater', sm.payLater], ['lain-lain', sm.lainLuar]].filter(x => Number(x[1]) > 0).sort((a, b) => b[1] - a[1]);
+    u.push(`Hutang luar slip ${rm(k.C)} sebulan (${pct(k.C / k.A * 100)} pendapatan) menjadikan gaji bersih <b>sebenar ${pct(k.pSebenar)}</b>. Terbesar: ${luar[0][0]} ${rm(luar[0][1])}.`);
+  }
+  u.push(`Zon ${ZON[k.zon][0]} – ${ZON[k.zon][1]}`);
+  if (Number(sm.kadKredit) + Number(sm.payLater) > 0) u.push('Langsaikan kad kredit & PayLater dahulu – kadar faedahnya paling tinggi.');
+  if (k.D < 1500) u.push(`Baki ${rm(k.D)} sebulan untuk makan, minyak, bil & anak sangat ketat. Bina dana kecemasan kecil dahulu.`);
+  return u;
+}
+
+// SPEKAR: MM/YYYY → indeks bulan; 9999 = sampai pencen
+const bulanIdx = t => { const m = String(t || '').match(/^(\d{1,2})\/(\d{4})$/); return m ? Number(m[2]) * 12 + Number(m[1]) - 1 : null; };
+const sampaiPencen = t => /9999/.test(String(t || ''));
+const fmtAkhir = t => sampaiPencen(t) ? 'Sampai pencen' : (t || '-');
+const kini = () => { const d = new Date(); return d.getFullYear() * 12 + d.getMonth(); };
+function tahunLahir(ic) {
+  if (!ic || ic.length !== 12) return null;
+  const yy = Number(ic.slice(0, 2)), now = new Date().getFullYear() % 100;
+  return (yy > now ? 1900 : 2000) + yy;
+}
+function kiraSpekar(list, ic) {
+  const n = kini(), lahir = tahunLahir(ic);
+  const rows = (list || []).map(r => {
+    const akhir = bulanIdx(r.akhir), pencen = sampaiPencen(r.akhir);
+    const aktif = pencen || akhir == null || akhir >= n;
+    const baki = !pencen && akhir != null && aktif ? akhir - n + 1 : null;
+    return { ...r, nama: KOD[String(r.kod || '').toUpperCase()] || r.nama || 'Kod tidak dikenali', aktif, pencen, baki,
+      anggaran: r.jenis === 'Pinjaman' && baki ? baki * Number(r.jumlah || 0) : 0,
+      umurTamat: lahir && akhir != null && !pencen ? Math.floor(akhir / 12) - lahir : null };
+  });
+  const aktif = rows.filter(r => r.aktif);
+  const pinjaman = aktif.filter(r => r.jenis === 'Pinjaman');
+  return { rows, aktif, pinjaman, jumlah: aktif.reduce((a, r) => a + Number(r.jumlah || 0), 0),
+    anggaran: pinjaman.reduce((a, r) => a + r.anggaran, 0), lahir,
+    terlewat: pinjaman.filter(r => r.baki).sort((a, b) => b.baki - a.baki)[0] || null };
+}
+function ulasanSpekar(s, sm) {
+  const u = [];
+  u.push(`Jumlah potongan ANGKASA aktif <b>${rm(s.jumlah)}</b> sebulan daripada ${new Set(s.aktif.map(r => r.nama)).size} organisasi.`);
+  if (adaGaji(sm)) u.push(`Ini ${pct(s.jumlah / Number(sm.pendapatan) * 100)} daripada jumlah pendapatan.`);
+  if (s.pinjaman.length) {
+    u.push(`${s.pinjaman.length} pinjaman aktif, anggaran baki keseluruhan ~${rm(s.anggaran)} (bayaran bulanan × bulan berbaki).`);
+    const t = s.terlewat;
+    if (t) u.push(`Pinjaman paling lama: ${esc(t.nama)} tamat ${t.akhir} (${t.baki} bulan lagi${t.umurTamat ? `, umur ~${t.umurTamat}` : ''}).`);
+    s.pinjaman.filter(r => r.umurTamat && r.umurTamat >= 60).forEach(r => u.push(`⚠️ ${esc(r.nama)} tamat selepas umur pencen (${r.umurTamat}). Pendapatan pencen lebih rendah – rancang langsai awal.`));
+  }
+  const tamatPinjam = s.rows.filter(r => !r.aktif && r.jenis === 'Pinjaman');
+  const ov = [...new Set(s.pinjaman.filter(r => tamatPinjam.some(x => x.nama === r.nama)).map(r => r.nama))];
+  ov.forEach(n => u.push(`Ada pinjaman lama yang sudah tamat dan pinjaman baru dengan ${esc(n)} – kemungkinan <b>overlap</b>. Semak jumlah sebenar yang dibayar.`));
+  const pencen = s.aktif.filter(r => r.pencen);
+  if (pencen.length) u.push(`${pencen.length} potongan sampai pencen (${rm(pencen.reduce((a, r) => a + Number(r.jumlah || 0), 0))} sebulan) – yuran/simpanan.`);
+  return u;
+}
+const senaraiUlasan = u => `<ul class="ulasan">${u.map(x => `<li>${x}</li>`).join('')}</ul>`;
 
 // ---------- rangka halaman ----------
 function paint({ title, body, back, cls = '', bare = false }) {
@@ -221,8 +287,8 @@ ACTS.lupa = async () => {
 };
 
 // ================= DASHBOARD PESERTA =================
-const kulit = (e, { kunci, label }) => `
-<a class="ebk${kunci ? ' kunci' : ''}" href="${kunci ? '#' : `#/baca/${esc(e.id)}`}" ${kunci ? `data-act="${kunci}" data-apa="${esc(e.tajuk)}"` : ''}>
+const kulit = (e, { kunci, label, lebar }) => `
+<a class="ebk${kunci ? ' kunci' : ''}${lebar ? ' lebar' : ''}" href="${kunci ? '#' : `#/baca/${esc(e.id)}`}" ${kunci ? `data-act="${kunci}" data-apa="${esc(e.tajuk)}"` : ''}>
   <span class="cv">${e.cover ? `<img src="${e.cover}" alt="" draggable="false">` : '<span class="nocv">📘</span>'}${kunci ? '<span class="lk">🔒</span>' : ''}</span>
   <b>${esc(e.tajuk)}</b>
   <span class="s">${label}</span>
@@ -234,7 +300,8 @@ r('/', async () => {
   const siap = ebooks.filter(e => e.siap);
   const percuma = siap.filter(e => e.percuma), premium = siap.filter(e => !e.percuma);
   const penuh = aksesPenuh(me);
-  const k = sm ? kira(sm) : null;
+  const k = adaGaji(sm) ? kira(sm) : null;
+  const sp = adaSpekar(sm) ? kiraSpekar(sm.spekar, me.ic) : null;
   const badge = me.akses === 'klien' ? '<span class="pill g">KLIEN TAKAFUL</span>'
     : bayarAktif(me) ? `<span class="pill g">AKSES PENUH · hingga ${tarikh(me.aksesHingga)}</span>`
     : isStaf(me) ? `<span class="pill b">${me.role.toUpperCase()}</span>` : '<span class="pill">AKSES PERCUMA</span>';
@@ -254,21 +321,31 @@ r('/', async () => {
 
 <div class="duo">
   <section class="card kotak">
-    <h3>Ebook Percuma</h3>
-    ${percuma.length ? percuma.map(e => kulit(e, { kunci: !sm && !penuh ? 'kunciPercuma' : '', label: !sm && !penuh ? 'Dibuka selepas semakan' : 'Baca sekarang' })).join('')
-      : '<p class="small muted">Belum ada ebook percuma.</p>'}
-  </section>
-  <section class="card kotak">
-    <h3>Detail Semakan</h3>
+    <h3>1 · Semakan Gaji</h3>
     ${k ? `<a class="sm-ring z-${k.zon}" href="#/semakan">
         <span class="big">${pct(k.pSebenar)}</span><span class="s">gaji bersih sebenar</span>
         <span class="zon">${ZON[k.zon][0]}</span></a>
       <div class="kv"><span>Slip gaji</span><b>${pct(k.pSlip)}</b></div>
-      <div class="kv"><span>Gaji bersih sebenar</span><b>${rm(k.D)}</b></div>
-      <a class="btn sm" href="#/semakan">Lihat penuh</a>`
-    : `<div class="belum">⏳<p><b>Belum disemak</b></p><p class="small muted">Jumpa penceramah dan beri No. IC anda untuk semakan gaji.</p></div>`}
+      <div class="kv"><span>Bersih sebenar</span><b>${rm(k.D)}</b></div>
+      <a class="btn sm" href="#/semakan">Lihat ulasan</a>`
+    : `<div class="belum">⏳<p><b>Belum disemak</b></p><p class="small muted">Bawa slip gaji kepada penceramah.</p></div>`}
+  </section>
+  <section class="card kotak">
+    <h3>2 · SPEKAR</h3>
+    ${sp ? `<a class="sm-ring sp" href="#/spekar">
+        <span class="big">${rm(sp.jumlah)}</span><span class="s">potongan ANGKASA sebulan</span></a>
+      <div class="kv"><span>Potongan aktif</span><b>${sp.aktif.length}</b></div>
+      <div class="kv"><span>Pinjaman aktif</span><b>${sp.pinjaman.length}</b></div>
+      <a class="btn sm" href="#/spekar">Lihat butiran</a>`
+    : `<div class="belum">⏳<p><b>Belum disemak</b></p><p class="small muted">Penceramah akan semak SPEKAR anda.</p></div>`}
   </section>
 </div>
+
+<section class="card">
+  <h3>Ebook Percuma</h3>
+  ${percuma.length ? percuma.map(e => kulit(e, { kunci: !sm && !penuh ? 'kunciPercuma' : '', label: !sm && !penuh ? 'Dibuka selepas semakan' : 'Baca sekarang ›', lebar: true })).join('')
+    : '<p class="small muted">Belum ada ebook percuma.</p>'}
+</section>
 
 <a class="rancang${penuh ? '' : ' kunci'}" href="${penuh ? '#/rancang' : '#'}" ${penuh ? '' : 'data-act="kunci" data-apa="Rancang Kewangan Saya"'}>
   <span class="ri">📊</span><span><b>Rancang Kewangan Saya</b><span class="s">Bajet, hutang, simpanan & persaraan</span></span><span class="ra">${penuh ? '›' : '🔒'}</span>
@@ -284,10 +361,11 @@ r('/', async () => {
 
 r('/semakan', async () => {
   const sm = semakan || (await DB.getSemakan(me.ic));
-  if (!sm) return { title: 'Detail Semakan', back: '#/', body: '<div class="card center">⏳<p><b>Belum disemak.</b></p><p class="small muted">Jumpa penceramah taklimat untuk semakan gaji.</p></div>' };
+  if (!adaGaji(sm)) return { title: 'Semakan Gaji', back: '#/', body: '<div class="card center">⏳<p><b>Belum disemak.</b></p><p class="small muted">Bawa slip gaji kepada penceramah taklimat.</p></div>' };
   const k = kira(sm);
-  return { title: 'Detail Semakan', back: '#/', body: `
+  return { title: 'Semakan Gaji', back: '#/', body: `
 <div class="card sm-head z-${k.zon}"><span class="zon">${ZON[k.zon][0]}</span><span class="big">${pct(k.pSebenar)}</span><span>gaji bersih sebenar</span><p class="small">${ZON[k.zon][1]}</p></div>
+<div class="card"><h3>Ulasan</h3>${senaraiUlasan(ulasanGaji(sm, k))}</div>
 ${jadualSemakan(sm, k)}
 ${sm.catatan ? `<div class="card"><h3>Cadangan penceramah</h3><p class="pre">${esc(sm.catatan)}</p></div>` : ''}
 <p class="tiny muted center">Disemak oleh ${esc(sm.penceramah || '-')} · ${tarikh(sm.updatedAt)}. Julat zon ialah panduan praktikal, bukan peraturan rasmi.</p>` };
@@ -306,6 +384,24 @@ const jadualSemakan = (sm, k) => `
   <tr><td>% slip (B ÷ A)</td><td>${pct(k.pSlip)}</td></tr>
   <tr class="tot"><td>% sebenar (D ÷ A)</td><td>${pct(k.pSebenar)}</td></tr>
 </table></div>`;
+
+const jadualSpekar = (s, admin = false) => `
+<div class="card scroll"><table class="tb sp">
+  <tr class="hd"><td>Kod</td><td>Organisasi</td><td>Jumlah</td><td>Mula</td><td>Akhir</td>${admin ? '<td>Baki bln</td><td>Anggaran baki</td>' : ''}</tr>
+  ${s.rows.map(r => `<tr class="${r.aktif ? '' : 'tamat'}"><td><b>${esc(r.kod)}</b></td><td>${esc(r.nama)}<div class="tiny muted">${esc(r.jenis || '')}${r.aktif ? '' : ' · tamat'}</div></td>
+    <td>${rm(r.jumlah)}</td><td>${esc(r.mula || '-')}</td><td>${esc(fmtAkhir(r.akhir))}</td>
+    ${admin ? `<td>${r.baki ?? '-'}</td><td>${r.anggaran ? rm(r.anggaran) : '-'}</td>` : ''}</tr>`).join('')}
+  <tr class="tot"><td colspan="2">Jumlah potongan aktif</td><td>${rm(s.jumlah)}</td><td colspan="${admin ? 4 : 2}"></td></tr>
+</table></div>`;
+r('/spekar', async () => {
+  const sm = semakan || (await DB.getSemakan(me.ic));
+  if (!adaSpekar(sm)) return { title: 'SPEKAR', back: '#/', body: '<div class="card center">⏳<p><b>Belum disemak.</b></p><p class="small muted">Penceramah akan semak penyata SPEKAR (potongan ANGKASA) anda.</p></div>' };
+  const s = kiraSpekar(sm.spekar, me.ic);
+  return { title: 'SPEKAR', back: '#/', body: `
+<div class="card sm-head sp"><span class="big">${rm(s.jumlah)}</span><span>jumlah potongan ANGKASA aktif sebulan</span></div>
+${jadualSpekar(s)}
+<p class="tiny muted center">Disemak oleh ${esc(sm.penceramah || '-')} · ${tarikh(sm.spekarAt || sm.updatedAt)}. Rujuk penyata rasmi ANGKASA untuk pengesahan.</p>` };
+});
 
 r('/profil', () => ({ title: 'Maklumat Saya', back: '#/', body: `
 <form data-f="profil" class="card">
@@ -441,7 +537,7 @@ r('/admin/peserta/:uid', async ({ uid }) => {
   const p = await DB.getUser(uid);
   if (!p) return { title: 'Peserta', back: '#/admin', body: '<div class="card">Tidak dijumpai.</div>' };
   const sm = await DB.getSemakan(p.ic);
-  const k = sm ? kira(sm) : null;
+  const k = adaGaji(sm) ? kira(sm) : null;
   const diri = p.id === me.id;
   return { title: p.nama, back: '#/admin', body: `
 <div class="card"><div class="row1"><h2>${esc(p.nama)}</h2>${aksesPill(p)}</div>
@@ -451,8 +547,9 @@ r('/admin/peserta/:uid', async ({ uid }) => {
   <dt>Daftar</dt><dd>${tarikh(p.createdAt)}</dd>${p.aksesOleh ? `<dt>Akses oleh</dt><dd>${esc(p.aksesOleh)} · ${tarikh(p.aksesAt)}</dd>` : ''}</dl>
 </div>
 <div class="card"><h3>Semakan</h3>
-  ${k ? `<p><b class="z-t-${k.zon}">${ZON[k.zon][0]}</b> · sebenar ${pct(k.pSebenar)} · slip ${pct(k.pSlip)}</p>` : '<p class="muted">Belum disemak.</p>'}
-  <a class="btn sm" href="#/admin/semakan/${p.ic}">${k ? 'Kemas kini semakan' : 'Isi semakan'}</a>
+  <p>1 · Gaji: ${k ? `<b class="z-t-${k.zon}">${ZON[k.zon][0]}</b> · sebenar ${pct(k.pSebenar)} · slip ${pct(k.pSlip)}` : '<span class="muted">belum</span>'}</p>
+  <p>2 · SPEKAR: ${adaSpekar(sm) ? `<b>${rm(kiraSpekar(sm.spekar, p.ic).jumlah)}</b> sebulan · ${sm.spekar.length} baris` : '<span class="muted">belum</span>'}</p>
+  <a class="btn sm" href="#/admin/semakan/${p.ic}">${sm ? 'Kemas kini semakan' : 'Isi semakan'}</a>
 </div>
 ${isAdmin(me) && !diri ? `<div class="card"><h3>Akses</h3>
   <p class="small muted">Klien takaful = akses penuh tanpa had masa. Bayar RM${HARGA} = akses penuh 1 tahun dari hari ini.</p>
@@ -472,7 +569,7 @@ ACTS.padamPeserta = async ({ uid }) => { const p = await DB.getUser(uid); await 
 
 // --- Semakan (penceramah isi) ---
 r('/admin/semakan', () => ({ title: 'Semakan Baru', back: '#/admin', body: `${tabsAdmin('s')}
-<form data-f="cariIc" class="card"><h2>Semakan gaji peserta</h2>
+<form data-f="cariIc" class="card"><h2>Semakan Gaji & SPEKAR</h2>
   <label>No. IC peserta</label><input name="ic" required inputmode="numeric" maxlength="14" placeholder="cth 900101-01-1234" autofocus>
   <button class="btn">TERUSKAN</button>
   <p class="tiny muted">Peserta boleh disemak sebelum atau selepas mendaftar apps. Semakan dipadankan melalui No. IC.</p>
@@ -485,8 +582,12 @@ r('/admin/semakan/:ic', async ({ ic }) => {
   return { title: 'Semakan ' + fmtIc(ic), back: p ? `#/admin/peserta/${p.id}` : '#/admin', body: `
 <div class="card">${p ? `<b>${esc(p.nama)}</b><div class="small muted">${esc(p.jawatan)} · ${esc(p.agensi)}</div>` : '<span class="pill">Belum daftar apps</span>'}
   <div class="small">No. IC: <b>${esc(fmtIc(ic))}</b></div></div>
+${p ? '' : `<form data-f="namaSemakan" data-ic="${esc(ic)}" class="card"><label>Nama peserta (belum daftar apps)</label>
+  <div class="two"><input name="nama" value="${esc(sm?.nama || '')}" placeholder="pilihan"><button class="btn sm" style="width:auto;margin:0">Simpan</button></div></form>`}
+
 <form data-f="semakan" data-ic="${esc(ic)}" data-kira class="card">
-  ${p ? '' : `<label>Nama peserta</label><input name="nama" value="${esc(sm?.nama || '')}" placeholder="pilihan">`}
+  <h2>1 · Semakan Gaji</h2>
+  <p class="tiny muted">Taip daripada slip gaji peserta. Gambar slip tidak disimpan.</p>
   ${medan('pendapatan', 'A · Jumlah pendapatan (gaji + elaun) RM', sm, 'required')}
   ${medan('bersihSlip', 'B · Gaji bersih dalam slip RM', sm, 'required')}
   <h3>Bayaran hutang luar slip (sebulan)</h3>
@@ -496,10 +597,60 @@ r('/admin/semakan/:ic', async ({ ic }) => {
   ${medan('lainLuar', 'Lain-lain luar slip RM', sm)}
   <div class="live" id="live"></div>
   <label>Cadangan / catatan penceramah</label><textarea name="catatan" placeholder="cth Fokus langsaikan kad kredit dahulu (snowball)…">${esc(sm?.catatan || '')}</textarea>
-  <button class="btn">SIMPAN SEMAKAN</button>
+  <button class="btn">SIMPAN SEMAKAN GAJI</button>
 </form>
+${adaGaji(sm) ? `<div class="card"><h3>Ulasan automatik (dilihat peserta)</h3>${senaraiUlasan(ulasanGaji(sm, kira(sm)))}</div>` : ''}
+
+<form data-f="spekar" data-ic="${esc(ic)}" class="card">
+  <h2>2 · SPEKAR</h2>
+  <p class="tiny muted">Taip setiap potongan daripada penyata ANGKASA. Nama organisasi keluar sendiri ikut kod. Tanda "Pencen" jika tarikh akhir 9999.</p>
+  <div id="baris">${(adaSpekar(sm) ? sm.spekar : [{}]).map(barisSpekar).join('')}</div>
+  <button type="button" class="btn o sm" data-act="tambahBaris">＋ Tambah baris</button>
+  <button class="btn">SIMPAN SPEKAR</button>
+</form>
+${adaSpekar(sm) ? (s => `${jadualSpekar(s, true)}<div class="card"><h3>Ulasan SPEKAR (admin sahaja)</h3>${senaraiUlasan(ulasanSpekar(s, sm))}</div>`)(kiraSpekar(sm.spekar, ic)) : ''}
 ${sm && isAdmin(me) ? `<button class="btn o r-o" data-act="padamSemakan" data-ic="${esc(ic)}" data-confirm="Padam semakan ini? Ebook percuma peserta akan dikunci semula.">Padam semakan</button>` : ''}` };
 }, 'staf');
+const JENIS = ['Pinjaman', 'Yuran', 'Simpanan', 'Khairat / Takaful', 'Lain-lain'];
+const barisSpekar = (r = {}) => `<div class="baris">
+  <div class="two"><input name="kod" placeholder="Kod cth D0222" maxlength="6" value="${esc(r.kod || '')}" autocapitalize="characters">
+    <select name="jenis">${JENIS.map(j => `<option ${j === (r.jenis || 'Pinjaman') ? 'selected' : ''}>${j}</option>`).join('')}</select></div>
+  <div class="org tiny">${r.kod ? esc(KOD[String(r.kod).toUpperCase()] || '⚠️ Kod tidak dijumpai') : ''}</div>
+  <div class="three"><input name="jumlah" type="number" step="0.01" min="0" inputmode="decimal" placeholder="RM" value="${esc(r.jumlah ?? '')}">
+    <input name="mula" placeholder="Mula MM/YYYY" maxlength="7" inputmode="numeric" value="${esc(r.mula || '')}">
+    <input name="akhir" placeholder="Akhir MM/YYYY" maxlength="7" inputmode="numeric" value="${esc(sampaiPencen(r.akhir) ? '' : (r.akhir || ''))}" ${sampaiPencen(r.akhir) ? 'disabled' : ''}></div>
+  <div class="row1"><label class="cb"><input type="checkbox" name="pencen" ${sampaiPencen(r.akhir) ? 'checked' : ''}> Sampai pencen (9999)</label>
+    <button type="button" class="chip r" data-act="buangBaris">Buang</button></div>
+</div>`;
+ACTS.tambahBaris = () => { document.getElementById('baris').insertAdjacentHTML('beforeend', barisSpekar()); };
+ACTS.buangBaris = (d, el) => { const b = el.closest('.baris'); if (document.querySelectorAll('.baris').length > 1) b.remove(); else b.querySelectorAll('input').forEach(i => { i.value = ''; i.checked = false; i.disabled = false; }); };
+document.addEventListener('input', e => {
+  const b = e.target.closest('.baris'); if (!b) return;
+  if (e.target.name === 'kod') { const k = e.target.value.trim().toUpperCase(); b.querySelector('.org').textContent = k.length >= 5 ? (KOD[k] || '⚠️ Kod tidak dijumpai') : ''; }
+  if (['mula', 'akhir'].includes(e.target.name)) { const v = e.target.value.replace(/[^\d]/g, '').slice(0, 6); e.target.value = v.length > 2 ? v.slice(0, 2) + '/' + v.slice(2) : v; }
+});
+document.addEventListener('change', e => {
+  if (e.target.name !== 'pencen') return;
+  const a = e.target.closest('.baris').querySelector('[name=akhir]'); a.disabled = e.target.checked; if (e.target.checked) a.value = '';
+});
+FORMS.spekar = async (v, f) => {
+  const ic = f.dataset.ic, out = [];
+  for (const b of f.querySelectorAll('.baris')) {
+    const g = n => b.querySelector(`[name=${n}]`);
+    const kod = g('kod').value.trim().toUpperCase(), jumlah = Number(g('jumlah').value) || 0;
+    if (!kod && !jumlah) continue;
+    if (!kod) throw { mesej: 'Ada baris tanpa kod.' };
+    const mula = g('mula').value.trim(), akhir = g('pencen').checked ? '9999' : g('akhir').value.trim();
+    for (const [t, n] of [[mula, 'mula'], [akhir, 'akhir']]) if (t && t !== '9999' && bulanIdx(t) == null) throw { mesej: `Tarikh ${n} ${kod} mesti format MM/YYYY.` };
+    out.push({ kod, jenis: g('jenis').value, jumlah, mula, akhir });
+  }
+  if (!out.length) throw { mesej: 'Isi sekurang-kurangnya satu baris.' };
+  await DB.simpanSpekar(ic, out, me);
+  setFlash('SPEKAR disimpan. Ebook percuma peserta kini dibuka.');
+  route();
+};
+FORMS.namaSemakan = async (v, f) => { await DB.simpanSemakan(f.dataset.ic, { nama: v.nama.trim() }, me); setFlash('Nama disimpan.'); route(); };
+
 function kiraLangsung(f) {
   const v = Object.fromEntries(new FormData(f)), k = kira(v), el = f.querySelector('#live');
   if (!el) return;
@@ -509,14 +660,12 @@ function kiraLangsung(f) {
 }
 FORMS.semakan = async (v, f) => {
   const ic = f.dataset.ic, num = k => Math.max(0, Number(v[k]) || 0);
-  const data = { pendapatan: num('pendapatan'), bersihSlip: num('bersihSlip'), kereta: num('kereta'), kadKredit: num('kadKredit'), payLater: num('payLater'), lainLuar: num('lainLuar'), catatan: (v.catatan || '').trim() };
+  const data = { pendapatan: num('pendapatan'), bersihSlip: num('bersihSlip'), kereta: num('kereta'), kadKredit: num('kadKredit'), payLater: num('payLater'), lainLuar: num('lainLuar'), catatan: (v.catatan || '').trim(), gajiAt: new Date() };
   if (!data.pendapatan) throw { mesej: 'Isi jumlah pendapatan (A).' };
   if (data.bersihSlip > data.pendapatan) throw { mesej: 'Gaji bersih slip (B) tidak boleh melebihi pendapatan (A).' };
-  if (v.nama !== undefined) data.nama = v.nama.trim();
   await DB.simpanSemakan(ic, data, me);
-  setFlash('Semakan disimpan. Ebook percuma peserta kini dibuka.');
-  const p = await DB.pesertaIkutIc(ic);
-  go(p ? `#/admin/peserta/${p.id}` : '#/admin');
+  setFlash('Semakan gaji disimpan. Ebook percuma peserta kini dibuka.');
+  route();
 };
 ACTS.padamSemakan = async ({ ic }) => { await DB.padamSemakan(ic); setFlash('Semakan dipadam.'); go('#/admin'); };
 

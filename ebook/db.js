@@ -91,6 +91,7 @@ export const kemasProfil = (uid, v) => updateDoc(d('eb_users', uid), { nama: v.n
 // ---------- SEMAKAN (diisi penceramah, dikunci ikut No. IC) ----------
 export const getSemakan = async ic => data(await getDoc(d('eb_semakan', ic)));
 export const simpanSemakan = (ic, v, me) => setDoc(d('eb_semakan', ic), { ...v, ic, penceramah: me.nama, penceramahUid: me.id, updatedAt: ts() }, { merge: true });
+export const simpanSpekar = (ic, spekar, me) => setDoc(d('eb_semakan', ic), { ic, spekar, spekarAt: ts(), penceramah: me.nama, penceramahUid: me.id, updatedAt: ts() }, { merge: true });
 export const padamSemakan = ic => deleteDoc(d('eb_semakan', ic));
 export const semuaSemakan = async () => (await getDocs(collection(fs, 'eb_semakan'))).docs.map(data);
 
