@@ -196,6 +196,27 @@ try {
   assert.equal((await patch(`eb_users/${tP.localId}`, { akses: { stringValue: 'free' } }, bearer(tC))).status, 403);
   ok('Penceramah boleh isi semakan; tidak boleh ubah ebook atau akses');
 
+  // 13. Email yang sudah ada akaun Firebase (apps Taklimat Agensi) → daftar guna kata laluan sama
+  const signUp = email => j(`${AUTH}/accounts:signUp?key=x`, { method: 'POST', body: JSON.stringify({ email, password: 'rahsia123', returnSecureToken: true }) });
+  await signUp('ejen@x.my');
+  const E = await halaman();
+  await daftar(E, { nama: 'Ejen Lama', telefon: '0144444444', email: 'ejen@x.my', ic: '770707-07-7777', jawatan: 'Ejen', agensi: 'Qaizer' });
+  await E.waitForSelector('.profil');
+  assert.match(await E.locator('.profil').textContent(), /Ejen Lama/);
+  ok('Email sudah ada akaun Firebase: daftar dengan kata laluan sama → berjaya');
+
+  // 14. Akaun lama log masuk tanpa profil → borang Lengkapkan Maklumat
+  await signUp('lama@x.my');
+  const L = await halaman();
+  await L.goto(URL0 + '#/login');
+  await L.fill('#email', 'lama@x.my'); await L.fill('#password', 'rahsia123'); await L.click('button:has-text("LOG MASUK")');
+  await L.waitForSelector('form[data-f=lengkap]');
+  for (const [k, v] of Object.entries({ nama: 'Akaun Lama', telefon: '0155555555', ic: '660606066666', jawatan: 'Kerani', agensi: 'JPN' })) await L.fill('#' + k, v);
+  await L.click('button:has-text("SIMPAN")');
+  await L.waitForSelector('.profil');
+  assert.match(await L.locator('.profil').textContent(), /lama@x\.my/);
+  ok('Akaun lama log masuk → Lengkapkan Maklumat → masuk dashboard');
+
   console.log(`\nSEMUA ${n} UJIAN LULUS`);
 } catch (e) {
   console.error('\n✗ GAGAL:', e); process.exitCode = 1;

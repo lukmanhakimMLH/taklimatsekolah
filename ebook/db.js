@@ -45,10 +45,24 @@ export const logout = () => signOut(auth);
 export const resetPassword = e => sendPasswordResetEmail(auth, e);
 
 // Daftar: akaun Auth + profil + indeks No. IC (unik). Pendaftar pertama = Admin.
+// Email yang sudah ada akaun (cth apps Taklimat Agensi – Firebase sama) → log masuk & cipta profil sahaja.
 export async function daftar(v) {
-  const { user } = await createUserWithEmailAndPassword(auth, v.email, v.password);
+  let user, baru = true;
+  try {
+    ({ user } = await createUserWithEmailAndPassword(auth, v.email, v.password));
+  } catch (e) {
+    if (e.code !== 'auth/email-already-in-use') throw e;
+    try { ({ user } = await signInWithEmailAndPassword(auth, v.email, v.password)); baru = false; }
+    catch { throw ralat('Email ini sudah ada akaun (mungkin dari apps Taklimat Agensi). Daftar menggunakan kata laluan akaun itu, atau tekan "Lupa kata laluan" di halaman log masuk.'); }
+    if ((await getDoc(d('eb_users', user.uid))).exists()) throw ralat('Anda sudah berdaftar. Sila log masuk.');
+  }
+  await buatProfil(user, v, baru);
+}
+
+// Cipta profil apps ebook untuk akaun Auth sedia ada
+export async function buatProfil(user, v, buangJikaGagal = false) {
   const profil = {
-    nama: v.nama, telefon: v.telefon, email: v.email.toLowerCase(), ic: v.ic, jawatan: v.jawatan, agensi: v.agensi,
+    nama: v.nama, telefon: v.telefon, email: (user.email || v.email).toLowerCase(), ic: v.ic, jawatan: v.jawatan, agensi: v.agensi,
     role: 'peserta', akses: 'free', createdAt: ts(), updatedAt: ts(),
   };
   const cuba = async admin => {
@@ -63,9 +77,9 @@ export async function daftar(v) {
     if (meta.exists()) await cuba(false);
     else { try { await cuba(true); } catch { await cuba(false); } }
   } catch (e) {
-    // No. IC sudah dipunyai akaun lain → buang akaun Auth yang baru dicipta
+    // No. IC sudah dipunyai akaun lain
     const ic = await getDoc(d('eb_ic', v.ic)).catch(() => null);
-    await user.delete().catch(() => {});
+    if (buangJikaGagal) await user.delete().catch(() => {});
     if (ic?.exists()) throw ralat('No. IC ini sudah didaftarkan. Sila log masuk, atau hubungi admin jika ini kesilapan.');
     throw e;
   }

@@ -1,5 +1,5 @@
 // Financial Apps – ebook & semakan untuk peserta taklimat penjawat awam (hash router, tanpa server)
-import * as DB from './db.js?v=1';
+import * as DB from './db.js?v=2';
 
 const CFG = window.EB_CONFIG || {};
 const HARGA = CFG.harga || 999;
@@ -71,7 +71,7 @@ async function route() {
   for (const rt of ROUTES) {
     const m = path.match(rt.re);
     if (!m) continue;
-    if (rt.guard !== 'awam' && !me) return go('#/login');
+    if (rt.guard !== 'awam' && rt.guard !== 'lengkap' && !me) return go(DB.auth.currentUser ? '#/lengkap' : '#/login');
     if (rt.guard === 'staf' && !isStaf(me)) return go('#/');
     if (rt.guard === 'admin' && !isAdmin(me)) return go('#/admin');
     const main = $app.querySelector('main'); if (main) main.style.opacity = .5;
@@ -174,6 +174,32 @@ r('/daftar', () => me ? go('#/') : ({ title: CFG.namaApps, back: '#/login', body
 <p class="center">Sudah ada akaun? <a href="#/login"><b>Log masuk</b></a></p>` }), 'awam');
 
 FORMS.login = async v => { await DB.login(v.email.trim(), v.password); };
+// Akaun Firebase sudah wujud (cth apps Taklimat Agensi) tetapi belum ada profil apps ini
+r('/lengkap', () => {
+  if (me) return go('#/');
+  if (!DB.auth.currentUser) return go('#/login');
+  return { title: CFG.namaApps, body: `
+<form data-f="lengkap" class="card">
+  <h2>Lengkapkan Maklumat</h2>
+  <p class="small muted">Akaun <b>${esc(DB.auth.currentUser.email)}</b> belum ada maklumat untuk apps ini. Isi sekali sahaja.</p>
+  <label for="nama">Nama penuh</label><input id="nama" name="nama" required minlength="2" maxlength="100" autocomplete="name">
+  <label for="telefon">No. telefon</label><input id="telefon" name="telefon" type="tel" required inputmode="tel" placeholder="cth 0123456789">
+  <label for="ic">No. IC</label><input id="ic" name="ic" required inputmode="numeric" placeholder="cth 900101-01-1234" maxlength="14">
+  <label for="jawatan">Jawatan</label><input id="jawatan" name="jawatan" required maxlength="100">
+  <label for="agensi">Agensi / Jabatan</label><input id="agensi" name="agensi" required maxlength="150">
+  <button class="btn">SIMPAN</button>
+</form>
+<p class="center"><a href="#" data-act="logout">Log keluar</a></p>` };
+}, 'lengkap');
+FORMS.lengkap = async v => {
+  const ic = digit(v.ic), telefon = digit(v.telefon);
+  if (ic.length !== 12) throw { mesej: 'No. IC mesti 12 digit.' };
+  if (telefon.length < 9 || telefon.length > 13) throw { mesej: 'No. telefon tidak sah.' };
+  await DB.buatProfil(DB.auth.currentUser, { nama: v.nama.trim(), telefon, ic, jawatan: v.jawatan.trim(), agensi: v.agensi.trim() });
+  await muatMe();
+  setFlash(isAdmin(me) ? 'Maklumat disimpan. Anda pendaftar pertama – anda ialah ADMIN.' : 'Maklumat disimpan. Selamat datang!');
+  go('#/');
+};
 FORMS.daftar = async v => {
   const ic = digit(v.ic), telefon = digit(v.telefon);
   if (ic.length !== 12) throw { mesej: 'No. IC mesti 12 digit.' };
@@ -582,7 +608,7 @@ if (DB.dikonfigur) {
     if (menungguDaftar) return;
     semakan = null;
     await muatMe().catch(() => { me = null; });
-    if (u && !me) { await DB.logout(); setFlash('Akaun ini tiada profil dalam apps. Sila daftar.', 'err'); go('#/daftar'); return; }
+    if (u && !me) { go('#/lengkap'); return; }
     if (!u && !['#/login', '#/daftar'].includes(location.hash)) { go('#/login'); return; }
     if (u && ['#/login', '#/daftar', '', '#/'].includes(location.hash)) { go('#/'); return; }
     route();
