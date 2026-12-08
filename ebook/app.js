@@ -1,5 +1,5 @@
 // Financial Apps – ebook & semakan untuk peserta taklimat penjawat awam (hash router, tanpa server)
-import * as DB from './db.js?v=2';
+import * as DB from './db.js?v=3';
 
 const CFG = window.EB_CONFIG || {};
 const HARGA = CFG.harga || 999;
@@ -328,7 +328,7 @@ r('/rancang', () => {
   if (!aksesPenuh(me)) { go('#/'); setTimeout(() => ACTS.kunci({ apa: 'Rancang Kewangan Saya' }), 50); return; }
   return { bare: true, cls: 'penuh', body: `
 <header class="top"><a class="bk" href="#/" aria-label="Kembali">‹</a><span class="tt">Rancang Kewangan Saya</span></header>
-<iframe class="rframe" src="${esc(CFG.pautanRancang)}" title="Rancang Kewangan"></iframe>` };
+<iframe class="rframe" src="${esc(CFG.pautanRancang + (CFG.pautanRancang.includes('?') ? '&' : '?') + 'nama=' + encodeURIComponent(me.nama))}" title="Rancang Kewangan"></iframe>` };
 });
 
 // ================= PEMBACA EBOOK (dilindungi) =================
