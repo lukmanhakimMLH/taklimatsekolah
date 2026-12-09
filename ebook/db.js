@@ -93,6 +93,12 @@ export const getSemakan = async ic => data(await getDoc(d('eb_semakan', ic)));
 export const simpanSemakan = (ic, v, me) => setDoc(d('eb_semakan', ic), { ...v, ic, penceramah: me.nama, penceramahUid: me.id, updatedAt: ts() }, { merge: true });
 export const simpanSpekar = (ic, spekar, me) => setDoc(d('eb_semakan', ic), { ic, spekar, spekarAt: ts(), penceramah: me.nama, penceramahUid: me.id, updatedAt: ts() }, { merge: true });
 export const padamSemakan = ic => deleteDoc(d('eb_semakan', ic));
+export const simpanCbm = (ic, cbm, me) => setDoc(d('eb_semakan', ic), { ic, cbm, cbmAt: ts(), penceramah: me.nama, penceramahUid: me.id, updatedAt: ts() }, { merge: true });
+
+// ---------- manfaat organisasi (pindaan admin) ----------
+export const semuaManfaat = async () => Object.fromEntries((await getDocs(collection(fs, 'eb_manfaat'))).docs.map(x => [x.id, x.data()]));
+export const simpanManfaat = (kod, v, me) => setDoc(d('eb_manfaat', kod), { ...v, oleh: me.nama, updatedAt: ts() });
+export const padamManfaat = kod => deleteDoc(d('eb_manfaat', kod));
 export const semuaSemakan = async () => (await getDocs(collection(fs, 'eb_semakan'))).docs.map(data);
 
 // ---------- ADMIN: PESERTA ----------

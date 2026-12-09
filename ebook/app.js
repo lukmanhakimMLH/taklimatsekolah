@@ -1,6 +1,8 @@
 // Financial Apps – ebook & semakan untuk peserta taklimat penjawat awam (hash router, tanpa server)
-import * as DB from './db.js?v=3';
+import * as DB from './db.js?v=4';
 import { KOD } from './kod-organisasi.js?v=1';
+import { CSS as LAP_CSS, CSS_SP, laporanCbm, laporanSpekar, meter, analisis as analisisCbm, TAHAP as TAHAP_CBM, SEBAB, BAND } from './laporan.js?v=1';
+import { MANFAAT_ASAL } from './manfaat.js?v=1';
 
 const CFG = window.EB_CONFIG || {};
 const HARGA = CFG.harga || 999;
@@ -38,6 +40,7 @@ const ZON = { hijau: ['🟢 HIJAU', 'Ada ruang simpan dan melabur. Jaga keduduka
 const pct = n => (Math.round(n * 10) / 10).toFixed(1) + '%';
 const adaGaji = sm => !!sm && Number(sm.pendapatan) > 0;
 const adaSpekar = sm => !!sm && Array.isArray(sm.spekar) && sm.spekar.length > 0;
+const adaCbm = sm => !!sm && !!sm.cbm && !!sm.cbm.tarikh;
 
 // Ulasan automatik Semakan Gaji
 function ulasanGaji(sm, k) {
@@ -302,6 +305,7 @@ r('/', async () => {
   const penuh = aksesPenuh(me);
   const k = adaGaji(sm) ? kira(sm) : null;
   const sp = adaSpekar(sm) ? kiraSpekar(sm.spekar, me.ic) : null;
+  const cb = adaCbm(sm) ? sm.cbm : null, cbA = cb ? analisisCbm(cb) : null;
   const badge = me.akses === 'klien' ? '<span class="pill g">KLIEN TAKAFUL</span>'
     : bayarAktif(me) ? `<span class="pill g">AKSES PENUH · hingga ${tarikh(me.aksesHingga)}</span>`
     : isStaf(me) ? `<span class="pill b">${me.role.toUpperCase()}</span>` : '<span class="pill">AKSES PERCUMA</span>';
@@ -332,14 +336,25 @@ r('/', async () => {
   </section>
   <section class="card kotak">
     <h3>2 · SPEKAR</h3>
-    ${sp ? `<a class="sm-ring sp" href="#/spekar">
+    ${sp ? `<a class="sm-ring sp" href="#/laporan/spekar">
         <span class="big">${rm(sp.jumlah)}</span><span class="s">potongan ANGKASA sebulan</span></a>
       <div class="kv"><span>Potongan aktif</span><b>${sp.aktif.length}</b></div>
       <div class="kv"><span>Pinjaman aktif</span><b>${sp.pinjaman.length}</b></div>
-      <a class="btn sm" href="#/spekar">Lihat butiran</a>`
+      <a class="btn sm" href="#/laporan/spekar">Lihat laporan</a>`
     : `<div class="belum">⏳<p><b>Belum disemak</b></p><p class="small muted">Penceramah akan semak SPEKAR anda.</p></div>`}
   </section>
 </div>
+
+<section class="card kotak cbmk">
+  <h3>3 · Semakan CBM Anda</h3>
+  ${cb ? `<a class="cbm-in" href="#/laporan/cbm">
+      <span class="g">${meter(cb.skor, 230)}</span>
+      <span class="t"><span class="pill" style="background:${TAHAP_CBM[cbA.tahap].c};color:#fff">${TAHAP_CBM[cbA.tahap].t}</span>
+        <span class="small">${cb.skor != null ? `Skor <b>${cb.skor}</b> · ${esc(BAND.find(b => cb.skor >= b.min)?.t || '')}` : `Tiada skor: ${esc(SEBAB[cb.sebab]?.t || '-')}`}</span>
+        <span class="tiny muted">${cbA.p.length} pinjaman · laporan ${esc(cb.tarikh)}</span>
+        <span class="btn sm">Baca laporan saya</span></span></a>`
+  : `<div class="belum">⏳<p><b>Belum disemak</b></p><p class="small muted">Bawa laporan CBM anda kepada penceramah.</p></div>`}
+</section>
 
 <section class="card">
   <h3>Ebook Percuma</h3>
@@ -393,15 +408,60 @@ const jadualSpekar = (s, admin = false) => `
     ${admin ? `<td>${r.baki ?? '-'}</td><td>${r.anggaran ? rm(r.anggaran) : '-'}</td>` : ''}</tr>`).join('')}
   <tr class="tot"><td colspan="2">Jumlah potongan aktif</td><td>${rm(s.jumlah)}</td><td colspan="${admin ? 4 : 2}"></td></tr>
 </table></div>`;
-r('/spekar', async () => {
-  const sm = semakan || (await DB.getSemakan(me.ic));
-  if (!adaSpekar(sm)) return { title: 'SPEKAR', back: '#/', body: '<div class="card center">⏳<p><b>Belum disemak.</b></p><p class="small muted">Penceramah akan semak penyata SPEKAR (potongan ANGKASA) anda.</p></div>' };
-  const s = kiraSpekar(sm.spekar, me.ic);
-  return { title: 'SPEKAR', back: '#/', body: `
-<div class="card sm-head sp"><span class="big">${rm(s.jumlah)}</span><span>jumlah potongan ANGKASA aktif sebulan</span></div>
-${jadualSpekar(s)}
-<p class="tiny muted center">Disemak oleh ${esc(sm.penceramah || '-')} · ${tarikh(sm.spekarAt || sm.updatedAt)}. Rujuk penyata rasmi ANGKASA untuk pengesahan.</p>` };
+r('/spekar', () => go('#/laporan/spekar'));
+
+// ================= LAPORAN BERGAMBAR (dalam apps sahaja, tiada muat turun) =================
+const waPapar = () => { const x = '0' + digit(CFG.whatsapp).replace(/^60/, ''); return x.length > 3 ? `${x.slice(0, 3)}-${x.slice(3, 6)} ${x.slice(6)}` : ''; };
+async function manfaatGabung(semua = false) {
+  const ubah = await DB.semuaManfaat().catch(() => ({}));
+  const m = { ...MANFAAT_ASAL, ...ubah };
+  return semua ? m : Object.fromEntries(Object.entries(m).filter(([, v]) => v.disahkan));
+}
+async function bina(jenis, sm, subjek, admin) {
+  const asas = { nama: subjek.nama, ic: subjek.ic, namaApps: CFG.namaApps, penulis: CFG.penulis, whatsapp: waPapar(),
+    waUrl: waLink(`Salam, saya ${subjek.nama}. Saya nak bincang laporan semakan ${jenis.toUpperCase()} saya.`) };
+  if (jenis === 'cbm') return adaCbm(sm) ? laporanCbm({ ...sm.cbm, ...asas }) : null;
+  if (jenis === 'spekar' && adaSpekar(sm)) {
+    return laporanSpekar(kiraSpekar(sm.spekar, subjek.ic), { ...asas, kini: kini(), gaji: adaGaji(sm) ? Number(sm.pendapatan) : null,
+      tarikh: tarikh(sm.spekarAt || sm.updatedAt), manfaat: await manfaatGabung(admin) });
+  }
+  return null;
+}
+const TAJUK_LAP = { cbm: 'Laporan Semakan CBM', spekar: 'Laporan Semakan SPEKAR' };
+function paparLaporan(html, tajuk, back) {
+  setTimeout(() => pasangLaporan(html), 0);
+  return { bare: true, cls: 'baca lap', body: `
+<header class="top"><a class="bk" href="${esc(back)}" aria-label="Tutup">‹</a><span class="tt">${esc(tajuk)}</span></header>
+<div class="lapor" id="lapor"></div>
+<p class="tiny center muted lapnota">Laporan ini untuk ${esc(me.nama)} sahaja. Tidak boleh dimuat turun atau dikongsi.</p>` };
+}
+function pasangLaporan(html) {
+  const host = document.getElementById('lapor');
+  if (!host || host.shadowRoot) return;
+  const root = host.attachShadow({ mode: 'open' });
+  const teks = esc(`${me.nama} · ${icTersembunyi(me.ic)} · ${me.telefon}`);
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="460" height="240"><text x="10" y="150" transform="rotate(-25 230 120)" font-family="sans-serif" font-size="15" font-weight="600" fill="rgba(20,33,61,0.09)">${teks}</text></svg>`;
+  root.innerHTML = `<style>${LAP_CSS}${CSS_SP}.tera{background:url("data:image/svg+xml,${encodeURIComponent(svg)}") repeat}</style><div class="zoom">${html}</div>`;
+  const z = root.querySelector('.zoom');
+  const muat = () => { z.style.zoom = Math.min(1, (host.clientWidth - 4) / 794).toFixed(4); };
+  muat(); window.addEventListener('resize', muat);
+  root.addEventListener('contextmenu', e => e.preventDefault());
+  root.addEventListener('dragstart', e => e.preventDefault());
+  bersih = () => window.removeEventListener('resize', muat);
+}
+r('/laporan/:jenis', async ({ jenis }) => {
+  if (!TAJUK_LAP[jenis]) return go('#/');
+  const sm = await DB.getSemakan(me.ic).catch(() => null);
+  const html = await bina(jenis, sm, me, false);
+  if (!html) return { title: TAJUK_LAP[jenis], back: '#/', body: '<div class="card center">⏳<p><b>Belum disemak.</b></p><p class="small muted">Sila jumpa penceramah taklimat.</p></div>' };
+  return paparLaporan(html, TAJUK_LAP[jenis], '#/');
 });
+r('/admin/laporan/:jenis/:ic', async ({ jenis, ic }) => {
+  const [sm, p] = await Promise.all([DB.getSemakan(ic), DB.pesertaIkutIc(ic)]);
+  const html = TAJUK_LAP[jenis] && await bina(jenis, sm, { nama: p?.nama || sm?.nama || 'Peserta', ic }, true);
+  if (!html) return { title: 'Laporan', back: `#/admin/semakan/${ic}`, body: '<div class="card">Belum ada data untuk laporan ini.</div>' };
+  return paparLaporan(html, 'Pratonton · ' + TAJUK_LAP[jenis], `#/admin/semakan/${ic}`);
+}, 'staf');
 
 r('/profil', () => ({ title: 'Maklumat Saya', back: '#/', body: `
 <form data-f="profil" class="card">
@@ -487,8 +547,8 @@ function mulaPembaca(e) {
 // ---------- perlindungan (sukar salin / tangkap skrin) ----------
 const tirai = document.getElementById('tirai');
 const tutup = on => document.body.classList.toggle('tertutup', on);
-document.addEventListener('contextmenu', e => { if (e.target.closest('.pembaca,.ebk,.cv')) e.preventDefault(); });
-document.addEventListener('dragstart', e => { if (e.target.closest('.pembaca,.ebk')) e.preventDefault(); });
+document.addEventListener('contextmenu', e => { if (e.target.closest('.pembaca,.ebk,.cv,.lapor')) e.preventDefault(); });
+document.addEventListener('dragstart', e => { if (e.target.closest('.pembaca,.ebk,.lapor')) e.preventDefault(); });
 document.addEventListener('visibilitychange', () => { if (document.body.classList.contains('baca')) tutup(document.hidden); });
 window.addEventListener('blur', () => { if (document.body.classList.contains('baca')) tutup(true); });
 window.addEventListener('focus', () => tutup(false));
@@ -508,7 +568,7 @@ tirai.addEventListener('click', () => tutup(false));
 const tabsAdmin = on => `<nav class="tabs">
   <a href="#/admin" class="${on === 'p' ? 'on' : ''}">Peserta</a>
   <a href="#/admin/semakan" class="${on === 's' ? 'on' : ''}">+ Semakan</a>
-  ${isAdmin(me) ? `<a href="#/admin/ebook" class="${on === 'e' ? 'on' : ''}">Ebook</a>` : ''}
+  ${isAdmin(me) ? `<a href="#/admin/ebook" class="${on === 'e' ? 'on' : ''}">Ebook</a><a href="#/admin/manfaat" class="${on === 'm' ? 'on' : ''}">Manfaat</a>` : ''}
 </nav>`;
 const aksesPill = u => u.akses === 'klien' ? '<span class="pill g">KLIEN</span>'
   : u.akses === 'bayar' ? (bayarAktif(u) ? `<span class="pill g">BAYAR · ${tarikh(u.aksesHingga)}</span>` : '<span class="pill r">BAYAR TAMAT</span>')
@@ -549,6 +609,7 @@ r('/admin/peserta/:uid', async ({ uid }) => {
 <div class="card"><h3>Semakan</h3>
   <p>1 · Gaji: ${k ? `<b class="z-t-${k.zon}">${ZON[k.zon][0]}</b> · sebenar ${pct(k.pSebenar)} · slip ${pct(k.pSlip)}` : '<span class="muted">belum</span>'}</p>
   <p>2 · SPEKAR: ${adaSpekar(sm) ? `<b>${rm(kiraSpekar(sm.spekar, p.ic).jumlah)}</b> sebulan · ${sm.spekar.length} baris` : '<span class="muted">belum</span>'}</p>
+  <p>3 · CBM: ${adaCbm(sm) ? `<b>${sm.cbm.skor ?? 'Tiada skor'}</b> · ${TAHAP_CBM[analisisCbm(sm.cbm).tahap].t}` : '<span class="muted">belum</span>'}</p>
   <a class="btn sm" href="#/admin/semakan/${p.ic}">${sm ? 'Kemas kini semakan' : 'Isi semakan'}</a>
 </div>
 ${isAdmin(me) && !diri ? `<div class="card"><h3>Akses</h3>
@@ -569,7 +630,7 @@ ACTS.padamPeserta = async ({ uid }) => { const p = await DB.getUser(uid); await 
 
 // --- Semakan (penceramah isi) ---
 r('/admin/semakan', () => ({ title: 'Semakan Baru', back: '#/admin', body: `${tabsAdmin('s')}
-<form data-f="cariIc" class="card"><h2>Semakan Gaji & SPEKAR</h2>
+<form data-f="cariIc" class="card"><h2>Semakan Gaji, SPEKAR & CBM</h2>
   <label>No. IC peserta</label><input name="ic" required inputmode="numeric" maxlength="14" placeholder="cth 900101-01-1234" autofocus>
   <button class="btn">TERUSKAN</button>
   <p class="tiny muted">Peserta boleh disemak sebelum atau selepas mendaftar apps. Semakan dipadankan melalui No. IC.</p>
@@ -608,7 +669,26 @@ ${adaGaji(sm) ? `<div class="card"><h3>Ulasan automatik (dilihat peserta)</h3>${
   <button type="button" class="btn o sm" data-act="tambahBaris">＋ Tambah baris</button>
   <button class="btn">SIMPAN SPEKAR</button>
 </form>
-${adaSpekar(sm) ? (s => `${jadualSpekar(s, true)}<div class="card"><h3>Ulasan SPEKAR (admin sahaja)</h3>${senaraiUlasan(ulasanSpekar(s, sm))}</div>`)(kiraSpekar(sm.spekar, ic)) : ''}
+${adaSpekar(sm) ? (s => `${jadualSpekar(s, true)}<div class="card"><h3>Ulasan SPEKAR (admin sahaja)</h3>${senaraiUlasan(ulasanSpekar(s, sm))}
+  <a class="btn o sm" href="#/admin/laporan/spekar/${esc(ic)}">Pratonton laporan SPEKAR</a></div>`)(kiraSpekar(sm.spekar, ic)) : ''}
+
+<form data-f="cbm" data-ic="${esc(ic)}" class="card">
+  <h2>3 · CBM</h2>
+  <p class="tiny muted">Taip daripada laporan CBM (ICR-S). Laporan asal tidak disimpan.</p>
+  <div class="two"><div><label>Tarikh laporan</label><input name="tarikh" placeholder="DD/MM/YYYY" maxlength="10" inputmode="numeric" value="${esc(sm?.cbm?.tarikh || '')}"></div>
+    <div><label>Skor MySCoRE</label><input name="skor" type="number" min="300" max="850" placeholder="kosong jika '-'" value="${esc(sm?.cbm?.skor ?? '')}"></div></div>
+  <label>Jika tiada skor ( - ), sebabnya</label>
+  <select name="sebab"><option value="">—</option>${Object.entries(SEBAB).map(([k, v]) => `<option value="${k}" ${sm?.cbm?.sebab === k ? 'selected' : ''}>${esc(v.t)}</option>`).join('')}</select>
+  <div class="two"><div><label>Bil. enquiry (12 bulan)</label><input name="enquiry" type="number" min="0" value="${esc(sm?.cbm?.enquiry ?? 0)}"></div>
+    <div><label>Special Attention Account</label><input name="saa" type="number" min="0" value="${esc(sm?.cbm?.saa ?? 0)}"></div></div>
+  <h3>Pinjaman (Section 3)</h3>
+  <div id="bcbm">${(sm?.cbm?.pinjaman?.length ? sm.cbm.pinjaman : []).map(barisCbm).join('')}</div>
+  <button type="button" class="btn o sm" data-act="tambahCbm">＋ Tambah pinjaman</button>
+  <datalist id="dl-fas">${Object.keys(FAS_CBM).map(k => `<option value="${k}">${FAS_CBM[k]}</option>`).join('')}</datalist>
+  <datalist id="dl-pemberi"><option value="OTH">Bukan bank</option><option value="COM">Bank perdagangan</option><option value="ISL">Bank Islam</option><option value="DFI">DFI</option></datalist>
+  <button class="btn">SIMPAN CBM</button>
+</form>
+${adaCbm(sm) ? `<a class="btn o sm" href="#/admin/laporan/cbm/${esc(ic)}">Pratonton laporan CBM</a>` : ''}
 ${sm && isAdmin(me) ? `<button class="btn o r-o" data-act="padamSemakan" data-ic="${esc(ic)}" data-confirm="Padam semakan ini? Ebook percuma peserta akan dikunci semula.">Padam semakan</button>` : ''}` };
 }, 'staf');
 const JENIS = ['Pinjaman', 'Yuran', 'Simpanan', 'Khairat / Takaful', 'Lain-lain'];
@@ -623,7 +703,7 @@ const barisSpekar = (r = {}) => `<div class="baris">
     <button type="button" class="chip r" data-act="buangBaris">Buang</button></div>
 </div>`;
 ACTS.tambahBaris = () => { document.getElementById('baris').insertAdjacentHTML('beforeend', barisSpekar()); };
-ACTS.buangBaris = (d, el) => { const b = el.closest('.baris'); if (document.querySelectorAll('.baris').length > 1) b.remove(); else b.querySelectorAll('input').forEach(i => { i.value = ''; i.checked = false; i.disabled = false; }); };
+ACTS.buangBaris = (d, el) => { const b = el.closest('.baris'); if (b.classList.contains('bcbm') || b.parentElement.children.length > 1) b.remove(); else b.querySelectorAll('input').forEach(i => { i.value = ''; i.checked = false; i.disabled = false; }); };
 document.addEventListener('input', e => {
   const b = e.target.closest('.baris'); if (!b) return;
   if (e.target.name === 'kod') { const k = e.target.value.trim().toUpperCase(); b.querySelector('.org').textContent = k.length >= 5 ? (KOD[k] || '⚠️ Kod tidak dijumpai') : ''; }
@@ -649,6 +729,48 @@ FORMS.spekar = async (v, f) => {
   setFlash('SPEKAR disimpan. Ebook percuma peserta kini dibuka.');
   route();
 };
+const FAS_CBM = { OTLNFNCE: 'Pinjaman berjangka lain', PELNFNCE: 'Pinjaman peribadi', HSLNFNCE: 'Pinjaman perumahan', PCPASCAR: 'Pinjaman kenderaan', CRDTCARD: 'Kad kredit', OVRDRAFT: 'Overdraf' };
+const parseConduct = t => String(t || '').trim().split(/[\s,]+/).filter(Boolean).slice(0, 12).map(x => /^\d+$/.test(x) ? Number(x) : null);
+const chipConduct = arr => arr.map(n => `<i class="cc c${n == null ? 'x' : Math.min(n, 3)}">${n ?? '–'}</i>`).join('');
+const barisCbm = (r = {}) => `<div class="baris bcbm">
+  <div class="three"><input name="mula" placeholder="Tarikh MM/YYYY" maxlength="7" inputmode="numeric" value="${esc(r.mula || '')}">
+    <select name="kapasiti">${['Own', 'Joint', 'Guarantor'].map(k => `<option ${k === (r.kapasiti || 'Own') ? 'selected' : ''}>${k}</option>`).join('')}</select>
+    <input name="pemberi" list="dl-pemberi" placeholder="Lender cth OTH" value="${esc(r.pemberi || '')}"></div>
+  <div class="three"><input name="fasiliti" list="dl-fas" placeholder="Facility cth OTLNFNCE" value="${esc(r.fasiliti || '')}" autocapitalize="characters">
+    <input name="baki" type="number" step="0.01" min="0" placeholder="Baki RM" value="${esc(r.baki ?? '')}">
+    <input name="had" type="number" step="0.01" min="0" placeholder="Had RM" value="${esc(r.had ?? '')}"></div>
+  <input name="conduct" placeholder="Conduct 12 bulan (kiri = terkini), cth 0 0 1 2 0 …" value="${esc((r.conduct || []).map(n => n ?? '-').join(' '))}">
+  <div class="cpv">${chipConduct(r.conduct || [])}</div>
+  <div class="three"><input name="cagaran" placeholder="Col type cth Clean" value="${esc(r.cagaran || 'Clean')}">
+    <input name="lgl" placeholder="LGL STS (kosong jika tiada)" value="${esc(r.lgl || '')}">
+    <input name="lglTarikh" placeholder="Tarikh LGL (pilihan)" value="${esc(r.lglTarikh || '')}"></div>
+  <div class="row1"><span></span><button type="button" class="chip r" data-act="buangBaris">Buang</button></div>
+</div>`;
+ACTS.tambahCbm = () => { document.getElementById('bcbm').insertAdjacentHTML('beforeend', barisCbm()); };
+document.addEventListener('input', e => { if (e.target.name === 'conduct') e.target.closest('.bcbm').querySelector('.cpv').innerHTML = chipConduct(parseConduct(e.target.value)); });
+FORMS.cbm = async (v, f) => {
+  const ic = f.dataset.ic, tk = v.tarikh.trim();
+  if (!/^\d{2}\/\d{2}\/\d{4}$/.test(tk)) throw { mesej: 'Tarikh laporan CBM mesti format DD/MM/YYYY.' };
+  const skor = v.skor === '' ? null : Number(v.skor);
+  if (skor != null && (skor < 300 || skor > 850)) throw { mesej: 'Skor MySCoRE mesti antara 300 hingga 850.' };
+  if (skor == null && !v.sebab) throw { mesej: 'Pilih sebab tiada skor.' };
+  const pinjaman = [];
+  for (const b of f.querySelectorAll('.bcbm')) {
+    const g = n => b.querySelector(`[name=${n}]`).value.trim();
+    if (!g('fasiliti') && !g('baki') && !g('had')) continue;
+    if (g('mula') && bulanIdx(g('mula')) == null) throw { mesej: 'Tarikh pinjaman CBM mesti format MM/YYYY.' };
+    pinjaman.push({ mula: g('mula'), kapasiti: g('kapasiti'), pemberi: g('pemberi').toUpperCase(), fasiliti: g('fasiliti').toUpperCase(),
+      baki: Number(g('baki')) || 0, had: Number(g('had')) || 0, cagaran: g('cagaran'), conduct: parseConduct(g('conduct')), lgl: g('lgl'), lglTarikh: g('lglTarikh') });
+  }
+  await DB.simpanCbm(ic, { tarikh: tk, skor, sebab: skor == null ? v.sebab : '', enquiry: Number(v.enquiry) || 0, saa: Number(v.saa) || 0, pinjaman }, me);
+  setFlash('CBM disimpan. Ebook percuma peserta kini dibuka.');
+  route();
+};
+document.addEventListener('input', e => {
+  if (e.target.name !== 'tarikh' || !e.target.closest('form[data-f=cbm]')) return;
+  const v = e.target.value.replace(/[^\d]/g, '').slice(0, 8);
+  e.target.value = v.length > 4 ? `${v.slice(0, 2)}/${v.slice(2, 4)}/${v.slice(4)}` : v.length > 2 ? `${v.slice(0, 2)}/${v.slice(2)}` : v;
+});
 FORMS.namaSemakan = async (v, f) => { await DB.simpanSemakan(f.dataset.ic, { nama: v.nama.trim() }, me); setFlash('Nama disimpan.'); route(); };
 
 function kiraLangsung(f) {
@@ -748,6 +870,44 @@ FORMS.muatNaik = async (v, f) => {
   setFlash(`${fail.length} ebook dimuat naik.`);
   route();
 };
+
+// --- Manfaat organisasi SPEKAR (admin) ---
+r('/admin/manfaat', async () => {
+  const m = await manfaatGabung(true), ubah = await DB.semuaManfaat().catch(() => ({}));
+  const senarai = Object.entries(m).sort(([a], [b]) => a.localeCompare(b));
+  return { title: 'Manfaat Organisasi', back: '#/admin', body: `${tabsAdmin('m')}
+<form data-f="cariKod" class="card"><h2>Manfaat organisasi SPEKAR</h2>
+  <p class="small muted">Manfaat dipaparkan dalam Laporan SPEKAR peserta <b>hanya selepas ditanda "Disahkan"</b>. Yang belum disahkan disembunyikan.</p>
+  <div class="two"><input name="kod" placeholder="Kod cth BL588" maxlength="6" required autocapitalize="characters"><button class="btn sm" style="width:auto;margin:0">Tambah / edit</button></div>
+</form>
+<input class="cari" data-cari=".li[data-teks]" placeholder="Cari kod atau nama…">
+${senarai.map(([k, v]) => `<a class="li" href="#/admin/manfaat/${k}" data-teks="${esc((k + ' ' + (v.ringkas || '') + ' ' + (KOD[k] || '')).toLowerCase())}">
+  <div class="row1"><b>${esc(k)} · ${esc(v.ringkas || KOD[k] || '')}</b>${v.disahkan ? '<span class="pill g">DISAHKAN</span>' : '<span class="pill r">BELUM DISAHKAN</span>'}</div>
+  <div class="s">${(v.manfaat || []).length} manfaat${v.khairat ? ' · khairat/perlindungan' : ''}${ubah[k] ? ' · dipinda admin' : ''}</div></a>`).join('')}` };
+}, 'admin');
+FORMS.cariKod = async v => { const k = v.kod.trim().toUpperCase(); if (!/^[A-Z0-9]{4,6}$/.test(k)) throw { mesej: 'Kod tidak sah.' }; go(`#/admin/manfaat/${k}`); };
+r('/admin/manfaat/:kod', async ({ kod }) => {
+  const m = await manfaatGabung(true), ubah = await DB.semuaManfaat().catch(() => ({})), v = m[kod] || {};
+  return { title: 'Manfaat ' + kod, back: '#/admin/manfaat', body: `
+<form data-f="manfaat" data-kod="${esc(kod)}" class="card">
+  <h2>${esc(kod)}</h2><p class="small muted">${esc(KOD[kod] || 'Kod tiada dalam senarai ANGKASA')}</p>
+  <label>Nama ringkas</label><input name="ringkas" value="${esc(v.ringkas || KOD[kod] || '')}" maxlength="120">
+  <label>Manfaat (satu baris = satu manfaat)</label><textarea name="manfaat" rows="7">${esc((v.manfaat || []).join('\n'))}</textarea>
+  <label class="cb"><input type="checkbox" name="khairat" ${v.khairat ? 'checked' : ''}> Ada khairat / perlindungan (untuk amaran bertindih)</label>
+  <label>Sumber (pautan)</label><input name="sumber" value="${esc(v.sumber || '')}" maxlength="300">
+  ${v.sumber ? `<p class="tiny"><a href="${esc(v.sumber)}" target="_blank" rel="noopener">Buka sumber ›</a></p>` : ''}
+  <label class="cb"><input type="checkbox" name="disahkan" ${v.disahkan ? 'checked' : ''}> <b>Disahkan</b> – paparkan kepada peserta</label>
+  <button class="btn">SIMPAN</button>
+</form>
+${ubah[kod] ? `<button class="btn o" data-act="asalManfaat" data-kod="${esc(kod)}" data-confirm="Buang pindaan admin untuk ${esc(kod)}?">${MANFAAT_ASAL[kod] ? 'Kembalikan kepada senarai asal' : 'Padam'}</button>` : ''}` };
+}, 'admin');
+FORMS.manfaat = async (v, f) => {
+  const kod = f.dataset.kod;
+  await DB.simpanManfaat(kod, { ringkas: v.ringkas.trim(), manfaat: v.manfaat.split('\n').map(x => x.trim()).filter(Boolean).slice(0, 20),
+    khairat: !!v.khairat, sumber: v.sumber.trim(), disahkan: !!v.disahkan }, me);
+  setFlash('Manfaat disimpan.'); go('#/admin/manfaat');
+};
+ACTS.asalManfaat = async ({ kod }) => { await DB.padamManfaat(kod); setFlash('Pindaan dibuang.'); go('#/admin/manfaat'); };
 
 // ================= MULA =================
 async function muatMe() { me = DB.auth.currentUser ? await DB.getUser(DB.auth.currentUser.uid) : null; }

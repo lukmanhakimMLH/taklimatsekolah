@@ -185,6 +185,11 @@ service cloud.firestore {
       allow read: if ebStaf() || (ebHas() && ebMe().ic == ic);
       allow write: if ebStaf() && ic.matches('^[0-9]{12}$');
     }
+    // Manfaat organisasi SPEKAR (pindaan admin)
+    match /eb_manfaat/{kod} {
+      allow read: if ebHas();
+      allow write: if ebAdmin() && kod.matches('^[A-Z0-9]{4,6}$');
+    }
     match /eb_ebooks/{id} {
       allow read: if ebHas();
       allow write: if ebAdmin();

@@ -162,9 +162,9 @@ try {
 
   // 8b. SPEKAR (contoh penyata ANGKASA) – peserta lain, tanpa semakan gaji
   const K = await halaman();
-  await daftar(K, { nama: 'Nur Aina binti Ahmad', telefon: '0122222222', email: 'aina@x.my', ic: '800315-01-4321', jawatan: 'Guru', agensi: 'SMK Taman Contoh' });
+  await daftar(K, { nama: 'Nur Aina binti Ahmad', telefon: '0122222222', email: 'aina@x.my', ic: '800315-01-4322', jawatan: 'Guru', agensi: 'SMK Taman Contoh' });
   await K.waitForSelector('.ebk.lebar.kunci');
-  await A.goto(URL0 + '#/admin/semakan/800315014321'); await A.waitForSelector('form[data-f=spekar][data-ic="800315014321"]');
+  await A.goto(URL0 + '#/admin/semakan/800315014322'); await A.waitForSelector('form[data-f=spekar][data-ic="800315014322"]');
   const baris = [['D0222', 'Pinjaman', '456.90', '092011', '072031'], ['JL505', 'Yuran', '7', '122014', 'P'], ['W0011', 'Pinjaman', '179', '092012', '042013'], ['W0035', 'Pinjaman', '656', '022015', '042033']];
   for (const [i, [kod, jenis, rmv, mula, akhir]] of baris.entries()) {
     if (i) await A.click('button:has-text("Tambah baris")');
@@ -182,11 +182,53 @@ try {
   await K.reload(); await K.waitForSelector('.sm-ring.sp');
   assert.equal(await K.locator('.ebk.lebar.kunci').count(), 0, 'ebook percuma dibuka selepas SPEKAR sahaja');
   await shot(K, 'eb-6-dashboard-spekar');
-  await K.click('a:has-text("Lihat butiran")'); await K.waitForSelector('.tb.sp');
-  const tb = await K.locator('.tb.sp').textContent();
-  assert.match(tb, /Sampai pencen/); assert.match(tb, /KESATUAN PERKHIDMATAN PERGURUAN SEMENANJUNG/); assert.doesNotMatch(tb, /Anggaran/);
-  await shot(K, 'eb-7-spekar');
-  ok('SPEKAR manual: kod → nama organisasi, 9999 = Sampai pencen, ulasan (overlap, jumlah), peserta nampak jadual ringkas & ebook percuma dibuka');
+  ok('SPEKAR manual: kod → nama organisasi, 9999 = Sampai pencen, ulasan (overlap, jumlah), ebook percuma dibuka');
+
+  // 8c. Manfaat organisasi: admin sahkan → muncul dalam Laporan SPEKAR peserta
+  await A.goto(URL0 + '#/admin/manfaat'); await A.waitForSelector('.li:has-text("BL588")');
+  assert.match(await A.locator('.li:has-text("BL588")').textContent(), /BELUM DISAHKAN/);
+  await A.fill('form[data-f=cariKod] [name=kod]', 'jl505'); await A.click('button:has-text("Tambah / edit")');
+  await A.waitForSelector('form[data-f=manfaat]');
+  await A.fill('[name=manfaat]', 'Bantuan guaman ahli\nSumbangan khairat RM500');
+  await A.check('[name=khairat]'); await A.check('[name=disahkan]');
+  await A.click('button:has-text("SIMPAN")'); assert.match(await flash(A), /Manfaat disimpan/);
+  const tK = await login('aina@x.my');
+  assert.equal((await get('eb_manfaat/JL505', bearer(tK))).status, 200);
+  assert.equal((await patch('eb_manfaat/JL505', { disahkan: { booleanValue: false } }, bearer(tK))).status, 403);
+  ok('Admin → Manfaat: senarai asal belum disahkan; admin sahkan manfaat; peserta boleh baca, tidak boleh ubah');
+
+  await K.click('a:has-text("Lihat laporan")'); await K.waitForSelector('#lapor .page');
+  assert.equal(await K.locator('#lapor .page').count(), 5);
+  const lapS = await K.locator('#lapor .zoom').textContent();
+  assert.match(lapS, /Puan Nur Aina/); assert.doesNotMatch(lapS, /Encik/);
+  assert.match(lapS, /KESATUAN PERKHIDMATAN PERGURUAN SEMENANJUNG/); assert.match(lapS, /Sampai pencen|Berjalan sampai pencen/);
+  assert.match(lapS, /overlap/i); assert.match(lapS, /Bantuan guaman ahli/); assert.match(lapS, /RM1,120/);
+  assert.equal(await K.locator('a[download]').count(), 0);
+  await shot(K, 'eb-7-laporan-spekar');
+  ok('Laporan SPEKAR 5 muka (Puan ikut IC): kod, pencen, overlap, manfaat disahkan; tiada muat turun');
+
+  // 8d. CBM: admin taip → peserta nampak kotak meter + laporan
+  await A.goto(URL0 + '#/admin/semakan/800315014322'); await A.waitForSelector('form[data-f=cbm]');
+  const fc = A.locator('form[data-f=cbm]');
+  await fc.locator('[name=tarikh]').fill('08122026'); await fc.locator('[name=sebab]').selectOption('90+');
+  await fc.locator('button:has-text("Tambah pinjaman")').click();
+  const bc = fc.locator('.bcbm').first();
+  await bc.locator('[name=mula]').fill('122010'); await bc.locator('[name=pemberi]').fill('OTH'); await bc.locator('[name=fasiliti]').fill('OTLNFNCE');
+  await bc.locator('[name=baki]').fill('26638'); await bc.locator('[name=had]').fill('24000');
+  await bc.locator('[name=conduct]').fill('12 11 10 9 8 7 6 5 4 3 2 1'); await bc.locator('[name=lgl]').fill('Jdgmtord/ordsal');
+  assert.equal(await bc.locator('.cpv .cc').count(), 12);
+  await fc.locator('button:has-text("SIMPAN CBM")').click(); assert.match(await flash(A), /CBM disimpan/);
+  await A.waitForSelector('a:has-text("Pratonton laporan CBM")');
+  await K.goto(URL0 + '#/'); await K.waitForSelector('.cbmk .cbm-in');
+  assert.match(await K.locator('.cbmk').textContent(), /Perlu Tindakan Segera/);
+  await shot(K, 'eb-8-dashboard-cbm');
+  await K.click('a:has-text("Baca laporan saya")'); await K.waitForSelector('#lapor .page');
+  assert.equal(await K.locator('#lapor .page').count(), 4);
+  const lapC = await K.locator('#lapor .zoom').textContent();
+  assert.match(lapC, /Puan Nur Aina/); assert.match(lapC, /TIADA SKOR/); assert.match(lapC, /RM26,638/); assert.match(lapC, /Jdgmtord\/ordsal/);
+  assert.match(lapC, /Dis 26/); assert.match(lapC, /Pelan Tindakan/);
+  await shot(K, 'eb-9-laporan-cbm');
+  ok('CBM: borang admin (conduct, LGL) → kotak meter di dashboard → laporan 4 muka dalam apps');
 
   // 9. Admin rekod bayaran RM999 → akses penuh 1 tahun
   await A.goto(URL0 + '#/admin');
