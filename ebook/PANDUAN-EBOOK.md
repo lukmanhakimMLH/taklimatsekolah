@@ -25,6 +25,13 @@ Guna **projek Firebase yang sama** dengan apps Taklimat Agensi (`qaizer-taklimat
    - `pautanBayar`: (pilihan) pautan bil ToyyibPay / Billplz untuk RM999.
 5. Lantik penceramah lain: minta mereka daftar → Admin → klik nama → Peranan → **penceramah**.
 
+## Semakan CBM & Laporan bergambar
+
+- Admin → **+ Semakan** → No. IC → borang **3 · CBM**: tarikh laporan, skor (atau sebab tiada skor), enquiry, SAA, dan setiap pinjaman (Section 3). Conduct ditaip 12 nombor, kiri = bulan terkini, cth `0 0 1 2 0 0 0 0 0 0 0 0` (guna `-` jika kotak kosong). Laporan CBM asal **tidak disimpan**.
+- Peserta nampak kotak **3 · Semakan CBM Anda** (meter skor) dan laporan 4 muka. Kotak **2 · SPEKAR** pula membuka laporan 4 muka.
+- Laporan dibaca **dalam apps sahaja** (tiada fail PDF, tiada muat turun, tera air nama pembaca). Encik/Puan ditentukan dari digit akhir IC (ganjil = Encik, genap = Puan).
+- Butang **Pratonton laporan** di halaman semakan admin.
+
 ## Perlindungan ebook
 
 - PDF **tidak disimpan** dalam repo (repo awam). Admin muat naik terus ke Firebase; setiap halaman disimpan sebagai gambar dan **hanya boleh dibaca** oleh yang layak (dikuatkuasa oleh peraturan Firestore, bukan sekadar sorok butang).
@@ -41,4 +48,4 @@ Guna **projek Firebase yang sama** dengan apps Taklimat Agensi (`qaizer-taklimat
 ```bash
 cd test && npm install && npm run test:ebook
 ```
-12 senario: admin pertama, muat naik PDF, daftar peserta, IC berganda, peraturan keselamatan, mesej kunci, semakan, baca ebook, bayar RM999, tamat 1 tahun, klien takaful, peranan penceramah.
+17 senario: admin pertama, muat naik PDF, daftar peserta, IC berganda, peraturan keselamatan, mesej kunci, semakan gaji, SPEKAR, laporan SPEKAR, CBM, baca ebook, bayar RM999, tamat 1 tahun, klien takaful, peranan penceramah, akaun Firebase sedia ada.
