@@ -470,8 +470,7 @@ export function analisisSpekar(s, d) {
   const overlap = [...new Set(pinjaman.filter(r => tamat.some(x => x.nama === r.nama && x.jenis === 'Pinjaman')).map(r => r.nama))];
   const lepasPencen = pinjaman.filter(r => r.umurTamat && r.umurTamat >= 60);
   const bukanPinjam = aktif.filter(r => r.jenis !== 'Pinjaman');
-  const M = d.manfaat || {};
-  const perlindungan = [...new Set(bukanPinjam.filter(r => r.jenis === 'Khairat / Takaful' || (M[String(r.kod).toUpperCase()]?.khairat)).map(r => String(r.kod).toUpperCase()))];
+  const perlindungan = [...new Set(bukanPinjam.filter(r => r.jenis === 'Khairat / Takaful').map(r => String(r.kod).toUpperCase()))];
   const setahunBukanPinjam = bukanPinjam.reduce((a, r) => a + Number(r.jumlah || 0), 0) * 12;
   const lega = pinjaman.filter(r => r.baki).sort((a, b) => idxBulan(a.akhir) - idxBulan(b.akhir));
   const pGaji = d.gaji ? s.jumlah / d.gaji * 100 : null;
@@ -488,8 +487,7 @@ const TAHAP_SP = {
 
 export function laporanSpekar(s, d) {
   const P = pangkat(d.ic), nama = esc(d.nama), A = analisisSpekar(s, d), T = TAHAP_SP[A.tahap];
-  const pg = halaman('Laporan Semakan SPEKAR', P, nama, 5);
-  const M = d.manfaat || {};
+  const pg = halaman('Laporan Semakan SPEKAR', P, nama, 4);
   const pc = v => (Math.round(v * 10) / 10).toFixed(1) + '%';
 
   // ===== 1: kulit =====
@@ -514,11 +512,10 @@ export function laporanSpekar(s, d) {
   </div>
   <div class="isi">
     <h3>Dalam laporan ini</h3>
-    <div class="isi-row q">
+    <div class="isi-row">
       <div><i style="background:#4361ee">1</i><b>Cara Membaca SPEKAR</b><span>Maksud kod, tarikh & 9999</span></div>
       <div><i style="background:#7b2cbf">2</i><b>Keputusan ${P}</b><span>Setiap potongan & bila tamat</span></div>
-      <div><i style="background:#f6852a">3</i><b>Manfaat ${P}</b><span>Apa yang ${P} dapat daripada yuran</span></div>
-      <div><i style="background:#1b9e5a">4</i><b>Pelan Tindakan</b><span>Langkah seterusnya</span></div>
+      <div><i style="background:#1b9e5a">3</i><b>Pelan Tindakan</b><span>Langkah seterusnya</span></div>
     </div>
   </div>`;
 
@@ -588,44 +585,20 @@ export function laporanSpekar(s, d) {
   ${legaHtml}
   ${tamatList}`;
 
-  // ===== 4: manfaat =====
-  const kumpul = {};
-  A.bukanPinjam.forEach(r => { const k = String(r.kod).toUpperCase(); (kumpul[k] ||= { kod: k, nama: r.nama, jenis: jenisOf(r), jumlah: 0 }).jumlah += Number(r.jumlah || 0); });
-  const mf = Object.values(kumpul).sort((a, b) => b.jumlah - a.jumlah).map(x => {
-    const e = M[x.kod], c = WARNA_JENIS[x.jenis];
-    return `<div class="mf" style="--c:${c}">
-      <div class="mf1"><div><span class="kd">${esc(x.kod)}</span><b>${esc(e?.ringkas || x.nama)}</b>${e?.ringkas && e.ringkas !== x.nama ? `<small>${esc(x.nama)}</small>` : ''}</div>
-        <div class="mfr"><b>${rm(x.jumlah)}<small>/bln</small></b><span>${rm(x.jumlah * 12)} setahun</span></div></div>
-      ${e?.manfaat?.length ? `<ul class="mfl">${e.manfaat.map(t => `<li>${ik('check', 14, c, 3)}<span>${esc(t)}</span></li>`).join('')}</ul>${e.disahkan ? '' : '<p class="mfx">Belum disahkan admin. Tidak dipaparkan kepada peserta.</p>'}`
-        : `<p class="mfn">${ik('search', 16, '#7a849e')}<span>Maklumat manfaat belum tersedia. Semak terus dengan organisasi: <b>apa yang dilindungi, berapa nilainya, dan cara menuntut</b>.</span></p>`}
-    </div>`;
-  }).join('');
-  const m4 = `
-  ${tajuk(3, `Manfaat Yang ${P} Bayar`, `Yuran, simpanan dan khairat bukan hutang. ${P} bayar untuk mendapat sesuatu: pastikan ${P} tahu apa.`, '#f6852a')}
-  <div class="tiles t3">
-    <div class="tile" style="--c:#f6852a">${ik('shield', 26, '#f6852a')}<b>${Object.keys(kumpul).length}</b><span>Organisasi (bukan pinjaman)</span></div>
-    <div class="tile" style="--c:#4361ee">${ik('cal', 26, '#4361ee')}<b class="sm">${rm(A.setahunBukanPinjam / 12)}</b><span>Sebulan</span></div>
-    <div class="tile" style="--c:#7b2cbf">${ik('up', 26, '#7b2cbf')}<b class="sm">${rm(A.setahunBukanPinjam)}</b><span>Setahun</span></div>
-  </div>
-  ${A.perlindungan.length >= 2 ? `<div class="legal amber">${ik('alert', 22, '#fff')}<div><b>Perlindungan mungkin bertindih</b><span>${P} membayar khairat atau perlindungan di <b>${A.perlindungan.length} tempat</b> (${A.perlindungan.join(', ')}). Semak sama ada manfaatnya sama. Jika ya, ${P} mungkin boleh jimat.</span></div></div>` : ''}
-  ${mf || `<div class="box"><p>${P} tiada potongan yuran, simpanan atau khairat yang aktif.</p></div>`}
-  <div class="tip">${ik('book', 16, '#4361ee')}<span><b>Penting:</b> beritahu pasangan atau waris tentang keahlian ini. Banyak manfaat khairat <b>tidak dituntut</b> kerana keluarga tidak tahu.</span></div>`;
-
   // ===== 5: kesimpulan =====
   const L = [];
   const kecil = A.pinjaman.filter(r => r.anggaran).sort((a, b) => a.anggaran - b.anggaran)[0];
   if (kecil) L.push({ i: 'up', c: '#7b2cbf', t: 'Langsaikan pinjaman paling kecil dahulu', d: `Mulakan dengan <b>${esc(kecil.nama)}</b> (anggaran baki ${rm(kecil.anggaran)}). Bila selesai, salurkan ansurannya ${rm(kecil.jumlah)} ke pinjaman seterusnya.` });
   if (A.overlap.length) L.push({ i: 'stop', c: '#e5383b', t: 'Hentikan kitaran overlap', d: `Jangan ambil pinjaman baru atau top-up dengan ${esc(A.overlap.join(', '))} untuk menutup hutang lain.` });
   if (A.lepasPencen.length) L.push({ i: 'cal', c: '#f6852a', t: 'Langsai sebelum pencen', d: `${esc(A.lepasPencen.map(r => r.nama).join(', '))} akan tamat selepas umur 60. Rancang bayaran tambahan supaya selesai sebelum bersara.` });
-  if (A.perlindungan.length >= 2) L.push({ i: 'shield', c: '#f6852a', t: 'Semak perlindungan bertindih', d: `Bandingkan manfaat khairat di ${A.perlindungan.length} tempat. Kekalkan yang paling bernilai.` });
-  if (A.bukanPinjam.length) L.push({ i: 'doc', c: '#4361ee', t: 'Tahu dan tuntut manfaat', d: `Simpan nombor keahlian dan cara tuntutan setiap organisasi. Kongsikan dengan waris.` });
+  if (A.perlindungan.length >= 2) L.push({ i: 'shield', c: '#f6852a', t: 'Semak khairat / takaful bertindih', d: `${P} ada ${A.perlindungan.length} potongan khairat / takaful (${A.perlindungan.join(', ')}). Semak dengan organisasi masing-masing sama ada perlindungannya bertindih.` });
   if (A.lega.length) L.push({ i: 'check', c: '#1b9e5a', t: `Rancang bila gaji lega (${blnTeks(idxBulan(A.lega[0].akhir) + 1)})`, d: `Bila pinjaman pertama tamat, terus salurkan ${rm(A.lega[0].jumlah)} sebulan itu ke simpanan atau pinjaman lain. Jangan ambil pinjaman baru.` });
   if (!L.length) L.push({ i: 'meter', c: '#1b9e5a', t: 'Semak SPEKAR setiap tahun', d: `Pastikan tiada potongan yang ${P} tidak kenali.` });
   const kes = A.tahap === 'tinggi' ? `Potongan ANGKASA ${P} <b>tinggi</b>. Ruang gaji untuk keperluan harian dan simpanan sudah sempit. Fokus utama sekarang: <b>jangan tambah pinjaman</b> dan mula langsaikan satu demi satu.`
     : A.tahap === 'sederhana' ? `Potongan ANGKASA ${P} <b>perlu perhatian</b>. Masih terkawal, tetapi ada perkara yang patut dibetulkan sebelum ia menjadi beban.`
-    : `Potongan ANGKASA ${P} <b>terkawal</b>. Teruskan disiplin ini dan pastikan ${P} tahu manfaat setiap yuran yang dibayar.`;
+    : `Potongan ANGKASA ${P} <b>terkawal</b>. Teruskan disiplin ini dan elakkan menambah pinjaman baru.`;
   const m5 = `
-  ${tajuk(4, 'Kesimpulan & Pelan Tindakan', `Apa yang ${P} perlu buat, mengikut turutan.`, '#1b9e5a')}
+  ${tajuk(3, 'Kesimpulan & Pelan Tindakan', `Apa yang ${P} perlu buat, mengikut turutan.`, '#1b9e5a')}
   <div class="verdict" style="--c:${T.c};--bg:${T.bg}"><div class="vb">${ik(A.tahap === 'baik' ? 'shield' : 'alert', 34, '#fff')}</div><div><span class="vt">${T.t}</span><p>${kes}</p></div></div>
   <div class="steps">${L.map((x, i) => `<div class="st"><div class="sn" style="background:${x.c}">${ik(x.i, 22, '#fff')}<em>${i + 1}</em></div><div><b>${x.t}</b><p>${x.d}</p></div></div>`).join('')}</div>
   <div class="two">
@@ -638,15 +611,13 @@ export function laporanSpekar(s, d) {
   ${cta(d)}
   <p class="disc">Laporan ini berdasarkan penyata SPEKAR ${P} seperti yang direkod pada ${esc(d.tarikh)}. Anggaran baki ialah ansuran × bulan berbaki, bukan baki rasmi. Rujuk penyata rasmi organisasi untuk pengesahan.</p>`;
 
-  return pg(1, m1, 'cover') + pg(2, m2) + pg(3, m3) + pg(4, m4) + pg(5, m5);
+  return pg(1, m1, 'cover') + pg(2, m2) + pg(3, m3) + pg(4, m5);
 }
 
 export const CSS_SP = `
 .leg{display:flex;flex-wrap:wrap;gap:1.5mm 4mm;margin-top:3mm;font-size:8.5pt;color:#3b4766}
 .leg span{display:flex;align-items:center;gap:1.5mm}.leg i{width:3mm;height:3mm;border-radius:1mm;display:inline-block}
 .tile b.sm{font-size:13pt}
-.isi-row.q{grid-template-columns:repeat(4,1fr)}
-.tiles.t3{grid-template-columns:repeat(3,1fr);margin:0}
 .contoh{background:#fff;border-radius:5mm;padding:4mm 5mm 7mm;font-size:8.5pt;position:relative;font-family:'JetBrains Mono','DejaVu Sans Mono',monospace}
 .contoh .ch,.contoh .cr{display:grid;grid-template-columns:14% 40% 13% 16% 17%;padding:1.8mm 2mm}
 .contoh .ch{background:#14213d;color:#fff;border-radius:2mm;font-weight:700;font-family:Inter,system-ui,sans-serif}
@@ -677,14 +648,4 @@ export const CSS_SP = `
 .lega em{font-style:normal;font-weight:800;color:#1b9e5a}
 .tamat .tg{display:flex;flex-wrap:wrap;gap:2mm}.tamat .tg span{background:#ecfbf2;color:#14633a;border-radius:2mm;padding:1.2mm 2.5mm;font-size:8pt}
 .legal.amber{background:linear-gradient(90deg,#f6852a,#e0a800)}
-.mf{background:#fff;border-radius:4mm;padding:4mm 5mm;border-top:1.4mm solid var(--c);break-inside:avoid}
-.mf1{display:flex;justify-content:space-between;gap:4mm;align-items:flex-start}
-.mf1>div:first-child{display:flex;flex-direction:column;gap:1mm}
-.mf1 .kd{align-self:flex-start}.mf1 b{font-size:10.5pt}.mf1 small{font-size:8pt;color:#7a849e}
-.mfr{text-align:right;flex:none}.mfr b{display:block;font-size:12pt}.mfr span{font-size:8pt;color:#7a849e}
-.mfl{list-style:none;margin-top:2.5mm;display:grid;grid-template-columns:1fr 1fr;gap:1.5mm 4mm}
-.mfl li{display:flex;gap:1.5mm;align-items:flex-start;font-size:8.8pt;line-height:1.4;color:#3b4766}
-.mfl svg{flex:none;margin-top:.5mm}
-.mfn{display:flex;gap:2mm;align-items:flex-start;margin-top:2.5mm;font-size:8.8pt;color:#5b6684;background:#f4f6fb;border-radius:2.5mm;padding:2.5mm 3mm}
-.mfx{font-size:7.5pt;color:#c1272d;margin-top:1.5mm;font-weight:700}
 `;

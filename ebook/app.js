@@ -1,8 +1,7 @@
 // Financial Apps – ebook & semakan untuk peserta taklimat penjawat awam (hash router, tanpa server)
 import * as DB from './db.js?v=4';
 import { KOD } from './kod-organisasi.js?v=1';
-import { CSS as LAP_CSS, CSS_SP, laporanCbm, laporanSpekar, meter, analisis as analisisCbm, TAHAP as TAHAP_CBM, SEBAB, BAND } from './laporan.js?v=1';
-import { MANFAAT_ASAL } from './manfaat.js?v=1';
+import { CSS as LAP_CSS, CSS_SP, laporanCbm, laporanSpekar, meter, analisis as analisisCbm, TAHAP as TAHAP_CBM, SEBAB, BAND } from './laporan.js?v=2';
 
 const CFG = window.EB_CONFIG || {};
 const HARGA = CFG.harga || 999;
@@ -412,18 +411,13 @@ r('/spekar', () => go('#/laporan/spekar'));
 
 // ================= LAPORAN BERGAMBAR (dalam apps sahaja, tiada muat turun) =================
 const waPapar = () => { const x = '0' + digit(CFG.whatsapp).replace(/^60/, ''); return x.length > 3 ? `${x.slice(0, 3)}-${x.slice(3, 6)} ${x.slice(6)}` : ''; };
-async function manfaatGabung(semua = false) {
-  const ubah = await DB.semuaManfaat().catch(() => ({}));
-  const m = { ...MANFAAT_ASAL, ...ubah };
-  return semua ? m : Object.fromEntries(Object.entries(m).filter(([, v]) => v.disahkan));
-}
-async function bina(jenis, sm, subjek, admin) {
+async function bina(jenis, sm, subjek) {
   const asas = { nama: subjek.nama, ic: subjek.ic, namaApps: CFG.namaApps, penulis: CFG.penulis, whatsapp: waPapar(),
     waUrl: waLink(`Salam, saya ${subjek.nama}. Saya nak bincang laporan semakan ${jenis.toUpperCase()} saya.`) };
   if (jenis === 'cbm') return adaCbm(sm) ? laporanCbm({ ...sm.cbm, ...asas }) : null;
   if (jenis === 'spekar' && adaSpekar(sm)) {
     return laporanSpekar(kiraSpekar(sm.spekar, subjek.ic), { ...asas, kini: kini(), gaji: adaGaji(sm) ? Number(sm.pendapatan) : null,
-      tarikh: tarikh(sm.spekarAt || sm.updatedAt), manfaat: await manfaatGabung(admin) });
+      tarikh: tarikh(sm.spekarAt || sm.updatedAt) });
   }
   return null;
 }
@@ -452,13 +446,13 @@ function pasangLaporan(html) {
 r('/laporan/:jenis', async ({ jenis }) => {
   if (!TAJUK_LAP[jenis]) return go('#/');
   const sm = await DB.getSemakan(me.ic).catch(() => null);
-  const html = await bina(jenis, sm, me, false);
+  const html = await bina(jenis, sm, me);
   if (!html) return { title: TAJUK_LAP[jenis], back: '#/', body: '<div class="card center">⏳<p><b>Belum disemak.</b></p><p class="small muted">Sila jumpa penceramah taklimat.</p></div>' };
   return paparLaporan(html, TAJUK_LAP[jenis], '#/');
 });
 r('/admin/laporan/:jenis/:ic', async ({ jenis, ic }) => {
   const [sm, p] = await Promise.all([DB.getSemakan(ic), DB.pesertaIkutIc(ic)]);
-  const html = TAJUK_LAP[jenis] && await bina(jenis, sm, { nama: p?.nama || sm?.nama || 'Peserta', ic }, true);
+  const html = TAJUK_LAP[jenis] && await bina(jenis, sm, { nama: p?.nama || sm?.nama || 'Peserta', ic });
   if (!html) return { title: 'Laporan', back: `#/admin/semakan/${ic}`, body: '<div class="card">Belum ada data untuk laporan ini.</div>' };
   return paparLaporan(html, 'Pratonton · ' + TAJUK_LAP[jenis], `#/admin/semakan/${ic}`);
 }, 'staf');
@@ -568,7 +562,7 @@ tirai.addEventListener('click', () => tutup(false));
 const tabsAdmin = on => `<nav class="tabs">
   <a href="#/admin" class="${on === 'p' ? 'on' : ''}">Peserta</a>
   <a href="#/admin/semakan" class="${on === 's' ? 'on' : ''}">+ Semakan</a>
-  ${isAdmin(me) ? `<a href="#/admin/ebook" class="${on === 'e' ? 'on' : ''}">Ebook</a><a href="#/admin/manfaat" class="${on === 'm' ? 'on' : ''}">Manfaat</a>` : ''}
+  ${isAdmin(me) ? `<a href="#/admin/ebook" class="${on === 'e' ? 'on' : ''}">Ebook</a>` : ''}
 </nav>`;
 const aksesPill = u => u.akses === 'klien' ? '<span class="pill g">KLIEN</span>'
   : u.akses === 'bayar' ? (bayarAktif(u) ? `<span class="pill g">BAYAR · ${tarikh(u.aksesHingga)}</span>` : '<span class="pill r">BAYAR TAMAT</span>')
@@ -870,44 +864,6 @@ FORMS.muatNaik = async (v, f) => {
   setFlash(`${fail.length} ebook dimuat naik.`);
   route();
 };
-
-// --- Manfaat organisasi SPEKAR (admin) ---
-r('/admin/manfaat', async () => {
-  const m = await manfaatGabung(true), ubah = await DB.semuaManfaat().catch(() => ({}));
-  const senarai = Object.entries(m).sort(([a], [b]) => a.localeCompare(b));
-  return { title: 'Manfaat Organisasi', back: '#/admin', body: `${tabsAdmin('m')}
-<form data-f="cariKod" class="card"><h2>Manfaat organisasi SPEKAR</h2>
-  <p class="small muted">Manfaat dipaparkan dalam Laporan SPEKAR peserta <b>hanya selepas ditanda "Disahkan"</b>. Yang belum disahkan disembunyikan.</p>
-  <div class="two"><input name="kod" placeholder="Kod cth BL588" maxlength="6" required autocapitalize="characters"><button class="btn sm" style="width:auto;margin:0">Tambah / edit</button></div>
-</form>
-<input class="cari" data-cari=".li[data-teks]" placeholder="Cari kod atau nama…">
-${senarai.map(([k, v]) => `<a class="li" href="#/admin/manfaat/${k}" data-teks="${esc((k + ' ' + (v.ringkas || '') + ' ' + (KOD[k] || '')).toLowerCase())}">
-  <div class="row1"><b>${esc(k)} · ${esc(v.ringkas || KOD[k] || '')}</b>${v.disahkan ? '<span class="pill g">DISAHKAN</span>' : '<span class="pill r">BELUM DISAHKAN</span>'}</div>
-  <div class="s">${(v.manfaat || []).length} manfaat${v.khairat ? ' · khairat/perlindungan' : ''}${ubah[k] ? ' · dipinda admin' : ''}</div></a>`).join('')}` };
-}, 'admin');
-FORMS.cariKod = async v => { const k = v.kod.trim().toUpperCase(); if (!/^[A-Z0-9]{4,6}$/.test(k)) throw { mesej: 'Kod tidak sah.' }; go(`#/admin/manfaat/${k}`); };
-r('/admin/manfaat/:kod', async ({ kod }) => {
-  const m = await manfaatGabung(true), ubah = await DB.semuaManfaat().catch(() => ({})), v = m[kod] || {};
-  return { title: 'Manfaat ' + kod, back: '#/admin/manfaat', body: `
-<form data-f="manfaat" data-kod="${esc(kod)}" class="card">
-  <h2>${esc(kod)}</h2><p class="small muted">${esc(KOD[kod] || 'Kod tiada dalam senarai ANGKASA')}</p>
-  <label>Nama ringkas</label><input name="ringkas" value="${esc(v.ringkas || KOD[kod] || '')}" maxlength="120">
-  <label>Manfaat (satu baris = satu manfaat)</label><textarea name="manfaat" rows="7">${esc((v.manfaat || []).join('\n'))}</textarea>
-  <label class="cb"><input type="checkbox" name="khairat" ${v.khairat ? 'checked' : ''}> Ada khairat / perlindungan (untuk amaran bertindih)</label>
-  <label>Sumber (pautan)</label><input name="sumber" value="${esc(v.sumber || '')}" maxlength="300">
-  ${v.sumber ? `<p class="tiny"><a href="${esc(v.sumber)}" target="_blank" rel="noopener">Buka sumber ›</a></p>` : ''}
-  <label class="cb"><input type="checkbox" name="disahkan" ${v.disahkan ? 'checked' : ''}> <b>Disahkan</b> – paparkan kepada peserta</label>
-  <button class="btn">SIMPAN</button>
-</form>
-${ubah[kod] ? `<button class="btn o" data-act="asalManfaat" data-kod="${esc(kod)}" data-confirm="Buang pindaan admin untuk ${esc(kod)}?">${MANFAAT_ASAL[kod] ? 'Kembalikan kepada senarai asal' : 'Padam'}</button>` : ''}` };
-}, 'admin');
-FORMS.manfaat = async (v, f) => {
-  const kod = f.dataset.kod;
-  await DB.simpanManfaat(kod, { ringkas: v.ringkas.trim(), manfaat: v.manfaat.split('\n').map(x => x.trim()).filter(Boolean).slice(0, 20),
-    khairat: !!v.khairat, sumber: v.sumber.trim(), disahkan: !!v.disahkan }, me);
-  setFlash('Manfaat disimpan.'); go('#/admin/manfaat');
-};
-ACTS.asalManfaat = async ({ kod }) => { await DB.padamManfaat(kod); setFlash('Pindaan dibuang.'); go('#/admin/manfaat'); };
 
 // ================= MULA =================
 async function muatMe() { me = DB.auth.currentUser ? await DB.getUser(DB.auth.currentUser.uid) : null; }

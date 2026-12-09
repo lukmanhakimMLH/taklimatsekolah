@@ -184,30 +184,18 @@ try {
   await shot(K, 'eb-6-dashboard-spekar');
   ok('SPEKAR manual: kod → nama organisasi, 9999 = Sampai pencen, ulasan (overlap, jumlah), ebook percuma dibuka');
 
-  // 8c. Manfaat organisasi: admin sahkan → muncul dalam Laporan SPEKAR peserta
-  await A.goto(URL0 + '#/admin/manfaat'); await A.waitForSelector('.li:has-text("BL588")');
-  assert.match(await A.locator('.li:has-text("BL588")').textContent(), /BELUM DISAHKAN/);
-  await A.fill('form[data-f=cariKod] [name=kod]', 'jl505'); await A.click('button:has-text("Tambah / edit")');
-  await A.waitForSelector('form[data-f=manfaat]');
-  await A.fill('[name=manfaat]', 'Bantuan guaman ahli\nSumbangan khairat RM500');
-  await A.check('[name=khairat]'); await A.check('[name=disahkan]');
-  await A.click('button:has-text("SIMPAN")'); assert.match(await flash(A), /Manfaat disimpan/);
-  const tK = await login('aina@x.my');
-  assert.equal((await get('eb_manfaat/JL505', bearer(tK))).status, 200);
-  assert.equal((await patch('eb_manfaat/JL505', { disahkan: { booleanValue: false } }, bearer(tK))).status, 403);
-  ok('Admin → Manfaat: senarai asal belum disahkan; admin sahkan manfaat; peserta boleh baca, tidak boleh ubah');
-
   await K.click('a:has-text("Lihat laporan")'); await K.waitForSelector('#lapor .page');
-  assert.equal(await K.locator('#lapor .page').count(), 5);
+  assert.equal(await K.locator('#lapor .page').count(), 4);
   const lapS = await K.locator('#lapor .zoom').textContent();
   assert.match(lapS, /Puan Nur Aina/); assert.doesNotMatch(lapS, /Encik/);
   assert.match(lapS, /KESATUAN PERKHIDMATAN PERGURUAN SEMENANJUNG/); assert.match(lapS, /Sampai pencen|Berjalan sampai pencen/);
-  assert.match(lapS, /overlap/i); assert.match(lapS, /Bantuan guaman ahli/); assert.match(lapS, /RM1,120/);
+  assert.match(lapS, /overlap/i); assert.match(lapS, /RM1,120/); assert.doesNotMatch(lapS, /Manfaat/);
   assert.equal(await K.locator('a[download]').count(), 0);
   await shot(K, 'eb-7-laporan-spekar');
-  ok('Laporan SPEKAR 5 muka (Puan ikut IC): kod, pencen, overlap, manfaat disahkan; tiada muat turun');
+  ok('Laporan SPEKAR 4 muka (Puan ikut IC): kod, pencen, overlap; tiada muat turun');
 
   // 8d. CBM: admin taip → peserta nampak kotak meter + laporan
+  await A.goto(URL0 + '#/admin'); await A.waitForSelector('.stats');
   await A.goto(URL0 + '#/admin/semakan/800315014322'); await A.waitForSelector('form[data-f=cbm]');
   const fc = A.locator('form[data-f=cbm]');
   await fc.locator('[name=tarikh]').fill('08122026'); await fc.locator('[name=sebab]').selectOption('90+');

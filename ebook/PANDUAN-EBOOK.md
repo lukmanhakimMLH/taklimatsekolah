@@ -28,16 +28,9 @@ Guna **projek Firebase yang sama** dengan apps Taklimat Agensi (`qaizer-taklimat
 ## Semakan CBM & Laporan bergambar
 
 - Admin → **+ Semakan** → No. IC → borang **3 · CBM**: tarikh laporan, skor (atau sebab tiada skor), enquiry, SAA, dan setiap pinjaman (Section 3). Conduct ditaip 12 nombor, kiri = bulan terkini, cth `0 0 1 2 0 0 0 0 0 0 0 0` (guna `-` jika kotak kosong). Laporan CBM asal **tidak disimpan**.
-- Peserta nampak kotak **3 · Semakan CBM Anda** (meter skor) dan laporan 4 muka. Kotak **2 · SPEKAR** pula membuka laporan 5 muka (termasuk *Manfaat yang anda bayar*).
+- Peserta nampak kotak **3 · Semakan CBM Anda** (meter skor) dan laporan 4 muka. Kotak **2 · SPEKAR** pula membuka laporan 4 muka.
 - Laporan dibaca **dalam apps sahaja** (tiada fail PDF, tiada muat turun, tera air nama pembaca). Encik/Puan ditentukan dari digit akhir IC (ganjil = Encik, genap = Puan).
 - Butang **Pratonton laporan** di halaman semakan admin.
-
-## Manfaat organisasi (SPEKAR)
-
-- Admin → tab **Manfaat**. Senarai asal (KGMMB, Koperasi KGMMB, YGMB, NUTP, dll.) diambil daripada sumber awam dan **belum disahkan**.
-- Manfaat **hanya dipaparkan kepada peserta selepas ditanda "Disahkan"**. Yang belum disahkan disembunyikan; peserta nampak "Semak terus dengan organisasi".
-- Tanda *Ada khairat / perlindungan* supaya laporan boleh beri amaran jika peserta bayar khairat di 2 tempat atau lebih.
-- Tambah kod baru: taip kod (cth `BL717`) → Tambah / edit.
 
 ## Perlindungan ebook
 
@@ -55,4 +48,4 @@ Guna **projek Firebase yang sama** dengan apps Taklimat Agensi (`qaizer-taklimat
 ```bash
 cd test && npm install && npm run test:ebook
 ```
-18 senario: admin pertama, muat naik PDF, daftar peserta, IC berganda, peraturan keselamatan, mesej kunci, semakan gaji, SPEKAR, manfaat, laporan SPEKAR, CBM, baca ebook, bayar RM999, tamat 1 tahun, klien takaful, peranan penceramah, akaun Firebase sedia ada.
+17 senario: admin pertama, muat naik PDF, daftar peserta, IC berganda, peraturan keselamatan, mesej kunci, semakan gaji, SPEKAR, laporan SPEKAR, CBM, baca ebook, bayar RM999, tamat 1 tahun, klien takaful, peranan penceramah, akaun Firebase sedia ada.
