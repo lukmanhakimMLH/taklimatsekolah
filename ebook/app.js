@@ -1,10 +1,15 @@
 // Financial Apps – ebook & semakan untuk peserta taklimat penjawat awam (hash router, tanpa server)
 import * as DB from './db.js?v=4';
 import { KOD } from './kod-organisasi.js?v=1';
-import { CSS as LAP_CSS, CSS_SP, laporanCbm, laporanSpekar, meter, analisis as analisisCbm, TAHAP as TAHAP_CBM, SEBAB, BAND } from './laporan.js?v=2';
+import { CSS as LAP_CSS, CSS_SP, laporanCbm, laporanSpekar, meter, analisis as analisisCbm, TAHAP as TAHAP_CBM, SEBAB, BAND } from './laporan.js?v=3';
 
 const CFG = window.EB_CONFIG || {};
 const HARGA = CFG.harga || 999;
+// Butang menu papan utama. Tambah butang baru di sini (kunci: true = klien / RM999 sahaja).
+const BUTANG = [
+  { id: 'rancang', ikon: '📈', tajuk: 'Apps Kewangan Anda', sub: 'Bajet, hutang, simpanan & persaraan', href: '#/rancang', kunci: true },
+  ...(CFG.butang || []),
+];
 const $app = document.getElementById('app');
 let me = null, semakan = null, flash = null, menungguDaftar = false;
 
@@ -203,12 +208,18 @@ ACTS.kunci = ({ apa }) => {
   <p>Maaf, anda belum subscribe mana-mana <b>plan takaful</b> lagi.</p>
   <p>Jika nak, sila <b>subscribe sekali sahaja</b> atau <b>bayar RM${HARGA}</b> untuk akses selama <b>setahun</b>.</p>
   <ul class="ul">
-    <li>Semua ebook premium</li><li>Apps Rancang Kewangan</li>
+    <li>Semua ebook premium</li><li>Apps Kewangan Anda</li>
   </ul>
   ${waTakaful ? `<a class="btn" href="${esc(waTakaful)}" target="_blank" rel="noopener">Saya nak subscribe plan takaful</a>` : ''}
   ${CFG.pautanBayar ? `<a class="btn gold" href="${esc(CFG.pautanBayar)}" target="_blank" rel="noopener">Bayar RM${HARGA} (akses 1 tahun)</a>`
     : waBayar ? `<a class="btn gold" href="${esc(waBayar)}" target="_blank" rel="noopener">Bayar RM${HARGA} (akses 1 tahun)</a>` : ''}
   ${!waTakaful && !CFG.pautanBayar ? '<p class="small muted">Sila hubungi penceramah / pegawai anda untuk maklumat lanjut.</p>' : ''}`);
+};
+ACTS.fwd = () => {
+  const wa = waLink(`Salam, saya ${me?.nama || ''}. Saya berminat nak tahu tentang polisi takaful bersama FWD Takaful.`);
+  modal(`<div class="mic">🛡️</div><h3>Polisi Takaful bersama FWD Takaful</h3>
+  <p>Butiran pelan akan dikongsi di sini tidak lama lagi.</p>
+  ${wa ? `<a class="btn" href="${esc(wa)}" target="_blank" rel="noopener">Tanya melalui WhatsApp</a>` : ''}`);
 };
 ACTS.kunciPercuma = () => modal(`<div class="mic">📝</div><h3>Ebook percuma belum dibuka</h3>
   <p>Ebook percuma dibuka selepas <b>semakan gaji</b> anda direkod oleh penceramah.</p>
@@ -355,20 +366,27 @@ r('/', async () => {
   : `<div class="belum">⏳<p><b>Belum disemak</b></p><p class="small muted">Bawa laporan CBM anda kepada penceramah.</p></div>`}
 </section>
 
+<div class="btg${BUTANG.length === 1 ? ' satu' : ''}">${BUTANG.map(b => {
+  const kunci = b.kunci && !penuh;
+  return `<a class="${b.id === 'rancang' ? 'rancang ' : ''}bt bt-${esc(b.id || 'x')}${kunci ? ' kunci' : ''}" href="${kunci || b.act ? '#' : esc(b.href)}" ${kunci ? `data-act="kunci" data-apa="${esc(b.tajuk)}"` : b.act ? `data-act="${b.act}"` : ''}${/^https?:/.test(b.href || '') && !kunci ? ' target="_blank" rel="noopener"' : ''}>
+    <span class="ri">${b.ikon}</span><span class="tx"><b>${esc(b.tajuk)}</b><span class="s">${esc(b.sub)}</span></span><span class="ra">${kunci ? '🔒' : '›'}</span></a>`;
+}).join('')}</div>
+
 <section class="card">
   <h3>Ebook Percuma</h3>
   ${percuma.length ? percuma.map(e => kulit(e, { kunci: !sm && !penuh ? 'kunciPercuma' : '', label: !sm && !penuh ? 'Dibuka selepas semakan' : 'Baca sekarang ›', lebar: true })).join('')
     : '<p class="small muted">Belum ada ebook percuma.</p>'}
 </section>
 
-<a class="rancang${penuh ? '' : ' kunci'}" href="${penuh ? '#/rancang' : '#'}" ${penuh ? '' : 'data-act="kunci" data-apa="Rancang Kewangan Saya"'}>
-  <span class="ri">📊</span><span><b>Rancang Kewangan Saya</b><span class="s">Bajet, hutang, simpanan & persaraan</span></span><span class="ra">${penuh ? '›' : '🔒'}</span>
+<a class="bt bt-fwd satu" href="#" data-act="fwd">
+  <span class="ri">${CFG.logoFwd ? `<img src="${esc(CFG.logoFwd)}" alt="FWD Takaful">` : '<span class="fwd">FWD</span>'}</span>
+  <span class="tx"><b>Polisi Takaful</b><span class="s">bersama FWD Takaful</span></span><span class="ra">›</span>
 </a>
 
 <section>
   <div class="row1"><h3>Ebook Premium</h3>${penuh ? '' : `<span class="tiny muted">${premium.length} ebook dikunci</span>`}</div>
   <div class="grid">${premium.map(e => kulit(e, { kunci: penuh ? '' : 'kunci', label: penuh ? `${e.halaman} halaman` : `Klien / RM${HARGA}` })).join('') || '<p class="small muted">Belum ada ebook.</p>'}</div>
-  ${penuh ? '' : `<div class="cta"><b>Buka semua ebook + Rancang Kewangan</b><span>Subscribe plan takaful sekali sahaja, atau RM${HARGA} untuk setahun.</span><button class="btn gold" data-act="kunci" data-apa="Akses penuh">Lihat pilihan</button></div>`}
+  ${penuh ? '' : `<div class="cta"><b>Buka semua ebook + Apps Kewangan Anda</b><span>Subscribe plan takaful sekali sahaja, atau RM${HARGA} untuk setahun.</span><button class="btn gold" data-act="kunci" data-apa="Akses penuh">Lihat pilihan</button></div>`}
 </section>
 <p class="tiny muted center">Ebook hanya boleh dibaca dalam apps ini. Tidak boleh dimuat turun atau dikongsi.</p>` };
 });
@@ -475,9 +493,9 @@ FORMS.profil = async v => {
 
 // ================= RANCANG KEWANGAN (dikunci) =================
 r('/rancang', () => {
-  if (!aksesPenuh(me)) { go('#/'); setTimeout(() => ACTS.kunci({ apa: 'Rancang Kewangan Saya' }), 50); return; }
+  if (!aksesPenuh(me)) { go('#/'); setTimeout(() => ACTS.kunci({ apa: 'Apps Kewangan Anda' }), 50); return; }
   return { bare: true, cls: 'penuh', body: `
-<header class="top"><a class="bk" href="#/" aria-label="Kembali">‹</a><span class="tt">Rancang Kewangan Saya</span></header>
+<header class="top"><a class="bk" href="#/" aria-label="Kembali">‹</a><span class="tt">Apps Kewangan Anda</span></header>
 <iframe class="rframe" src="${esc(CFG.pautanRancang + (CFG.pautanRancang.includes('?') ? '&' : '?') + 'nama=' + encodeURIComponent(me.nama))}" title="Rancang Kewangan"></iframe>` };
 });
 
@@ -668,7 +686,9 @@ ${adaSpekar(sm) ? (s => `${jadualSpekar(s, true)}<div class="card"><h3>Ulasan SP
 
 <form data-f="cbm" data-ic="${esc(ic)}" class="card">
   <h2>3 · CBM</h2>
-  <p class="tiny muted">Taip daripada laporan CBM (ICR-S). Laporan asal tidak disimpan.</p>
+  <label class="btn gold upcbm">📄 Upload PDF CBM (isi automatik)<input type="file" accept="application/pdf" data-cbm-pdf data-ic="${esc(ic)}" hidden></label>
+  <div class="cbm-info small"></div>
+  <p class="tiny muted">Atau taip sendiri daripada laporan CBM (ICR-S). PDF dibaca dalam telefon ini sahaja dan <b>tidak disimpan</b>.</p>
   <div class="two"><div><label>Tarikh laporan</label><input name="tarikh" placeholder="DD/MM/YYYY" maxlength="10" inputmode="numeric" value="${esc(sm?.cbm?.tarikh || '')}"></div>
     <div><label>Skor MySCoRE</label><input name="skor" type="number" min="300" max="850" placeholder="kosong jika '-'" value="${esc(sm?.cbm?.skor ?? '')}"></div></div>
   <label>Jika tiada skor ( - ), sebabnya</label>
@@ -742,6 +762,28 @@ const barisCbm = (r = {}) => `<div class="baris bcbm">
 </div>`;
 ACTS.tambahCbm = () => { document.getElementById('bcbm').insertAdjacentHTML('beforeend', barisCbm()); };
 document.addEventListener('input', e => { if (e.target.name === 'conduct') e.target.closest('.bcbm').querySelector('.cpv').innerHTML = chipConduct(parseConduct(e.target.value)); });
+document.addEventListener('change', async e => {
+  const inp = e.target; if (!inp.matches?.('[data-cbm-pdf]') || !inp.files?.[0]) return;
+  const f = inp.closest('form'), info = f.querySelector('.cbm-info'), fail = inp.files[0];
+  info.className = 'cbm-info small'; info.textContent = 'Membaca PDF…';
+  try {
+    const [lib, { itemPdf, bacaCbm }] = await Promise.all([pdfjs(), import('./cbm-pdf.js?v=1')]);
+    const r = bacaCbm(await itemPdf(lib, await fail.arrayBuffer()));
+    if (!r.sah) throw { mesej: 'Fail ini bukan laporan CBM (ICR-S). Sila pilih PDF asal daripada CBM.' };
+    const set = (n, v) => { const el = f.querySelector(`[name=${n}]`); if (el) el.value = v ?? ''; };
+    set('tarikh', r.tarikh); set('skor', r.skor ?? ''); set('sebab', r.sebab); set('enquiry', r.enquiry); set('saa', r.saa);
+    document.getElementById('bcbm').innerHTML = r.pinjaman.map(barisCbm).join('');
+    const icLain = r.ic && r.ic !== inp.dataset.ic;
+    info.className = 'cbm-info small ' + (icLain ? 'warn-box' : 'ok-box');
+    info.innerHTML = (icLain ? `⚠️ <b>No. IC dalam PDF (${esc(fmtIc(r.ic))}) tidak sama</b> dengan peserta ini. Pastikan PDF betul sebelum simpan.<br>` : '')
+      + `✅ Dibaca: skor <b>${r.skor ?? '-'}</b>, <b>${r.pinjaman.length}</b> pinjaman, ${r.enquiry} enquiry.`
+      + (r.amaran.length ? `<br>⚠️ ${r.amaran.map(esc).join(' ')}` : '') + '<br>Semak di bawah, kemudian tekan <b>SIMPAN CBM</b>.';
+  } catch (err) {
+    console.error(err);
+    info.className = 'cbm-info small warn-box';
+    info.textContent = err?.mesej || 'PDF tidak dapat dibaca. Pastikan ia PDF asal CBM (bukan gambar / scan), atau isi secara manual.';
+  } finally { inp.value = ''; }
+});
 FORMS.cbm = async (v, f) => {
   const ic = f.dataset.ic, tk = v.tarikh.trim();
   if (!/^\d{2}\/\d{2}\/\d{4}$/.test(tk)) throw { mesej: 'Tarikh laporan CBM mesti format DD/MM/YYYY.' };
