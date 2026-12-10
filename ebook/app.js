@@ -366,12 +366,6 @@ r('/', async () => {
   : `<div class="belum">⏳<p><b>Belum disemak</b></p><p class="small muted">Bawa laporan CBM anda kepada penceramah.</p></div>`}
 </section>
 
-<div class="btg${BUTANG.length === 1 ? ' satu' : ''}">${BUTANG.map(b => {
-  const kunci = b.kunci && !penuh;
-  return `<a class="${b.id === 'rancang' ? 'rancang ' : ''}bt bt-${esc(b.id || 'x')}${kunci ? ' kunci' : ''}" href="${kunci || b.act ? '#' : esc(b.href)}" ${kunci ? `data-act="kunci" data-apa="${esc(b.tajuk)}"` : b.act ? `data-act="${b.act}"` : ''}${/^https?:/.test(b.href || '') && !kunci ? ' target="_blank" rel="noopener"' : ''}>
-    <span class="ri">${b.ikon}</span><span class="tx"><b>${esc(b.tajuk)}</b><span class="s">${esc(b.sub)}</span></span><span class="ra">${kunci ? '🔒' : '›'}</span></a>`;
-}).join('')}</div>
-
 <section class="card">
   <h3>Ebook Percuma</h3>
   ${percuma.length ? percuma.map(e => kulit(e, { kunci: !sm && !penuh ? 'kunciPercuma' : '', label: !sm && !penuh ? 'Dibuka selepas semakan' : 'Baca sekarang ›', lebar: true })).join('')
@@ -382,6 +376,12 @@ r('/', async () => {
   <span class="ri">${CFG.logoFwd ? `<img src="${esc(CFG.logoFwd)}" alt="FWD Takaful">` : '<span class="fwd">FWD</span>'}</span>
   <span class="tx"><b>Polisi Takaful</b><span class="s">bersama FWD Takaful</span></span><span class="ra">›</span>
 </a>
+
+<div class="btg${BUTANG.length === 1 ? ' satu' : ''}">${BUTANG.map(b => {
+  const kunci = b.kunci && !penuh;
+  return `<a class="${b.id === 'rancang' ? 'rancang ' : ''}bt bt-${esc(b.id || 'x')}${kunci ? ' kunci' : ''}" href="${kunci || b.act ? '#' : esc(b.href)}" ${kunci ? `data-act="kunci" data-apa="${esc(b.tajuk)}"` : b.act ? `data-act="${b.act}"` : ''}${/^https?:/.test(b.href || '') && !kunci ? ' target="_blank" rel="noopener"' : ''}>
+    <span class="ri">${b.ikon}</span><span class="tx"><b>${esc(b.tajuk)}</b><span class="s">${esc(b.sub)}</span></span><span class="ra">${kunci ? '🔒' : '›'}</span></a>`;
+}).join('')}</div>
 
 <section>
   <div class="row1"><h3>Ebook Premium</h3>${penuh ? '' : `<span class="tiny muted">${premium.length} ebook dikunci</span>`}</div>
