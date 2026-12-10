@@ -16,6 +16,9 @@ window.EB_CONFIG = {
   // No. WhatsApp untuk sahkan bayaran / jadi klien, format 60123456789. Kosongkan jika tiada.
   whatsapp: '60197784918',
 
+  // Logo FWD Takaful (fail rasmi, cth 'logo-fwd.png' dalam folder ebook/). Kosong = tanda 'FWD' sementara.
+  logoFwd: '',
+
   // Butang tambahan di papan utama (selepas "Apps Kewangan Anda").
   // Contoh: { ikon: '🧮', tajuk: 'Kalkulator', sub: 'Penerangan ringkas', href: 'https://…', kunci: true }
   // kunci: true = hanya klien takaful / bayar RM999.

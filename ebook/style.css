@@ -174,3 +174,8 @@ body.tertutup .lapor{filter:blur(30px)}
 .cbm-info:empty{display:none}
 .cbm-info{border-radius:10px;padding:10px 12px;margin:6px 0;line-height:1.5}
 .cbm-info.ok-box{background:#ecfbf2;color:#14633a}.cbm-info.warn-box{background:#fff4e5;color:#8a4b00}
+.bt-fwd{background:linear-gradient(135deg,#e87722,#f2a14b)}
+.bt .fwd{display:inline-block;background:#fff;color:#e87722;font-weight:900;font-size:15px;letter-spacing:.5px;border-radius:8px;padding:5px 8px;line-height:1}
+.bt .ri img{height:30px;width:auto;background:#fff;border-radius:8px;padding:3px 6px}
+.bt.satu{flex-direction:row;align-items:center;min-height:0;gap:12px;margin:2px 0 16px}
+.bt.satu .ri{margin:0}.bt.satu .ra{position:static;margin-left:auto}

@@ -157,9 +157,12 @@ try {
   await P.click('.grid .ebk.kunci');
   assert.match(await P.locator('.mbox').textContent(), /plan takaful/);
   await P.click('.mbox button:has-text("Tutup")');
+  await P.click('.bt-fwd'); assert.match(await P.locator('.mbox').textContent(), /FWD Takaful/);
+  assert.equal(await P.locator('.bt-fwd.kunci').count(), 0);
+  await P.click('.mbox button:has-text("Tutup")');
   await P.goto(URL0 + '#/rancang'); await P.waitForSelector('.mbox');
   assert.equal(await P.locator('iframe.rframe').count(), 0);
-  ok('Ebook premium & Rancang Kewangan dikunci: "Maaf anda belum subscribe… RM999 setahun"');
+  ok('Ebook premium & Apps Kewangan dikunci (butang FWD Takaful terbuka): "Maaf anda belum subscribe… RM999 setahun"');
 
   // 7. Penceramah isi semakan
   await A.goto(URL0 + '#/admin/semakan');

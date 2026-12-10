@@ -215,6 +215,12 @@ ACTS.kunci = ({ apa }) => {
     : waBayar ? `<a class="btn gold" href="${esc(waBayar)}" target="_blank" rel="noopener">Bayar RM${HARGA} (akses 1 tahun)</a>` : ''}
   ${!waTakaful && !CFG.pautanBayar ? '<p class="small muted">Sila hubungi penceramah / pegawai anda untuk maklumat lanjut.</p>' : ''}`);
 };
+ACTS.fwd = () => {
+  const wa = waLink(`Salam, saya ${me?.nama || ''}. Saya berminat nak tahu tentang polisi takaful bersama FWD Takaful.`);
+  modal(`<div class="mic">🛡️</div><h3>Polisi Takaful bersama FWD Takaful</h3>
+  <p>Butiran pelan akan dikongsi di sini tidak lama lagi.</p>
+  ${wa ? `<a class="btn" href="${esc(wa)}" target="_blank" rel="noopener">Tanya melalui WhatsApp</a>` : ''}`);
+};
 ACTS.kunciPercuma = () => modal(`<div class="mic">📝</div><h3>Ebook percuma belum dibuka</h3>
   <p>Ebook percuma dibuka selepas <b>semakan gaji</b> anda direkod oleh penceramah.</p>
   <p class="small muted">Sila jumpa penceramah taklimat dan berikan No. IC anda: <b>${esc(fmtIc(me?.ic))}</b>. Selepas disemak, muat semula apps ini.</p>`);
@@ -362,7 +368,7 @@ r('/', async () => {
 
 <div class="btg${BUTANG.length === 1 ? ' satu' : ''}">${BUTANG.map(b => {
   const kunci = b.kunci && !penuh;
-  return `<a class="${b.id === 'rancang' ? 'rancang ' : ''}bt${kunci ? ' kunci' : ''}" href="${kunci ? '#' : esc(b.href)}" ${kunci ? `data-act="kunci" data-apa="${esc(b.tajuk)}"` : ''}${/^https?:/.test(b.href) && !kunci ? ' target="_blank" rel="noopener"' : ''}>
+  return `<a class="${b.id === 'rancang' ? 'rancang ' : ''}bt bt-${esc(b.id || 'x')}${kunci ? ' kunci' : ''}" href="${kunci || b.act ? '#' : esc(b.href)}" ${kunci ? `data-act="kunci" data-apa="${esc(b.tajuk)}"` : b.act ? `data-act="${b.act}"` : ''}${/^https?:/.test(b.href || '') && !kunci ? ' target="_blank" rel="noopener"' : ''}>
     <span class="ri">${b.ikon}</span><span class="tx"><b>${esc(b.tajuk)}</b><span class="s">${esc(b.sub)}</span></span><span class="ra">${kunci ? '🔒' : '›'}</span></a>`;
 }).join('')}</div>
 
@@ -371,6 +377,11 @@ r('/', async () => {
   ${percuma.length ? percuma.map(e => kulit(e, { kunci: !sm && !penuh ? 'kunciPercuma' : '', label: !sm && !penuh ? 'Dibuka selepas semakan' : 'Baca sekarang ›', lebar: true })).join('')
     : '<p class="small muted">Belum ada ebook percuma.</p>'}
 </section>
+
+<a class="bt bt-fwd satu" href="#" data-act="fwd">
+  <span class="ri">${CFG.logoFwd ? `<img src="${esc(CFG.logoFwd)}" alt="FWD Takaful">` : '<span class="fwd">FWD</span>'}</span>
+  <span class="tx"><b>Polisi Takaful</b><span class="s">bersama FWD Takaful</span></span><span class="ra">›</span>
+</a>
 
 <section>
   <div class="row1"><h3>Ebook Premium</h3>${penuh ? '' : `<span class="tiny muted">${premium.length} ebook dikunci</span>`}</div>
