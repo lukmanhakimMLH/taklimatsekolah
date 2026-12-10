@@ -5,6 +5,11 @@ import { CSS as LAP_CSS, CSS_SP, laporanCbm, laporanSpekar, meter, analisis as a
 
 const CFG = window.EB_CONFIG || {};
 const HARGA = CFG.harga || 999;
+// Butang menu papan utama. Tambah butang baru di sini (kunci: true = klien / RM999 sahaja).
+const BUTANG = [
+  { id: 'rancang', ikon: '📈', tajuk: 'Apps Kewangan Anda', sub: 'Bajet, hutang, simpanan & persaraan', href: '#/rancang', kunci: true },
+  ...(CFG.butang || []),
+];
 const $app = document.getElementById('app');
 let me = null, semakan = null, flash = null, menungguDaftar = false;
 
@@ -203,7 +208,7 @@ ACTS.kunci = ({ apa }) => {
   <p>Maaf, anda belum subscribe mana-mana <b>plan takaful</b> lagi.</p>
   <p>Jika nak, sila <b>subscribe sekali sahaja</b> atau <b>bayar RM${HARGA}</b> untuk akses selama <b>setahun</b>.</p>
   <ul class="ul">
-    <li>Semua ebook premium</li><li>Apps Rancang Kewangan</li>
+    <li>Semua ebook premium</li><li>Apps Kewangan Anda</li>
   </ul>
   ${waTakaful ? `<a class="btn" href="${esc(waTakaful)}" target="_blank" rel="noopener">Saya nak subscribe plan takaful</a>` : ''}
   ${CFG.pautanBayar ? `<a class="btn gold" href="${esc(CFG.pautanBayar)}" target="_blank" rel="noopener">Bayar RM${HARGA} (akses 1 tahun)</a>`
@@ -355,20 +360,22 @@ r('/', async () => {
   : `<div class="belum">⏳<p><b>Belum disemak</b></p><p class="small muted">Bawa laporan CBM anda kepada penceramah.</p></div>`}
 </section>
 
+<div class="btg${BUTANG.length === 1 ? ' satu' : ''}">${BUTANG.map(b => {
+  const kunci = b.kunci && !penuh;
+  return `<a class="${b.id === 'rancang' ? 'rancang ' : ''}bt${kunci ? ' kunci' : ''}" href="${kunci ? '#' : esc(b.href)}" ${kunci ? `data-act="kunci" data-apa="${esc(b.tajuk)}"` : ''}${/^https?:/.test(b.href) && !kunci ? ' target="_blank" rel="noopener"' : ''}>
+    <span class="ri">${b.ikon}</span><span class="tx"><b>${esc(b.tajuk)}</b><span class="s">${esc(b.sub)}</span></span><span class="ra">${kunci ? '🔒' : '›'}</span></a>`;
+}).join('')}</div>
+
 <section class="card">
   <h3>Ebook Percuma</h3>
   ${percuma.length ? percuma.map(e => kulit(e, { kunci: !sm && !penuh ? 'kunciPercuma' : '', label: !sm && !penuh ? 'Dibuka selepas semakan' : 'Baca sekarang ›', lebar: true })).join('')
     : '<p class="small muted">Belum ada ebook percuma.</p>'}
 </section>
 
-<a class="rancang${penuh ? '' : ' kunci'}" href="${penuh ? '#/rancang' : '#'}" ${penuh ? '' : 'data-act="kunci" data-apa="Rancang Kewangan Saya"'}>
-  <span class="ri">📊</span><span><b>Rancang Kewangan Saya</b><span class="s">Bajet, hutang, simpanan & persaraan</span></span><span class="ra">${penuh ? '›' : '🔒'}</span>
-</a>
-
 <section>
   <div class="row1"><h3>Ebook Premium</h3>${penuh ? '' : `<span class="tiny muted">${premium.length} ebook dikunci</span>`}</div>
   <div class="grid">${premium.map(e => kulit(e, { kunci: penuh ? '' : 'kunci', label: penuh ? `${e.halaman} halaman` : `Klien / RM${HARGA}` })).join('') || '<p class="small muted">Belum ada ebook.</p>'}</div>
-  ${penuh ? '' : `<div class="cta"><b>Buka semua ebook + Rancang Kewangan</b><span>Subscribe plan takaful sekali sahaja, atau RM${HARGA} untuk setahun.</span><button class="btn gold" data-act="kunci" data-apa="Akses penuh">Lihat pilihan</button></div>`}
+  ${penuh ? '' : `<div class="cta"><b>Buka semua ebook + Apps Kewangan Anda</b><span>Subscribe plan takaful sekali sahaja, atau RM${HARGA} untuk setahun.</span><button class="btn gold" data-act="kunci" data-apa="Akses penuh">Lihat pilihan</button></div>`}
 </section>
 <p class="tiny muted center">Ebook hanya boleh dibaca dalam apps ini. Tidak boleh dimuat turun atau dikongsi.</p>` };
 });
@@ -475,9 +482,9 @@ FORMS.profil = async v => {
 
 // ================= RANCANG KEWANGAN (dikunci) =================
 r('/rancang', () => {
-  if (!aksesPenuh(me)) { go('#/'); setTimeout(() => ACTS.kunci({ apa: 'Rancang Kewangan Saya' }), 50); return; }
+  if (!aksesPenuh(me)) { go('#/'); setTimeout(() => ACTS.kunci({ apa: 'Apps Kewangan Anda' }), 50); return; }
   return { bare: true, cls: 'penuh', body: `
-<header class="top"><a class="bk" href="#/" aria-label="Kembali">‹</a><span class="tt">Rancang Kewangan Saya</span></header>
+<header class="top"><a class="bk" href="#/" aria-label="Kembali">‹</a><span class="tt">Apps Kewangan Anda</span></header>
 <iframe class="rframe" src="${esc(CFG.pautanRancang + (CFG.pautanRancang.includes('?') ? '&' : '?') + 'nama=' + encodeURIComponent(me.nama))}" title="Rancang Kewangan"></iframe>` };
 });
 

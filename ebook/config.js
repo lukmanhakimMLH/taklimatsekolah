@@ -15,4 +15,9 @@ window.EB_CONFIG = {
   pautanBayar: '',
   // No. WhatsApp untuk sahkan bayaran / jadi klien, format 60123456789. Kosongkan jika tiada.
   whatsapp: '60197784918',
+
+  // Butang tambahan di papan utama (selepas "Apps Kewangan Anda").
+  // Contoh: { ikon: '🧮', tajuk: 'Kalkulator', sub: 'Penerangan ringkas', href: 'https://…', kunci: true }
+  // kunci: true = hanya klien takaful / bayar RM999.
+  butang: [],
 };
