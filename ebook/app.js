@@ -1,7 +1,7 @@
 // Financial Apps – ebook & semakan untuk peserta taklimat penjawat awam (hash router, tanpa server)
 import * as DB from './db.js?v=4';
 import { KOD } from './kod-organisasi.js?v=1';
-import { CSS as LAP_CSS, CSS_SP, laporanCbm, laporanSpekar, meter, analisis as analisisCbm, TAHAP as TAHAP_CBM, SEBAB, BAND } from './laporan.js?v=2';
+import { CSS as LAP_CSS, CSS_SP, laporanCbm, laporanSpekar, meter, analisis as analisisCbm, TAHAP as TAHAP_CBM, SEBAB, BAND } from './laporan.js?v=3';
 
 const CFG = window.EB_CONFIG || {};
 const HARGA = CFG.harga || 999;
@@ -668,7 +668,9 @@ ${adaSpekar(sm) ? (s => `${jadualSpekar(s, true)}<div class="card"><h3>Ulasan SP
 
 <form data-f="cbm" data-ic="${esc(ic)}" class="card">
   <h2>3 · CBM</h2>
-  <p class="tiny muted">Taip daripada laporan CBM (ICR-S). Laporan asal tidak disimpan.</p>
+  <label class="btn gold upcbm">📄 Upload PDF CBM (isi automatik)<input type="file" accept="application/pdf" data-cbm-pdf data-ic="${esc(ic)}" hidden></label>
+  <div class="cbm-info small"></div>
+  <p class="tiny muted">Atau taip sendiri daripada laporan CBM (ICR-S). PDF dibaca dalam telefon ini sahaja dan <b>tidak disimpan</b>.</p>
   <div class="two"><div><label>Tarikh laporan</label><input name="tarikh" placeholder="DD/MM/YYYY" maxlength="10" inputmode="numeric" value="${esc(sm?.cbm?.tarikh || '')}"></div>
     <div><label>Skor MySCoRE</label><input name="skor" type="number" min="300" max="850" placeholder="kosong jika '-'" value="${esc(sm?.cbm?.skor ?? '')}"></div></div>
   <label>Jika tiada skor ( - ), sebabnya</label>
@@ -742,6 +744,28 @@ const barisCbm = (r = {}) => `<div class="baris bcbm">
 </div>`;
 ACTS.tambahCbm = () => { document.getElementById('bcbm').insertAdjacentHTML('beforeend', barisCbm()); };
 document.addEventListener('input', e => { if (e.target.name === 'conduct') e.target.closest('.bcbm').querySelector('.cpv').innerHTML = chipConduct(parseConduct(e.target.value)); });
+document.addEventListener('change', async e => {
+  const inp = e.target; if (!inp.matches?.('[data-cbm-pdf]') || !inp.files?.[0]) return;
+  const f = inp.closest('form'), info = f.querySelector('.cbm-info'), fail = inp.files[0];
+  info.className = 'cbm-info small'; info.textContent = 'Membaca PDF…';
+  try {
+    const [lib, { itemPdf, bacaCbm }] = await Promise.all([pdfjs(), import('./cbm-pdf.js?v=1')]);
+    const r = bacaCbm(await itemPdf(lib, await fail.arrayBuffer()));
+    if (!r.sah) throw { mesej: 'Fail ini bukan laporan CBM (ICR-S). Sila pilih PDF asal daripada CBM.' };
+    const set = (n, v) => { const el = f.querySelector(`[name=${n}]`); if (el) el.value = v ?? ''; };
+    set('tarikh', r.tarikh); set('skor', r.skor ?? ''); set('sebab', r.sebab); set('enquiry', r.enquiry); set('saa', r.saa);
+    document.getElementById('bcbm').innerHTML = r.pinjaman.map(barisCbm).join('');
+    const icLain = r.ic && r.ic !== inp.dataset.ic;
+    info.className = 'cbm-info small ' + (icLain ? 'warn-box' : 'ok-box');
+    info.innerHTML = (icLain ? `⚠️ <b>No. IC dalam PDF (${esc(fmtIc(r.ic))}) tidak sama</b> dengan peserta ini. Pastikan PDF betul sebelum simpan.<br>` : '')
+      + `✅ Dibaca: skor <b>${r.skor ?? '-'}</b>, <b>${r.pinjaman.length}</b> pinjaman, ${r.enquiry} enquiry.`
+      + (r.amaran.length ? `<br>⚠️ ${r.amaran.map(esc).join(' ')}` : '') + '<br>Semak di bawah, kemudian tekan <b>SIMPAN CBM</b>.';
+  } catch (err) {
+    console.error(err);
+    info.className = 'cbm-info small warn-box';
+    info.textContent = err?.mesej || 'PDF tidak dapat dibaca. Pastikan ia PDF asal CBM (bukan gambar / scan), atau isi secara manual.';
+  } finally { inp.value = ''; }
+});
 FORMS.cbm = async (v, f) => {
   const ic = f.dataset.ic, tk = v.tarikh.trim();
   if (!/^\d{2}\/\d{2}\/\d{4}$/.test(tk)) throw { mesej: 'Tarikh laporan CBM mesti format DD/MM/YYYY.' };

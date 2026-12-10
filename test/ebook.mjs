@@ -44,6 +44,35 @@ async function pdfKecil(tajuk, n) {
   const out = path.join(DIR, `.${tajuk.replace(/\W+/g, '_')}.pdf`);
   await pg.pdf({ path: out, format: 'A5' }); await pg.close(); return out;
 }
+// PDF CBM (ICR-S) REKAAN – susun atur sama seperti laporan sebenar, data palsu sepenuhnya
+async function pdfCbmRekaan() {
+  const T = [];
+  const t = (s, x, y) => T.push([s, x, y]);
+  t('INDIVIDUAL CREDIT REPORT STANDARD', 202.6, 757.2); t('Report Date:', 466.9, 782.4); t('02/12/2026 10:00:00', 516.9, 782.4);
+  t('SUBJECT INFORMATION', 20, 730); t('Name', 25.5, 705); t('NUR AINA BINTI AHMAD', 223.4, 705); t('New IC Number', 25.5, 690.4); t('800315014322', 223.4, 690.4);
+  t('Credit Score', 23.5, 324.6); t('601', 199.4, 324.6); t('Key Influencing Factors', 23.5, 295.4); t('- Rekod bayaran lewat pada 12 bulan lepas.', 199.4, 295.4);
+  const P2 = [];
+  const u = (s, x, y) => P2.push([s, x, y]);
+  [['No', 23.5], ['Date', 35.5], ['Sts', 70.5], ['Capacity', 83.5], ['Lender', 110.5], ['Facility/', 133.5], ['Total', 171.5], ['Date', 214.4], ['Limit / Instl', 249.4], ['Prin.', 292.4], ['Col Type', 322.4], ['Conduct Of Account For Last 12 Months', 372.4], ['LGL STS', 492.4], ['Status', 540.4]].forEach(([s, x]) => u(s, x, 508.9));
+  u('Outstanding Credit', 23.5, 477.3);
+  'DNOSAJJMAMFJ'.split('').forEach((m, i) => u(m, 372.4 + i * 10, 477.3));
+  const loan = (no, y, tk, cap, lender, fas, baki, had, cond, lgl) => {
+    u(String(no), 23.5, y); u(tk, 35.5, y); u(cap, 83.5, y); u(lender, 110.5, y); u(had, 259.7, y);
+    if (lgl) { u(lgl, 492.4, y); u('01/12/2026', 540.4, y); }
+    const y2 = y - 20.8; u('O', 70.5, y2); u(fas, 133.5, y2); u(baki, 181.8, y2); u('30/11/2026', 214.4, y2); u('MTH', 292.4, y2); u('Clean', 322.4, y2);
+    cond.forEach((c, i) => { if (c !== '') u(String(c), 373 + i * 10, y2); });
+  };
+  loan(1, 461.5, '15/03/2012', 'Own', 'OTH', 'OTLNFNCE', '33,250.00', '30,000.00', ['', 5, 4, 3, 2, 1, 0, 0, 0, 0, 0, 0], 'Summons');
+  loan(2, 420, '20/06/2019', 'Joint', 'COM', 'HSLNFNCE', '180,000.00', '250,000.00', [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0], '');
+  u('Total', 133.5, 360); u('Special Attention Account', 23.5, 340); u('Credit Application', 23.5, 328);
+  u('SECTION 4: ENQUIRY DETAILS', 20, 300); u('05/09/2026 14:00:00', 23.5, 280); u('Current enquiry', 23.5, 250);
+  const span = ([s, x, y]) => `<span style="position:absolute;left:${x}pt;top:${(842 - y - 6).toFixed(1)}pt;font:6pt Helvetica,Arial,sans-serif;white-space:nowrap">${s}</span>`;
+  const pg = await browser.newPage();
+  await pg.setContent(`<style>@page{size:A4;margin:0}body{margin:0}.p{position:relative;width:595pt;height:841pt;page-break-after:always}</style>
+    <div class="p">${T.map(span).join('')}</div><div class="p">${P2.map(span).join('')}</div>`);
+  const out = path.join(DIR, '.cbm_rekaan.pdf');
+  await pg.pdf({ path: out, format: 'A4', printBackground: true }); await pg.close(); return out;
+}
 async function halaman() {
   const c = await browser.newContext({ ...devices['iPhone 13'], baseURL: BASE });
   await c.route(/gstatic\.com\/firebasejs\/10\.12\.2\/(.+)$/, r => r.fulfill({ path: path.join(VENDOR, r.request().url().split('/').pop()), contentType: 'text/javascript' }));
@@ -198,7 +227,26 @@ try {
   await A.goto(URL0 + '#/admin'); await A.waitForSelector('.stats');
   await A.goto(URL0 + '#/admin/semakan/800315014322'); await A.waitForSelector('form[data-f=cbm]');
   const fc = A.locator('form[data-f=cbm]');
-  await fc.locator('[name=tarikh]').fill('08122026'); await fc.locator('[name=sebab]').selectOption('90+');
+  // Upload PDF CBM rekaan → borang diisi automatik (PDF tidak disimpan)
+  await fc.locator('[data-cbm-pdf]').setInputFiles(await pdfCbmRekaan());
+  await A.waitForSelector('.cbm-info.ok-box');
+  assert.match(await A.locator('.cbm-info').textContent(), /skor 601.*2 pinjaman.*1 enquiry/s);
+  assert.equal(await fc.locator('[name=tarikh]').inputValue(), '02/12/2026');
+  assert.equal(await fc.locator('[name=skor]').inputValue(), '601');
+  assert.equal(await fc.locator('.bcbm').count(), 2);
+  const b1 = fc.locator('.bcbm').first();
+  assert.equal(await b1.locator('[name=mula]').inputValue(), '03/2012');
+  assert.equal(await b1.locator('[name=baki]').inputValue(), '33250'); assert.equal(await b1.locator('[name=had]').inputValue(), '30000');
+  assert.equal(await b1.locator('[name=conduct]').inputValue(), '- 5 4 3 2 1 0 0 0 0 0 0');
+  assert.equal(await b1.locator('[name=lgl]').inputValue(), 'Summons');
+  assert.equal(await fc.locator('.bcbm').nth(1).locator('[name=kapasiti]').inputValue(), 'Joint');
+  await shot(A, 'eb-admin-cbm-pdf');
+  ok('Upload PDF CBM: tarikh, skor, enquiry, 2 pinjaman (conduct ikut bulan, LGL, Joint) diisi automatik');
+  // Tukar kepada data kes contoh untuk laporan
+  await fc.locator('.bcbm').nth(1).locator('button:has-text("Buang")').click();
+  await fc.locator('.bcbm').first().locator('button:has-text("Buang")').click();
+  await fc.locator('[name=skor]').fill('');
+  await fc.locator('[name=tarikh]').fill('08122026'); await fc.locator('[name=sebab]').selectOption('90+'); await fc.locator('[name=enquiry]').fill('0');
   await fc.locator('button:has-text("Tambah pinjaman")').click();
   const bc = fc.locator('.bcbm').first();
   await bc.locator('[name=mula]').fill('122010'); await bc.locator('[name=pemberi]').fill('OTH'); await bc.locator('[name=fasiliti]').fill('OTLNFNCE');

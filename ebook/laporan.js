@@ -76,7 +76,7 @@ export function meter(skor, w = 300) {
 export function analisis(d) {
   const p = d.pinjaman || [];
   const maxC = Math.max(0, ...p.map(x => Math.max(0, ...(x.conduct || []))));
-  const kini = Math.max(0, ...p.map(x => (x.conduct || [0])[0] || 0));
+  const kini = Math.max(0, ...p.map(x => (x.conduct || []).find(n => n != null) ?? 0));
   const lgl = p.filter(x => x.lgl);
   const lebih = p.filter(x => x.had && x.baki > x.had);
   const jamin = p.filter(x => x.kapasiti === 'Guarantor');
@@ -244,11 +244,12 @@ export function laporanCbm(d) {
     </div>`;
   }).join('');
 
-  const turun = A.p.find(x => (x.conduct || []).length > 2 && x.conduct.every((n, i, a) => i === 0 || a[i - 1] >= n) && x.conduct[0] >= 3);
+  const isi = x => (x.conduct || []).filter(n => n != null);
+  const turun = A.p.map(isi).find(c => c.length > 2 && c.every((n, i, a) => i === 0 || a[i - 1] >= n) && c[0] >= 3);
   const huraian = [];
   if (d.skor == null) huraian.push(`Skor ${P} tertulis <b>“—”</b>. Sebabnya: <b>${SEBAB[d.sebab]?.t || '-'}</b>. ${SEBAB[d.sebab]?.d || ''}`);
   else huraian.push(`Skor ${P} ialah <b>${d.skor}</b>, gred <b>${band(d.skor).g}</b> (${band(d.skor).t}).`);
-  if (turun) huraian.push(`Kotak conduct menunjukkan ${turun.conduct.slice(0, 3).join(', ')} … ${turun.conduct.at(-1)}. Nombor yang naik setiap bulan bermaksud <b>tiada bayaran dibuat selama lebih kurang ${turun.conduct[0]} bulan</b>.`);
+  if (turun) huraian.push(`Kotak conduct menunjukkan ${turun.slice(0, 3).join(', ')} … ${turun.at(-1)}. Nombor yang naik setiap bulan bermaksud <b>tiada bayaran dibuat selama lebih kurang ${turun[0]} bulan</b>.`);
   if (A.lebih.length) huraian.push(`Baki hutang sudah <b>melebihi had asal</b>. Ini tanda caj lewat dan faedah sedang bertambah.`);
   if (A.lgl.length) huraian.push(`Status <b>${esc(A.lgl[0].lgl)}</b> bermaksud kes ini sudah dibicarakan dan mahkamah memutuskan ${P} perlu membayar.`);
   if (!d.enquiry) huraian.push(`Tiada bank atau institusi lain menyemak rekod ${P} dalam 12 bulan lepas.`);
