@@ -1,5 +1,5 @@
 // Financial Apps – ebook & semakan untuk peserta taklimat penjawat awam (hash router, tanpa server)
-import * as DB from './db.js?v=6';
+import * as DB from './db.js?v=7';
 import { KOD } from './kod-organisasi.js?v=1';
 import * as TAX from './tax.js?v=1';
 import { CSS as LAP_CSS, CSS_SP, laporanCbm, laporanSpekar, meter, analisis as analisisCbm, TAHAP as TAHAP_CBM, SEBAB, BAND } from './laporan.js?v=3';
@@ -127,12 +127,18 @@ function ulasanSpekar(s, sm) {
 const senaraiUlasan = u => `<ul class="ulasan">${u.map(x => `<li>${x}</li>`).join('')}</ul>`;
 
 // ---------- rangka halaman ----------
+const T0 = performance.now(), STANDALONE = matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
+function tutupSplash() {
+  const s = document.getElementById('splash'); if (!s || s.dataset.t) return; s.dataset.t = 1;
+  if (!STANDALONE) return s.remove();
+  setTimeout(() => { s.classList.add('hilang'); setTimeout(() => s.remove(), 500); }, Math.max(0, 1200 - (performance.now() - T0)));
+}
 function paint({ title, body, back, cls = '', bare = false }) {
-  const f = flash; flash = null;
+  const f = flash; flash = null; tutupSplash();
   document.body.className = cls;
   $app.innerHTML = bare ? body : `
 <header class="top">
-  ${back ? `<a class="bk" href="${esc(back)}" aria-label="Kembali">‹</a>` : '<img class="lg" src="icon.svg" alt="">'}
+  ${back ? `<a class="bk" href="${esc(back)}" aria-label="Kembali">‹</a>` : '<img class="lg" src="icon.svg?v=2" alt="">'}
   <span class="tt">${esc(title)}</span>
   ${me ? `<span class="tr">
     ${isStaf(me) ? '<a class="chip" href="#/admin">Admin</a>' : ''}
@@ -244,16 +250,21 @@ ACTS.kunciPercuma = () => modal(`<div class="mic">📝</div><h3>Ebook percuma be
 
 // ================= AUTH =================
 r('/login', () => me ? go('#/') : ({ title: CFG.namaApps, body: `
-<div class="hero"><img src="icon.svg" alt=""><h1>${esc(CFG.namaApps)}</h1><p>Ebook & semakan kewangan untuk peserta taklimat penjawat awam.</p></div>
+<div class="hero"><img src="icon.svg?v=2" alt=""><h1>${esc(CFG.namaApps)}</h1><p>Ebook & semakan kewangan untuk peserta taklimat penjawat awam.</p></div>
 <form data-f="login" class="card">
   <h2>Log Masuk</h2>
   <label for="email">Email</label><input id="email" name="email" type="email" required autocomplete="email">
   <label for="password">Kata laluan</label><input id="password" name="password" type="password" required minlength="6" autocomplete="current-password">
   <button class="btn">LOG MASUK</button>
 </form>
-<p class="center">Belum ada akaun? <a href="#/daftar"><b>Daftar di sini</b></a><br><a href="#" data-act="lupa" class="small">Lupa kata laluan?</a></p>` }), 'awam');
+<p class="center small">Belum ada akaun? <b>Imbas QR semasa taklimat</b> untuk mendaftar.<br><a href="#" data-act="lupa">Lupa kata laluan?</a></p>` }), 'awam');
 
-r('/daftar', () => me ? go('#/') : ({ title: CFG.namaApps, back: '#/login', body: `
+r('/daftar', async () => {
+  if (me) return go('#/');
+  if (await DB.adaAdmin().catch(() => true)) return { title: CFG.namaApps, back: '#/login', body: `<div class="card center"><div class="mic">📱</div><h2>Pendaftaran melalui QR</h2>
+    <p>Pendaftaran ${esc(CFG.namaApps)} dibuat dengan <b>mengimbas QR</b> semasa taklimat. Selepas diluluskan, anda akan menerima pautan untuk menetapkan kata laluan melalui WhatsApp.</p>
+    <a class="btn o" href="#/login">Log masuk</a></div>` };
+  return { title: CFG.namaApps, back: '#/login', body: `
 <form data-f="daftar" class="card">
   <h2>Daftar Akaun</h2>
   <p class="small muted">Untuk peserta taklimat. Akses <b>percuma</b> – ebook percuma dibuka selepas semakan dengan penceramah.</p>
@@ -267,13 +278,18 @@ r('/daftar', () => me ? go('#/') : ({ title: CFG.namaApps, back: '#/login', body
   <label for="password2">Ulang kata laluan</label><input id="password2" name="password2" type="password" required minlength="6" autocomplete="new-password">
   <button class="btn">DAFTAR</button>
 </form>
-<p class="center">Sudah ada akaun? <a href="#/login"><b>Log masuk</b></a></p>` }), 'awam');
+<p class="center">Sudah ada akaun? <a href="#/login"><b>Log masuk</b></a></p>` };
+}, 'awam');
 
 FORMS.login = async v => { await DB.login(v.email.trim(), v.password); };
 // Akaun Firebase sudah wujud (cth apps Taklimat Agensi) tetapi belum ada profil apps ini
-r('/lengkap', () => {
+r('/lengkap', async () => {
   if (me) return go('#/');
   if (!DB.auth.currentUser) return go('#/login');
+  if (await DB.adaAdmin().catch(() => true)) return { title: CFG.namaApps, body: `<div class="card center"><div class="mic">📱</div><h2>Akaun belum didaftarkan</h2>
+    <p>Akaun <b>${esc(DB.auth.currentUser.email)}</b> belum didaftarkan dalam ${esc(CFG.namaApps)}.</p>
+    <p class="small">Pendaftaran melalui <b>QR semasa taklimat</b>. Jika anda sudah menerima pautan pengaktifan melalui WhatsApp, buka pautan tersebut.</p></div>
+    <p class="center"><a href="#" data-act="logout">Log keluar</a></p>` };
   return { title: CFG.namaApps, body: `
 <form data-f="lengkap" class="card">
   <h2>Lengkapkan Maklumat</h2>
@@ -336,7 +352,7 @@ r('/', async () => {
   const badge = me.akses === 'klien' ? '<span class="pill g">KLIEN TAKAFUL</span>'
     : bayarAktif(me) ? `<span class="pill g">AKSES PENUH · hingga ${tarikh(me.aksesHingga)}</span>`
     : isStaf(me) ? `<span class="pill b">${me.role.toUpperCase()}</span>` : '<span class="pill">AKSES PERCUMA</span>';
-  return { title: CFG.namaApps, body: `
+  return { title: CFG.namaApps, body: `${kadPasang()}
 <section class="card profil">
   <div class="row1"><h2>Maklumat Saya</h2>${badge}</div>
   <dl>
@@ -393,6 +409,9 @@ r('/', async () => {
   <span class="ri">${CFG.logoFwd ? `<img src="${esc(CFG.logoFwd)}" alt="FWD Takaful">` : '<span class="fwd">FWD</span>'}</span>
   <span class="tx"><b>Polisi Takaful</b><span class="s">bersama FWD Takaful</span></span><span class="ra">›</span>
 </a>
+<a class="bt bt-biaya satu" href="${esc(waLink(`Salam, saya ${me.nama} (IC ****-${String(me.ic || '').slice(-4)}, ${me.agensi}). Saya ingin memohon pembiayaan peribadi.`))}" target="_blank" rel="noopener">
+  <span class="ri">💰</span><span class="tx"><b>Mohon Pembiayaan Peribadi</b><span class="s">Hubungi kami terus melalui WhatsApp</span></span><span class="ra">›</span>
+</a>
 
 <a class="bt bt-pakses satu${penuh ? '' : ' kunci'}" href="#" data-act="premiumAkses">
   <span class="ri">⭐</span><span class="tx"><b>PREMIUM AKSES</b><span class="s">${penuh ? (me.akses === 'klien' ? '✅ Klien Takaful – akses tanpa had' : bayarAktif(me) ? `✅ AKTIF hingga ${tarikh(me.aksesHingga)}` : '✅ Akses penuh (staf)') : 'Buka semua kemudahan di bawah'}</span></span><span class="ra">${penuh ? '✓' : '🔒'}</span>
@@ -400,7 +419,8 @@ r('/', async () => {
 
 ${susunButang(BUTANG, penuh)}
 
-<p class="tiny muted center">Ebook hanya boleh dibaca dalam apps ini. Tidak boleh dimuat turun atau dikongsi.</p>` };
+<p class="tiny muted center">Ebook hanya boleh dibaca dalam apps ini. Tidak boleh dimuat turun atau dikongsi.</p>
+${STANDALONE ? '' : '<p class="center small"><a href="#" data-act="caraPasang">📲 Pasang apps di telefon</a></p>'}` };
 });
 
 ACTS.premiumAkses = () => {
@@ -770,20 +790,19 @@ document.addEventListener('change', async e => {
   }
 });
 // Mampatkan kepada JPEG (gambar) / tukar setiap halaman PDF kepada JPEG
-async function kanvasJpeg(c) {
+async function kanvasJpeg(c, had = 650000) {
   let q = 0.72, x = c.toDataURL('image/jpeg', q);
-  while (x.length > 650000 && q > 0.3) { q -= 0.12; x = c.toDataURL('image/jpeg', q); }
+  while (x.length > had && q > 0.2) { q -= 0.1; x = c.toDataURL('image/jpeg', q); }
   return x;
 }
-async function jpegResit(file) {
-  const MAKS = 1400;
+async function jpegResit(file, { MAKS = 1400, had = 650000, hal = 10 } = {}) {
   if (file.type === 'application/pdf' || /\.pdf$/i.test(file.name)) {
     const lib = await pdfjs(), doc = await lib.getDocument({ data: new Uint8Array(await file.arrayBuffer()) }).promise, out = [];
-    for (let i = 1; i <= Math.min(doc.numPages, 10); i++) {
+    for (let i = 1; i <= Math.min(doc.numPages, hal); i++) {
       const pg = await doc.getPage(i), v0 = pg.getViewport({ scale: 1 }), vp = pg.getViewport({ scale: Math.min(2.5, MAKS / v0.width) });
       const c = document.createElement('canvas'); c.width = vp.width; c.height = vp.height;
       const ctx = c.getContext('2d'); ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, c.width, c.height);
-      await pg.render({ canvasContext: ctx, viewport: vp }).promise; out.push(await kanvasJpeg(c));
+      await pg.render({ canvasContext: ctx, viewport: vp }).promise; out.push(await kanvasJpeg(c, had));
     }
     return out;
   }
@@ -793,7 +812,7 @@ async function jpegResit(file) {
     const k = Math.min(1, MAKS / Math.max(img.naturalWidth, img.naturalHeight * 0.75));
     const c = document.createElement('canvas'); c.width = Math.round(img.naturalWidth * k); c.height = Math.round(img.naturalHeight * k);
     const ctx = c.getContext('2d'); ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, c.width, c.height); ctx.drawImage(img, 0, 0, c.width, c.height);
-    return [await kanvasJpeg(c)];
+    return [await kanvasJpeg(c, had)];
   } finally { URL.revokeObjectURL(url); }
 }
 FORMS.resit = async (v, f) => {
@@ -935,7 +954,7 @@ tirai.addEventListener('click', () => tutup(false));
 const tabsAdmin = on => `<nav class="tabs">
   <a href="#/admin" class="${on === 'p' ? 'on' : ''}">Peserta</a>
   <a href="#/admin/semakan" class="${on === 's' ? 'on' : ''}">+ Semakan</a>
-  ${isAdmin(me) ? `<a href="#/admin/ebook" class="${on === 'e' ? 'on' : ''}">Ebook</a>` : ''}
+  ${isAdmin(me) ? `<a href="#/admin/kelulusan" class="${on === 'k' ? 'on' : ''}">Kelulusan</a><a href="#/admin/ebook" class="${on === 'e' ? 'on' : ''}">Ebook</a>` : ''}
 </nav>`;
 const aksesPill = u => u.akses === 'klien' ? '<span class="pill g">KLIEN</span>'
   : u.akses === 'bayar' ? (bayarAktif(u) ? `<span class="pill g">BAYAR · ${tarikh(u.aksesHingga)}</span>` : '<span class="pill r">BAYAR TAMAT</span>')
@@ -974,7 +993,8 @@ r('/admin/peserta/:uid', async ({ uid }) => {
   <dl><dt>No. tel</dt><dd><a href="https://wa.me/6${esc(digit(p.telefon).replace(/^6/, ''))}" target="_blank" rel="noopener">${esc(p.telefon)}</a></dd>
   <dt>Email</dt><dd>${esc(p.email)}</dd><dt>No. IC</dt><dd>${esc(fmtIc(p.ic))}</dd>
   <dt>Jawatan</dt><dd>${esc(p.jawatan)}</dd><dt>Agensi</dt><dd>${esc(p.agensi)}</dd>
-  <dt>Daftar</dt><dd>${tarikh(p.createdAt)}</dd>${p.aksesOleh ? `<dt>Akses oleh</dt><dd>${esc(p.aksesOleh)} · ${tarikh(p.aksesAt)}</dd>` : ''}</dl>
+  <dt>Daftar</dt><dd>${tarikh(p.createdAt)}</dd>${p.semakPilih?.length ? `<dt>Pilih semak</dt><dd>${p.semakPilih.map(k => SEMAK[k]).join(', ')}</dd>` : ''}
+  ${p.rujukOleh ? `<dt>Dirujuk</dt><dd>kod ${esc(p.rujukOleh)}</dd>` : ''}${p.aksesOleh ? `<dt>Akses oleh</dt><dd>${esc(p.aksesOleh)} · ${tarikh(p.aksesAt)}</dd>` : ''}</dl>
 </div>
 <div class="card"><h3>Semakan</h3>
   <p>1 · Gaji: ${k ? `<b class="z-t-${k.zon}">${ZON[k.zon][0]}</b> · sebenar ${pct(k.pSebenar)} · slip ${pct(k.pSlip)}` : '<span class="muted">belum</span>'}</p>
@@ -1009,8 +1029,11 @@ FORMS.cariIc = async v => { const ic = digit(v.ic); if (ic.length !== 12) throw 
 
 const medan = (nama, label, sm, hint = '') => `<label>${label}</label><input name="${nama}" type="number" step="0.01" min="0" inputmode="decimal" value="${esc(sm?.[nama] ?? '')}" ${hint}>`;
 r('/admin/semakan/:ic', async ({ ic }) => {
-  const [sm, p] = await Promise.all([DB.getSemakan(ic), DB.pesertaIkutIc(ic)]);
+  const [sm, p, mh] = await Promise.all([DB.getSemakan(ic), DB.pesertaIkutIc(ic), isAdmin(me) ? DB.getMohon(ic).catch(() => null) : null]);
+  borangCbm = mh?.cbmData || null;
   return { title: 'Semakan ' + fmtIc(ic), back: p ? `#/admin/peserta/${p.id}` : '#/admin', body: `
+${mh?.slip?.length ? `<div class="card"><h3>📎 Slip gaji (borang QR)</h3><div class="rsimg">${mh.slip.map(s => `<img src="${s}" alt="Slip gaji">`).join('')}</div>
+  <p class="tiny muted">Dipadam secara automatik selepas Semakan Gaji disimpan.</p></div>` : ''}
 <div class="card">${p ? `<b>${esc(p.nama)}</b><div class="small muted">${esc(p.jawatan)} · ${esc(p.agensi)}</div>` : '<span class="pill">Belum daftar apps</span>'}
   <div class="small">No. IC: <b>${esc(fmtIc(ic))}</b></div></div>
 ${p ? '' : `<form data-f="namaSemakan" data-ic="${esc(ic)}" class="card"><label>Nama peserta (belum daftar apps)</label>
@@ -1018,7 +1041,7 @@ ${p ? '' : `<form data-f="namaSemakan" data-ic="${esc(ic)}" class="card"><label>
 
 <form data-f="semakan" data-ic="${esc(ic)}" data-kira class="card">
   <h2>1 · Semakan Gaji</h2>
-  <p class="tiny muted">Taip daripada slip gaji peserta. Gambar slip tidak disimpan.</p>
+  <p class="tiny muted">Taip daripada slip gaji peserta.</p>
   ${medan('pendapatan', 'A · Jumlah pendapatan (gaji + elaun) RM', sm, 'required')}
   ${medan('bersihSlip', 'B · Gaji bersih dalam slip RM', sm, 'required')}
   <h3>Bayaran hutang luar slip (sebulan)</h3>
@@ -1045,6 +1068,7 @@ ${adaSpekar(sm) ? (s => `${jadualSpekar(s, true)}<div class="card"><h3>Ulasan SP
 <form data-f="cbm" data-ic="${esc(ic)}" class="card">
   <h2>3 · CBM</h2>
   <label class="btn gold upcbm">📄 Upload PDF CBM (isi automatik)<input type="file" accept="application/pdf" data-cbm-pdf data-ic="${esc(ic)}" hidden></label>
+  ${borangCbm ? '<button type="button" class="btn sm" data-act="isiCbmBorang">📋 Isi dari borang QR peserta</button>' : ''}
   <div class="cbm-info small"></div>
   <p class="tiny muted">Atau taip sendiri daripada laporan CBM (ICR-S). PDF dibaca dalam telefon ini sahaja dan <b>tidak disimpan</b>.</p>
   <div class="two"><div><label>Tarikh laporan</label><input name="tarikh" placeholder="DD/MM/YYYY" maxlength="10" inputmode="numeric" value="${esc(sm?.cbm?.tarikh || '')}"></div>
@@ -1128,20 +1152,26 @@ document.addEventListener('change', async e => {
     const [lib, { itemPdf, bacaCbm }] = await Promise.all([pdfjs(), import('./cbm-pdf.js?v=1')]);
     const r = bacaCbm(await itemPdf(lib, await fail.arrayBuffer()));
     if (!r.sah) throw { mesej: 'Fail ini bukan laporan CBM (ICR-S). Sila pilih PDF asal daripada CBM.' };
-    const set = (n, v) => { const el = f.querySelector(`[name=${n}]`); if (el) el.value = v ?? ''; };
-    set('tarikh', r.tarikh); set('skor', r.skor ?? ''); set('sebab', r.sebab); set('enquiry', r.enquiry); set('saa', r.saa);
-    document.getElementById('bcbm').innerHTML = r.pinjaman.map(barisCbm).join('');
-    const icLain = r.ic && r.ic !== inp.dataset.ic;
-    info.className = 'cbm-info small ' + (icLain ? 'warn-box' : 'ok-box');
-    info.innerHTML = (icLain ? `⚠️ <b>No. IC dalam PDF (${esc(fmtIc(r.ic))}) tidak sama</b> dengan peserta ini. Pastikan PDF betul sebelum simpan.<br>` : '')
-      + `✅ Dibaca: skor <b>${r.skor ?? '-'}</b>, <b>${r.pinjaman.length}</b> pinjaman, ${r.enquiry} enquiry.`
-      + (r.amaran.length ? `<br>⚠️ ${r.amaran.map(esc).join(' ')}` : '') + '<br>Semak di bawah, kemudian tekan <b>SIMPAN CBM</b>.';
+    isiCbm(f, r, inp.dataset.ic);
   } catch (err) {
     console.error(err);
     info.className = 'cbm-info small warn-box';
     info.textContent = err?.mesej || 'PDF tidak dapat dibaca. Pastikan ia PDF asal CBM (bukan gambar / scan), atau isi secara manual.';
   } finally { inp.value = ''; }
 });
+let borangCbm = null;
+function isiCbm(f, r, ic) {
+  const info = f.querySelector('.cbm-info');
+  const set = (n, v) => { const el = f.querySelector(`[name=${n}]`); if (el) el.value = v ?? ''; };
+  set('tarikh', r.tarikh); set('skor', r.skor ?? ''); set('sebab', r.sebab); set('enquiry', r.enquiry); set('saa', r.saa);
+  document.getElementById('bcbm').innerHTML = (r.pinjaman || []).map(barisCbm).join('');
+  const icLain = r.ic && r.ic !== ic;
+  info.className = 'cbm-info small ' + (icLain ? 'warn-box' : 'ok-box');
+  info.innerHTML = (icLain ? `⚠️ <b>No. IC dalam PDF (${esc(fmtIc(r.ic))}) tidak sama</b> dengan peserta ini. Pastikan PDF betul sebelum simpan.<br>` : '')
+    + `✅ Dibaca: skor <b>${r.skor ?? '-'}</b>, <b>${(r.pinjaman || []).length}</b> pinjaman, ${r.enquiry} enquiry.`
+    + (r.amaran?.length ? `<br>⚠️ ${r.amaran.map(esc).join(' ')}` : '') + '<br>Semak di bawah, kemudian tekan <b>SIMPAN CBM</b>.';
+}
+ACTS.isiCbmBorang = (_, el) => { const f = el.closest('form'); if (borangCbm) isiCbm(f, borangCbm, f.dataset.ic); };
 FORMS.cbm = async (v, f) => {
   const ic = f.dataset.ic, tk = v.tarikh.trim();
   if (!/^\d{2}\/\d{2}\/\d{4}$/.test(tk)) throw { mesej: 'Tarikh laporan CBM mesti format DD/MM/YYYY.' };
@@ -1157,6 +1187,7 @@ FORMS.cbm = async (v, f) => {
       baki: Number(g('baki')) || 0, had: Number(g('had')) || 0, cagaran: g('cagaran'), conduct: parseConduct(g('conduct')), lgl: g('lgl'), lglTarikh: g('lglTarikh') });
   }
   await DB.simpanCbm(ic, { tarikh: tk, skor, sebab: skor == null ? v.sebab : '', enquiry: Number(v.enquiry) || 0, saa: Number(v.saa) || 0, pinjaman }, me);
+  if (isAdmin(me) && borangCbm) await DB.buangCbmMohon(ic).catch(() => {});
   setFlash('CBM disimpan. Ebook percuma peserta kini dibuka.');
   route();
 };
@@ -1180,6 +1211,7 @@ FORMS.semakan = async (v, f) => {
   if (!data.pendapatan) throw { mesej: 'Isi jumlah pendapatan (A).' };
   if (data.bersihSlip > data.pendapatan) throw { mesej: 'Gaji bersih slip (B) tidak boleh melebihi pendapatan (A).' };
   await DB.simpanSemakan(ic, data, me);
+  if (isAdmin(me) && f.closest('main')?.querySelector('img[alt="Slip gaji"]')) await DB.buangSlipMohon(ic).catch(() => {});
   setFlash('Semakan gaji disimpan. Ebook percuma peserta kini dibuka.');
   route();
 };
@@ -1273,10 +1305,231 @@ if (DB.dikonfigur) {
     if (menungguDaftar) return;
     semakan = null;
     await muatMe().catch(() => { me = null; });
-    if (u && !me) { go('#/lengkap'); return; }
-    if (!u && !['#/login', '#/daftar'].includes(location.hash)) { go('#/login'); return; }
+    const awam = /^#\/(login|daftar|borang|aktif\/)/.test(location.hash);
+    if (u && !me && !location.hash.startsWith('#/aktif/')) { go('#/lengkap'); return; }
+    if (!u && !awam) { go('#/login'); return; }
     if (u && ['#/login', '#/daftar', '', '#/'].includes(location.hash)) { go('#/'); return; }
     route();
   });
 } else route();
-if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
+if ('serviceWorker' in navigator && !location.search.includes('emu')) navigator.serviceWorker.register('sw.js').catch(() => {});
+
+// ================= PENDAFTARAN QR =================
+const PERSETUJUAN = nama => `Saya, <b>${esc(nama || '…')}</b>, bersetuju:
+  <ol><li>Maklumat dan salinan IC saya digunakan untuk pendaftaran ${esc(CFG.namaApps)} dan semakan kewangan (Semakan Gaji / SPEKAR / CBM) yang saya pilih.</li>
+  <li>Penceramah boleh melihat laporan SPEKAR / CBM yang saya serahkan bagi tujuan semakan.</li>
+  <li>Saya boleh dihubungi berkaitan perancangan kewangan, takaful dan pembiayaan.</li>
+  <li>Maklumat saya disimpan dengan selamat dan tidak dikongsi kepada pihak lain tanpa kebenaran saya. Saya boleh menarik balik persetujuan ini pada bila-bila masa.</li></ol>`;
+const SEMAK = { gaji: 'Semakan Gaji', spekar: 'SPEKAR', cbm: 'CBM' };
+const gelaran = ic => ic && Number(String(ic).slice(-1)) % 2 === 0 ? 'Puan' : 'Encik';
+const waPeserta = (tel, teks) => { let n = digit(tel); if (n.startsWith('0')) n = '6' + n; return `https://wa.me/${n}?text=${encodeURIComponent(teks)}`; };
+const pautanApps = () => location.href.split('#')[0];
+
+r('/borang', (_, q) => ({ title: 'Daftar ' + CFG.namaApps, body: `
+<div class="hero"><img src="icon.svg?v=2" alt=""><h1>${esc(CFG.namaApps)}</h1><p>Borang pendaftaran peserta taklimat</p></div>
+<form data-f="borang" class="card borang" data-ref="${esc(q.ref || '')}">
+  <h2>1 · Maklumat diri</h2>
+  <label for="b-nama">Nama penuh (seperti dalam IC)</label><input id="b-nama" name="nama" required minlength="2" maxlength="100" autocomplete="name">
+  <label for="b-ic">No. IC</label><input id="b-ic" name="ic" required inputmode="numeric" maxlength="14" placeholder="cth 900101-01-1234">
+  <label for="b-tel">No. telefon (WhatsApp)</label><input id="b-tel" name="telefon" type="tel" required inputmode="tel" placeholder="cth 0123456789">
+  <label for="b-agensi">Nama agensi / jabatan</label><input id="b-agensi" name="agensi" required maxlength="150" placeholder="cth SK Taman Merdeka">
+  <h2>2 · Saya nak semak</h2>
+  <div class="semak3">${Object.entries(SEMAK).map(([k, t]) => `<label class="cb"><input type="checkbox" name="semak" value="${k}"> ${t}</label>`).join('')}</div>
+  <div id="kotakSlip" hidden><label>Slip gaji terkini (gambar atau PDF)</label><input type="file" name="slip" accept="image/*,application/pdf"><div class="pv" data-pv="slip"></div></div>
+  <div id="kotakCbm" hidden><label>Laporan CBM (PDF asal, pilihan)</label><input type="file" name="cbm" accept="application/pdf"><div class="small" id="cbmBorang"></div></div>
+  <h2>3 · Salinan IC</h2>
+  <div class="two"><div><label>IC depan</label><input type="file" name="icDepan" accept="image/*" required><div class="pv" data-pv="icDepan"></div></div>
+    <div><label>IC belakang</label><input type="file" name="icBelakang" accept="image/*" required><div class="pv" data-pv="icBelakang"></div></div></div>
+  <h2>4 · Persetujuan</h2>
+  <div class="setuju" id="teksSetuju">${PERSETUJUAN('')}</div>
+  <label>Tandatangan (guna jari)</label>
+  <div class="ttd"><canvas id="ttd" width="600" height="220"></canvas><button type="button" class="chip" data-act="padamTtd">Padam</button></div>
+  <label class="cb"><input type="checkbox" name="setuju" required> Saya telah membaca dan bersetuju dengan perkara di atas.</label>
+  <button class="btn gold">HANTAR</button>
+  <div class="small" id="kemajuan"></div>
+</form>
+<p class="tiny muted center">Maklumat anda hanya dilihat oleh admin. Gambar IC dipadam selepas pendaftaran diluluskan.</p>` }), 'awam');
+
+// tandatangan dengan jari
+let ttdAda = false;
+new MutationObserver(() => {
+  const c = $app.querySelector('#ttd:not([data-siap])'); if (!c) return;
+  c.dataset.siap = 1; ttdAda = false;
+  const x = c.getContext('2d'); x.lineWidth = 3.2; x.lineCap = 'round'; x.lineJoin = 'round'; x.strokeStyle = '#14213d';
+  let lukis = false;
+  const pt = e => { const r = c.getBoundingClientRect(); return [(e.clientX - r.left) * c.width / r.width, (e.clientY - r.top) * c.height / r.height]; };
+  c.addEventListener('pointerdown', e => { lukis = true; c.setPointerCapture(e.pointerId); x.beginPath(); x.moveTo(...pt(e)); e.preventDefault(); });
+  c.addEventListener('pointermove', e => { if (!lukis) return; x.lineTo(...pt(e)); x.stroke(); ttdAda = true; e.preventDefault(); });
+  c.addEventListener('pointerup', () => { lukis = false; });
+}).observe($app, { childList: true });
+ACTS.padamTtd = () => { const c = document.getElementById('ttd'); c.getContext('2d').clearRect(0, 0, c.width, c.height); ttdAda = false; };
+
+document.addEventListener('input', e => {
+  const f = e.target.closest?.('form[data-f=borang]'); if (!f || e.target.name !== 'nama') return;
+  f.querySelector('#teksSetuju').innerHTML = PERSETUJUAN(e.target.value.trim());
+});
+document.addEventListener('change', async e => {
+  const f = e.target.closest?.('form[data-f=borang]'); if (!f) return;
+  const t = e.target; f._p = f._p || {};
+  if (t.name === 'semak') {
+    const pilih = [...f.querySelectorAll('[name=semak]:checked')].map(x => x.value);
+    f.querySelector('#kotakSlip').hidden = !pilih.includes('gaji'); f.querySelector('[name=slip]').required = pilih.includes('gaji');
+    f.querySelector('#kotakCbm').hidden = !pilih.includes('cbm');
+    return;
+  }
+  if (!t.files?.[0]) return;
+  const file = t.files[0];
+  if (t.name === 'cbm') {
+    const info = f.querySelector('#cbmBorang'); info.textContent = 'Membaca PDF…';
+    f._p.cbm = (async () => {
+      const [lib, { itemPdf, bacaCbm }] = await Promise.all([pdfjs(), import('./cbm-pdf.js?v=1')]);
+      const r = bacaCbm(await itemPdf(lib, await file.arrayBuffer()));
+      if (!r.sah) { info.textContent = '⚠️ Fail ini bukan laporan CBM asal. Anda boleh teruskan tanpanya.'; return null; }
+      info.textContent = `✅ Laporan CBM dibaca (${r.pinjaman.length} pinjaman).`;
+      return JSON.parse(JSON.stringify(r));
+    })().catch(err => { console.error(err); info.textContent = '⚠️ PDF tidak dapat dibaca. Anda boleh teruskan tanpanya.'; return null; });
+    return;
+  }
+  const pv = f.querySelector(`[data-pv=${t.name}]`); if (pv) pv.textContent = 'Memproses…';
+  const opsyen = t.name === 'slip' ? { MAKS: 1300, had: 240000, hal: 2 } : { MAKS: 1000, had: 160000, hal: 1 };
+  f._p[t.name] = jpegResit(file, opsyen).then(im => { if (pv) pv.innerHTML = im.map(s => `<img src="${s}" alt="">`).join(''); return im; })
+    .catch(err => { console.error(err); if (pv) pv.textContent = '⚠️ Fail tidak dapat dibaca.'; return null; });
+});
+FORMS.borang = async (v, f) => {
+  const ic = digit(v.ic), telefon = digit(v.telefon), semak = [...f.querySelectorAll('[name=semak]:checked')].map(x => x.value);
+  if (ic.length !== 12) throw { mesej: 'No. IC mesti 12 digit.' };
+  if (telefon.length < 9 || telefon.length > 13) throw { mesej: 'No. telefon tidak sah.' };
+  if (!semak.length) throw { mesej: 'Tandakan sekurang-kurangnya satu semakan.' };
+  if (!ttdAda) throw { mesej: 'Sila tandatangan dalam kotak.' };
+  const p = f._p || {}, out = f.querySelector('#kemajuan'); out.textContent = 'Menyediakan gambar…';
+  const [icD, icB, slip, cbmData] = await Promise.all([p.icDepan, p.icBelakang, semak.includes('gaji') ? p.slip : null, semak.includes('cbm') ? p.cbm : null]);
+  if (!icD?.[0] || !icB?.[0]) throw { mesej: 'Sila muat naik gambar IC depan dan belakang.' };
+  if (semak.includes('gaji') && !slip?.length) throw { mesej: 'Sila muat naik slip gaji.' };
+  const c = document.getElementById('ttd');
+  const doc = { ic, nama: v.nama.trim(), telefon, agensi: v.agensi.trim(), semak, icDepan: icD[0], icBelakang: icB[0], ttd: c.toDataURL('image/png'), setuju: true };
+  if (slip?.length) doc.slip = slip.slice(0, 2);
+  if (cbmData) doc.cbmData = cbmData;
+  if (f.dataset.ref) doc.ref = f.dataset.ref.slice(0, 19);
+  if (JSON.stringify(doc).length > 1000000) throw { mesej: 'Fail terlalu besar. Cuba gambar yang lebih kecil, atau slip gaji 1 muka sahaja.' };
+  out.textContent = 'Menghantar…';
+  await DB.hantarMohon(doc);
+  sessionStorage.setItem('borangNama', doc.nama);
+  go('#/borang/terima');
+};
+r('/borang/terima', () => ({ title: CFG.namaApps, body: `<div class="card center"><div class="mic">✅</div>
+  <h2>Terima kasih${sessionStorage.getItem('borangNama') ? ', ' + esc(sessionStorage.getItem('borangNama')) : ''}!</h2>
+  <p>Borang anda telah diterima dan <b>sedang disemak</b>.</p>
+  <p class="small">Selepas diluluskan, anda akan menerima <b>pautan pengaktifan melalui WhatsApp</b> untuk menetapkan kata laluan.</p></div>` }), 'awam');
+
+// Aktifkan akaun (pautan daripada admin)
+r('/aktif/:t', async ({ t }) => {
+  if (me) return go('#/');
+  const a = await DB.getAktif(t).catch(() => null);
+  if (!a) return { title: CFG.namaApps, body: '<div class="card center"><div class="mic">⚠️</div><h2>Pautan tidak sah</h2><p class="small">Sila semak pautan yang diterima, atau hubungi penceramah.</p></div>' };
+  if (a.guna) return { title: CFG.namaApps, body: '<div class="card center"><div class="mic">✅</div><h2>Akaun sudah diaktifkan</h2><a class="btn" href="#/login">Log masuk</a></div>' };
+  const u = DB.auth.currentUser;
+  return { title: 'Aktifkan Akaun', body: `
+<div class="hero"><img src="icon.svg?v=2" alt=""><h1>Selamat datang!</h1><p>Pendaftaran anda telah diluluskan.</p></div>
+<form data-f="aktif" data-t="${esc(t)}" class="card">
+  <dl><dt>Nama</dt><dd>${esc(a.nama)}</dd><dt>No. IC</dt><dd>${esc(icTersembunyi(a.ic))}</dd><dt>Agensi</dt><dd>${esc(a.agensi)}</dd></dl>
+  <label for="a-jawatan">Jawatan</label><input id="a-jawatan" name="jawatan" required maxlength="100" placeholder="cth Guru DG41">
+  ${u ? `<p class="small">Akaun: <b>${esc(u.email)}</b></p>` : `<label for="a-email">Email</label><input id="a-email" name="email" type="email" required autocomplete="email">
+  <label for="a-pw">Tetapkan kata laluan</label><input id="a-pw" name="password" type="password" required minlength="6" autocomplete="new-password">
+  <label for="a-pw2">Ulang kata laluan</label><input id="a-pw2" name="password2" type="password" required minlength="6" autocomplete="new-password">
+  <p class="tiny muted">Jika email ini sudah ada akaun (cth apps Taklimat Agensi), masukkan kata laluan akaun tersebut.</p>`}
+  <button class="btn gold">AKTIFKAN AKAUN</button>
+</form>` };
+}, 'awam');
+FORMS.aktif = async (v, f) => {
+  const t = f.dataset.t, a = await DB.getAktif(t);
+  if (!a || a.guna) throw { mesej: 'Pautan tidak sah atau sudah digunakan.' };
+  const prof = { nama: a.nama, telefon: a.telefon, ic: a.ic, jawatan: v.jawatan.trim(), agensi: a.agensi, token: t, semakPilih: a.semak || [], rujukOleh: a.ref || '' };
+  menungguDaftar = true;
+  try {
+    if (DB.auth.currentUser) await DB.buatProfil(DB.auth.currentUser, prof);
+    else {
+      if (v.password !== v.password2) throw { mesej: 'Kata laluan tidak sama.' };
+      await DB.daftar({ ...prof, email: v.email.trim(), password: v.password });
+    }
+  } finally { menungguDaftar = false; }
+  await muatMe();
+  setFlash('Akaun diaktifkan. Selamat datang!');
+  go('#/');
+};
+
+// --- Admin: kelulusan & QR ---
+r('/admin/kelulusan', async () => {
+  const [ms, ps] = await Promise.all([DB.senaraiMohon(), DB.semuaPeserta()]);
+  const aktif = new Set(ps.map(p => p.ic)), baru = ms.filter(m => m.status === 'baru'), lulus = ms.filter(m => m.status === 'lulus');
+  const baris = m => `<a class="li" href="#/admin/kelulusan/${esc(m.ic)}" data-teks="${esc([m.nama, m.ic, m.agensi, m.telefon].join(' ').toLowerCase())}">
+    <div class="row1"><b>${esc(m.nama)}</b>${m.status === 'baru' ? '<span class="pill">BARU</span>' : aktif.has(m.ic) ? '<span class="pill g">AKTIF</span>' : '<span class="pill">BELUM AKTIF</span>'}</div>
+    <div class="s">${esc(fmtIc(m.ic))} · ${esc(m.agensi)}</div><div class="s">Semak: ${(m.semak || []).map(k => SEMAK[k]).join(', ')} · ${tarikh(m.createdAt)}${m.ref ? ' · dirujuk' : ''}</div></a>`;
+  return { title: 'Kelulusan', back: '#/', body: `${tabsAdmin('k')}
+<a class="btn o sm" href="#/admin/qr">📱 QR & pautan borang</a>
+<h3>Menunggu kelulusan (${baru.length})</h3>${baru.map(baris).join('') || '<p class="small muted">Tiada borang baru.</p>'}
+${lulus.length ? `<h3>Diluluskan (${lulus.length})</h3><input class="cari" data-cari=".li[data-teks]" placeholder="Cari…">${lulus.map(baris).join('')}` : ''}` };
+}, 'admin');
+r('/admin/kelulusan/:ic', async ({ ic }) => {
+  const m = await DB.getMohon(ic);
+  if (!m) return { title: 'Kelulusan', back: '#/admin/kelulusan', body: '<div class="card">Borang tidak dijumpai.</div>' };
+  const url = m.token ? `${pautanApps()}#/aktif/${m.token}` : '';
+  const pesan = `Tahniah ${gelaran(m.ic)} ${m.nama}, akaun ${CFG.namaApps} anda telah diluluskan. Tekan pautan ini untuk tetapkan kata laluan: ${url}`;
+  return { title: m.nama, back: '#/admin/kelulusan', body: `
+<div class="card"><div class="row1"><h2>${esc(m.nama)}</h2>${m.status === 'baru' ? '<span class="pill">BARU</span>' : '<span class="pill g">DILULUSKAN</span>'}</div>
+  <dl><dt>No. IC</dt><dd>${esc(fmtIc(m.ic))}</dd><dt>No. tel</dt><dd><a href="${esc(waPeserta(m.telefon, ''))}" target="_blank" rel="noopener">${esc(m.telefon)}</a></dd>
+  <dt>Agensi</dt><dd>${esc(m.agensi)}</dd><dt>Semak</dt><dd>${(m.semak || []).map(k => SEMAK[k]).join(', ')}</dd><dt>Dihantar</dt><dd>${tarikh(m.createdAt)}</dd>
+  ${m.ref ? `<dt>Dirujuk</dt><dd>kod ${esc(m.ref)}</dd>` : ''}${m.lulusOleh ? `<dt>Diluluskan</dt><dd>${esc(m.lulusOleh)} · ${tarikh(m.lulusAt)}</dd>` : ''}</dl></div>
+${m.icDepan ? `<div class="card"><h3>Salinan IC</h3><div class="icimg"><img src="${m.icDepan}" alt="IC depan"><img src="${m.icBelakang}" alt="IC belakang"></div>
+  <p class="tiny muted">Dipadam secara automatik apabila diluluskan.</p></div>` : ''}
+${m.slip?.length ? `<div class="card"><h3>Slip gaji</h3><div class="rsimg">${m.slip.map(s => `<img src="${s}" alt="Slip">`).join('')}</div>
+  <a class="btn sm" href="#/admin/semakan/${esc(ic)}">Isi Semakan Gaji</a><p class="tiny muted">Dipadam selepas Semakan Gaji disimpan.</p></div>` : ''}
+${m.cbmData ? `<div class="card"><h3>Laporan CBM (dibaca dari PDF)</h3><p class="small">Skor <b>${esc(m.cbmData.skor ?? '-')}</b> · ${m.cbmData.pinjaman?.length || 0} pinjaman · tarikh ${esc(m.cbmData.tarikh || '-')}</p>
+  <a class="btn sm" href="#/admin/semakan/${esc(ic)}">Buka borang CBM</a></div>` : ''}
+<div class="card"><h3>Persetujuan & tandatangan</h3><div class="setuju small">${PERSETUJUAN(m.nama)}</div><img class="ttdimg" src="${m.ttd}" alt="Tandatangan"></div>
+${m.status === 'baru' ? `<button class="btn gold" data-act="lulusMohon" data-ic="${esc(ic)}">✅ LULUSKAN</button>
+<button class="btn r" data-act="tolakMohon" data-ic="${esc(ic)}" data-confirm="Tolak & padam borang ${esc(m.nama)}? Peserta boleh hantar semula.">Tolak</button>`
+  : `<div class="card"><h3>Pautan pengaktifan</h3><input id="pautanAktif" readonly value="${esc(url)}" onclick="this.select()">
+  <a class="btn" id="waAktif" href="${esc(waPeserta(m.telefon, pesan))}" target="_blank" rel="noopener">📲 Hantar melalui WhatsApp</a></div>`}` };
+}, 'admin');
+ACTS.lulusMohon = async ({ ic }) => { await DB.luluskanMohon(await DB.getMohon(ic), me); setFlash('Diluluskan. Hantar pautan pengaktifan kepada peserta melalui WhatsApp.'); route(); };
+ACTS.tolakMohon = async ({ ic }) => { await DB.tolakMohon(ic); setFlash('Borang ditolak.'); go('#/admin/kelulusan'); };
+
+let qrLib = null;
+async function qrcodeJs() {
+  if (qrLib) return qrLib;
+  await new Promise((ok, no) => { const s = document.createElement('script'); s.src = 'https://cdnjs.cloudflare.com/ajax/libs/qrcode-generator/1.4.4/qrcode.min.js'; s.onload = ok; s.onerror = no; document.head.appendChild(s); });
+  return (qrLib = window.qrcode);
+}
+r('/admin/qr', async () => {
+  const url = `${pautanApps()}#/borang`, qr = (await qrcodeJs())(0, 'M'); qr.addData(url); qr.make();
+  return { title: 'QR Pendaftaran', back: '#/admin/kelulusan', body: `
+<div class="qrkad" id="qrkad"><img class="lg" src="icon.svg?v=2" alt=""><b>${esc(CFG.namaApps).toUpperCase()}</b><span>Imbas untuk daftar</span>
+  <div class="qr">${qr.createSvgTag({ cellSize: 6, margin: 2, scalable: true })}</div><small>Semakan Gaji · SPEKAR · CBM</small></div>
+<button class="btn gold" data-act="muatQr">⬇️ Muat turun QR (PNG)</button>
+<label>Pautan borang</label><input readonly value="${esc(url)}" onclick="this.select()">
+<p class="tiny muted">Cetak QR ini atau paparkan di skrin semasa taklimat. Semua borang masuk ke tab Kelulusan.</p>` };
+}, 'admin');
+ACTS.muatQr = async () => {
+  const url = `${pautanApps()}#/borang`, qr = (await qrcodeJs())(0, 'M'); qr.addData(url); qr.make();
+  const n = qr.getModuleCount(), sel = 20, tepi = 80, w = n * sel + tepi * 2, h = w + 260;
+  const c = document.createElement('canvas'); c.width = w; c.height = h; const x = c.getContext('2d');
+  x.fillStyle = '#0a0a0f'; x.fillRect(0, 0, w, h); x.fillStyle = '#fff'; x.fillRect(tepi - 20, 170, n * sel + 40, n * sel + 40);
+  x.fillStyle = '#000'; for (let r = 0; r < n; r++) for (let k = 0; k < n; k++) if (qr.isDark(r, k)) x.fillRect(tepi + k * sel, 190 + r * sel, sel, sel);
+  x.fillStyle = '#f5c542'; x.textAlign = 'center'; x.font = 'bold 64px sans-serif'; x.fillText(CFG.namaApps.toUpperCase(), w / 2, 95);
+  x.font = '36px sans-serif'; x.fillText('Imbas untuk daftar', w / 2, 145); x.fillText('Semakan Gaji · SPEKAR · CBM', w / 2, h - 30);
+  const a = document.createElement('a'); a.href = c.toDataURL('image/png'); a.download = 'QR-Daftar.png'; document.body.appendChild(a); a.click(); a.remove();
+};
+
+// --- Pasang apps (PWA) ---
+let promptPasang = null;
+const IOS = /iphone|ipad|ipod/i.test(navigator.userAgent);
+window.addEventListener('beforeinstallprompt', e => { e.preventDefault(); promptPasang = e; if (['', '#/'].includes(location.hash)) route(); });
+const kadPasang = () => STANDALONE || localStorage.getItem('pasangTutup') || !(promptPasang || IOS) ? '' : `
+<div class="card pasang"><img src="icon.svg?v=2" alt=""><div><b>Pasang ${esc(CFG.namaApps)} di telefon</b>
+  <span class="small">${promptPasang ? 'Ikon di skrin utama, buka seperti apps biasa.' : 'Tekan <b>⬆️ Kongsi</b> di bawah, kemudian <b>"Add to Home Screen"</b>.'}</span></div>
+  ${promptPasang ? '<button class="btn sm gold" data-act="pasang">Pasang</button>' : ''}<button class="x" data-act="tutupPasang" aria-label="Tutup">✕</button></div>`;
+ACTS.pasang = async () => { if (!promptPasang) return ACTS.caraPasang(); promptPasang.prompt(); await promptPasang.userChoice.catch(() => {}); promptPasang = null; route(); };
+ACTS.tutupPasang = () => { localStorage.setItem('pasangTutup', 1); route(); };
+ACTS.caraPasang = () => promptPasang ? ACTS.pasang() : modal(`<img src="icon.svg?v=2" alt="" style="width:72px;border-radius:16px"><h3>Pasang ${esc(CFG.namaApps)}</h3>
+  <p><b>iPhone (Safari):</b> tekan ⬆️ <b>Kongsi</b> → <b>Add to Home Screen</b> → Add.</p>
+  <p><b>Android (Chrome):</b> tekan ⋮ menu → <b>Install app</b> / <b>Add to Home screen</b>.</p>`);

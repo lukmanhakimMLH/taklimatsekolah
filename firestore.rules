@@ -149,8 +149,40 @@ service cloud.firestore {
         && d.agensi is string && d.agensi.size() < 160;
     }
 
+    // Pautan aktif (selepas admin luluskan borang QR): sah sekali sahaja, untuk IC itu sahaja
+    function ebAktifSah(u) {
+      return u.token is string && u.token.size() > 10
+        && get(/databases/$(db)/documents/eb_aktif/$(u.token)).data.ic == u.ic
+        && !('guna' in get(/databases/$(db)/documents/eb_aktif/$(u.token)).data)
+        && getAfter(/databases/$(db)/documents/eb_aktif/$(u.token)).data.guna == request.auth.uid;
+    }
+    function ebMohonOk(m, ic) {
+      return m.keys().hasOnly(['ic', 'nama', 'telefon', 'agensi', 'semak', 'icDepan', 'icBelakang', 'slip', 'cbmData', 'ttd', 'setuju', 'ref', 'status', 'createdAt'])
+        && m.ic == ic && m.status == 'baru' && m.setuju == true && m.createdAt == request.time
+        && m.nama is string && m.nama.size() > 1 && m.nama.size() < 120
+        && m.telefon is string && m.telefon.size() >= 9 && m.telefon.size() < 16
+        && m.agensi is string && m.agensi.size() > 1 && m.agensi.size() < 160
+        && m.semak is list && m.semak.size() > 0 && m.semak.hasOnly(['gaji', 'spekar', 'cbm'])
+        && m.icDepan is string && m.icDepan.size() < 300000 && m.icBelakang is string && m.icBelakang.size() < 300000
+        && m.ttd is string && m.ttd.size() < 120000
+        && (('gaji' in m.semak) == ('slip' in m)) && (!('slip' in m) || (m.slip is list && m.slip.size() > 0 && m.slip.size() <= 2))
+        && (!('cbmData' in m) || m.cbmData is map)
+        && (!('ref' in m) || (m.ref is string && m.ref.size() < 20));
+    }
+    // Borang QR awam: sesiapa boleh hantar SEKALI bagi satu IC; hanya admin boleh baca / lulus / tolak
+    match /eb_mohon/{ic} {
+      allow read, update, delete: if ebAdmin();
+      allow create: if ic.matches('^[0-9]{12}$') && ebMohonOk(request.resource.data, ic);
+    }
+    match /eb_aktif/{t} {
+      allow get: if true;
+      allow list, create, delete: if ebAdmin();
+      allow update: if signedIn() && changed().hasOnly(['guna', 'gunaAt']) && !('guna' in resource.data)
+        && request.resource.data.guna == request.auth.uid
+        && getAfter(/databases/$(db)/documents/eb_users/$(request.auth.uid)).data.ic == resource.data.ic;
+    }
     match /eb_meta/admin {
-      allow read: if signedIn();
+      allow get: if true;
       allow create: if signedIn() && request.resource.data.uid == request.auth.uid;
     }
     match /eb_users/{uid} {
@@ -160,7 +192,7 @@ service cloud.firestore {
         && request.resource.data.ic.matches('^[0-9]{12}$')
         && request.resource.data.akses == 'free'
         && getAfter(/databases/$(db)/documents/eb_ic/$(request.resource.data.ic)).data.uid == uid
-        && (request.resource.data.role == 'peserta'
+        && ((request.resource.data.role == 'peserta' && ebAktifSah(request.resource.data))
             || (request.resource.data.role == 'admin' && getAfter(/databases/$(db)/documents/eb_meta/admin).data.uid == uid));
       // peserta kemas kini profil sendiri (bukan IC, email, peranan atau akses)
       allow update: if signedIn() && request.auth.uid == uid && ebProfilOk(request.resource.data)

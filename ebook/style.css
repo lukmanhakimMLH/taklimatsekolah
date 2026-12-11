@@ -232,3 +232,19 @@ body.tertutup .lapor{filter:blur(30px)}
 .bt-pakses.kunci{background:linear-gradient(135deg,#b8860b,#f2c94c)}.bt-pakses b{letter-spacing:.5px}
 .bt-buku{background:linear-gradient(135deg,#14213d,#355c9a)}.bt.kunci.bt-buku{background:linear-gradient(135deg,#14213d,#355c9a)}
 .pr-hero{background:linear-gradient(135deg,#14213d,#355c9a);color:#fff}.pr-hero h2{color:#fff;margin:8px 0 4px}.pr-hero p{color:#dfe3f3}.pr-hero .pill{background:#ffd166;color:#14213d;border:0}
+/* Fasa 1: pembiayaan, borang QR, kelulusan, pasang apps */
+.bt-biaya{background:linear-gradient(135deg,#0f6b4f,#1fae7a)}
+.borang h2{font-size:16px;margin:16px 0 4px;color:var(--pri)}.borang h2:first-child{margin-top:0}
+.semak3{display:grid;gap:6px;margin:4px 0}.semak3 .cb{background:#f4f6fb;border-radius:10px;padding:10px 12px;margin:0}
+.pv{display:flex;gap:6px;flex-wrap:wrap;margin:4px 0;font-size:12px;color:var(--mute)}.pv img{height:80px;border-radius:6px;border:1px solid #ddd}
+.setuju{background:#fafbfe;border:1px solid #e3e7f1;border-radius:10px;padding:10px 12px;font-size:13px;line-height:1.5}.setuju ol{margin:6px 0 0;padding-left:18px}
+.ttd{position:relative;margin:4px 0 8px}.ttd canvas{width:100%;height:auto;aspect-ratio:600/220;background:#fff;border:2px dashed #c9cfdf;border-radius:12px;touch-action:none;display:block}
+.ttd .chip{position:absolute;top:6px;right:6px;font-size:12px}
+.icimg{display:grid;grid-template-columns:1fr 1fr;gap:8px}.icimg img{width:100%;border-radius:8px;border:1px solid #ddd}
+.ttdimg{width:100%;max-width:360px;background:#fff;border:1px solid #e3e7f1;border-radius:8px;margin-top:6px}
+.qrkad{background:radial-gradient(circle at 50% 20%,#3a2a00,#0a0a0f 70%);color:#f5c542;border-radius:18px;padding:18px;text-align:center;display:flex;flex-direction:column;align-items:center;gap:6px;margin-bottom:10px}
+.qrkad .lg{width:56px;height:56px}.qrkad b{font-size:20px;letter-spacing:1px}.qrkad .qr{background:#fff;padding:8px;border-radius:12px;width:min(260px,70vw)}.qrkad .qr svg{width:100%;height:auto;display:block}
+.qrkad small{opacity:.8;letter-spacing:1px}
+.pasang{display:flex;align-items:center;gap:10px;background:linear-gradient(135deg,#0a0a0f,#3a2a00);color:#fff;position:relative;padding-right:34px}
+.pasang img{width:44px;height:44px;border-radius:10px;flex:none}.pasang>div{display:flex;flex-direction:column;flex:1}.pasang b{color:#f5c542}.pasang .small{color:#e9e2cc}
+.pasang .btn{width:auto;margin:0;flex:none}.pasang .x{position:absolute;top:6px;right:8px;background:none;border:0;color:#fff;font-size:16px;cursor:pointer}

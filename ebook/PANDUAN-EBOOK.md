@@ -32,6 +32,19 @@ Guna **projek Firebase yang sama** dengan apps Taklimat Agensi (`qaizer-taklimat
 - Laporan dibaca **dalam apps sahaja** (tiada fail PDF, tiada muat turun, tera air nama pembaca). Encik/Puan ditentukan dari digit akhir IC (ganjil = Encik, genap = Puan).
 - Butang **Pratonton laporan** di halaman semakan admin.
 
+## Pendaftaran melalui QR (daftar terbuka ditutup)
+1. Admin → **Kelulusan** → **📱 QR & pautan borang** → muat turun QR (PNG) dan cetak / tayang semasa taklimat.
+2. Peserta imbas QR → isi nama, IC, telefon, agensi → tanda semakan (Gaji / SPEKAR / CBM) → upload IC depan & belakang (+ slip gaji jika tanda Gaji, PDF CBM pilihan) → persetujuan + tandatangan jari.
+3. Admin → **Kelulusan** → buka borang → **LULUSKAN** → tekan **📲 Hantar melalui WhatsApp** (pautan pengaktifan, sekali guna).
+4. Peserta buka pautan → isi jawatan, email & kata laluan → terus masuk.
+- Gambar IC dipadam sebaik diluluskan. Slip gaji dipadam selepas Semakan Gaji disimpan; data CBM borang dipadam selepas borang CBM disimpan (butang "Isi dari borang QR peserta"). Tandatangan & persetujuan disimpan sebagai bukti.
+- Hanya **admin** boleh lihat borang (`eb_mohon`). Satu IC hanya boleh hantar sekali (Tolak = padam, peserta boleh hantar semula).
+- Akaun sedia ada tidak terjejas. Halaman `#/daftar` hanya dibuka jika belum ada admin.
+
+## Mohon Pembiayaan & Pasang Apps
+- Butang **💰 Mohon Pembiayaan Peribadi** (percuma) membuka WhatsApp `whatsapp` dalam `config.js` dengan nama, 4 digit akhir IC & agensi.
+- Logo **Perisai Emas** (`icon.svg`, `icon-192/512.png`, `icon-maskable-512.png`, `apple-touch-icon.png`), nama ikon "Bijak Kewangan", skrin pembuka hitam-emas. Peserta nampak kad "Pasang di telefon" (Android: satu tekan; iPhone: Kongsi → Add to Home Screen).
+
 ## Susunan dashboard
 Ebook Percuma → Polisi Takaful FWD → **⭐ Premium Akses** (status akses / popup cara dapat akses) → Apps Kewangan Anda → Info Tax | Simpan Resit → Tax Saya → **📚 Buku Digital Premium** (`#/premium`, senarai semua ebook premium). Semua butang nampak; akaun percuma dapat popup kunci bila klik.
 

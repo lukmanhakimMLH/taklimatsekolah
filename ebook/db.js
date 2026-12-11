@@ -7,7 +7,7 @@ import {
 } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js';
 import {
   getFirestore, connectFirestoreEmulator, doc, collection, getDoc, getDocs, setDoc, updateDoc, deleteDoc, query, where,
-  writeBatch, serverTimestamp, Timestamp, increment, orderBy,
+  writeBatch, serverTimestamp, Timestamp, increment, orderBy, deleteField,
 } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
 
 const qs = new URLSearchParams(location.search);
@@ -64,17 +64,19 @@ export async function buatProfil(user, v, buangJikaGagal = false) {
   const profil = {
     nama: v.nama, telefon: v.telefon, email: (user.email || v.email).toLowerCase(), ic: v.ic, jawatan: v.jawatan, agensi: v.agensi,
     role: 'peserta', akses: 'free', createdAt: ts(), updatedAt: ts(),
+    ...(v.token ? { token: v.token, semakPilih: v.semakPilih || [], rujukOleh: v.rujukOleh || '' } : {}),
   };
   const cuba = async admin => {
     const b = writeBatch(fs);
     if (admin) b.set(d('eb_meta', 'admin'), { uid: user.uid, at: ts() });
     b.set(d('eb_users', user.uid), { ...profil, role: admin ? 'admin' : 'peserta' });
     b.set(d('eb_ic', v.ic), { uid: user.uid });
+    if (!admin && v.token) b.update(d('eb_aktif', v.token), { guna: user.uid, gunaAt: ts() });
     await b.commit();
   };
   try {
     const meta = await getDoc(d('eb_meta', 'admin'));
-    if (meta.exists()) await cuba(false);
+    if (meta.exists() || v.token) await cuba(false);
     else { try { await cuba(true); } catch { await cuba(false); } }
   } catch (e) {
     // No. IC sudah dipunyai akaun lain
@@ -176,3 +178,25 @@ export const ruangSemua = async () => (await getDocs(collection(fs, 'eb_ruang'))
 // ---------- Tax Saya: maklumat peribadi kalkulator (pemilik sahaja) ----------
 export async function taxSaya(uid) { return data(await getDoc(d('eb_taxsaya', uid))); }
 export async function taxSayaSimpan(uid, v) { await setDoc(d('eb_taxsaya', uid), { ...v, updatedAt: ts() }); }
+
+// ---------- Pendaftaran melalui QR (borang awam → kelulusan admin → pautan aktif) ----------
+export const adaAdmin = async () => (await getDoc(d('eb_meta', 'admin'))).exists();
+export async function hantarMohon(v) {
+  try { await setDoc(d('eb_mohon', v.ic), { ...v, status: 'baru', createdAt: ts() }); }
+  catch (e) { if (e.code === 'permission-denied') throw ralat('No. IC ini sudah menghantar borang. Sila hubungi penceramah / admin.'); throw e; }
+}
+export const senaraiMohon = async () => (await getDocs(collection(fs, 'eb_mohon'))).docs.map(data)
+  .sort((a, b) => (b.createdAt?.seconds || 0) - (a.createdAt?.seconds || 0));
+export const getMohon = async ic => data(await getDoc(d('eb_mohon', ic)));
+const rawak = n => Array.from(crypto.getRandomValues(new Uint8Array(n)), x => 'abcdefghjkmnpqrstuvwxyz23456789'[x % 31]).join('');
+export async function luluskanMohon(m, me) {
+  const token = rawak(24), b = writeBatch(fs);
+  b.set(d('eb_aktif', token), { ic: m.ic, nama: m.nama, telefon: m.telefon, agensi: m.agensi, semak: m.semak || [], ref: m.ref || '', createdAt: ts() });
+  b.update(d('eb_mohon', m.ic), { status: 'lulus', token, lulusOleh: me.nama, lulusAt: ts(), icDepan: deleteField(), icBelakang: deleteField() });
+  await b.commit();
+  return token;
+}
+export const tolakMohon = ic => deleteDoc(d('eb_mohon', ic));
+export const getAktif = async t => data(await getDoc(d('eb_aktif', t)));
+export const buangSlipMohon = ic => updateDoc(d('eb_mohon', ic), { slip: deleteField() });
+export const buangCbmMohon = ic => updateDoc(d('eb_mohon', ic), { cbmData: deleteField() });
