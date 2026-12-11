@@ -101,9 +101,9 @@ async function daftarAdmin(p, v) {
 // Peserta: borang QR → admin luluskan → pautan aktif
 let A = null, ICPNG = null;
 const digitT = s => String(s).replace(/\D/g, '');
-async function isiBorang(v, { semak = ['spekar'], slip, cbm } = {}) {
+async function isiBorang(v, { semak = ['spekar'], slip, cbm, ref } = {}) {
   const B = await halaman();
-  await B.goto(URL0 + '#/borang'); await B.waitForSelector('form[data-f=borang]');
+  await B.goto(URL0 + '#/borang' + (ref ? '?ref=' + ref : '')); await B.waitForSelector('form[data-f=borang]');
   await B.fill('#b-nama', v.nama); await B.fill('#b-ic', v.ic); await B.fill('#b-tel', v.telefon); await B.fill('#b-agensi', v.agensi);
   for (const s of semak) await B.check(`[name=semak][value=${s}]`);
   if (slip) { await B.setInputFiles('[name=slip]', slip); await B.waitForSelector('[data-pv=slip] img'); }
@@ -134,6 +134,12 @@ async function daftar(p, v, opt = {}) {
   await p.fill('#a-jawatan', v.jawatan); await p.fill('#a-email', v.email); await p.fill('#a-pw', 'rahsia123'); await p.fill('#a-pw2', 'rahsia123');
   await p.click('button:has-text("AKTIFKAN")');
   return url;
+}
+// Sesi baharu (konteks berasingan) dengan jam palsu – clock Playwright terpakai pada seluruh konteks
+async function sesiJam(email, masa) {
+  const Q = await halaman(); await Q.clock.setFixedTime(new Date(masa));
+  await Q.goto(URL0 + '#/login'); await Q.fill('#email', email); await Q.fill('#password', 'rahsia123'); await Q.click('button:has-text("LOG MASUK")');
+  await Q.waitForSelector('.profil'); return Q;
 }
 const keluar = async p => { await p.click('button:has-text("Keluar")'); await p.waitForURL('**#/login'); };
 
@@ -544,16 +550,59 @@ try {
   await P3.close();
   await patch(`eb_users/${tP.localId}`, { akses: { stringValue: 'klien' } });
   // ikut tarikh: e-Filing (Mac), tiada resit baharu 30 hari, arkib resit tahun lepas (Jul)
-  const P4 = await P.context().newPage(); await P4.clock.setFixedTime(new Date('2027-03-10T10:00:00'));
-  await P4.goto(URL0 + '#/'); await P4.waitForSelector('.banner');
+  const P4 = await sesiJam('siti@x.my', '2027-03-10T10:00:00'); await P4.waitForSelector('.banner');
   assert.match(await P4.locator('.banner').textContent(), /e-Filing TT2026/);
   await P4.click('.banner .x'); await P4.waitForSelector('.banner:has-text("resit baharu")');
-  await P4.close();
-  const P5 = await P.context().newPage(); await P5.clock.setFixedTime(new Date('2027-07-01T10:00:00'));
-  await P5.goto(URL0 + '#/'); await P5.waitForSelector('.banner:has-text("resit baharu")');
+  await P4.context().close();
+  const P5 = await sesiJam('siti@x.my', '2027-07-01T10:00:00'); await P5.waitForSelector('.banner:has-text("resit baharu")');
   await P5.click('.banner .x'); await P5.waitForSelector('.banner:has-text("Arkib resit TT2026")');
-  await P5.close();
+  await P5.context().close();
   ok('Banner: pengumuman admin (pautan selamat) di atas, tutup untuk sesi, tamat ikut tarikh; akses tamat ≤30 hari; e-Filing, resit 30 hari, arkib resit');
+
+
+  // 22. Ajak Rakan & Mata Ganjaran
+  await P.goto(URL0 + '#/'); await P.click('.bt-ajak'); await P.waitForSelector('.gj-hero');
+  const kodP = tP.localId.slice(0, 10);
+  assert.match(await P.inputValue('#pautanRujuk'), new RegExp(`#/borang\\?ref=${kodP}$`));
+  assert.match(decodeURIComponent(await P.locator('#kongsiWa').getAttribute('href')), /wa\.me\/\?text=.*Daftar di sini/);
+  assert.equal((await P.locator('.gj-mata').textContent()).trim(), '0');
+  assert.equal(await P.locator('.gj-h button:disabled').count(), 4);
+  const F = await halaman();
+  await daftar(F, { nama: 'Rakan Siti', telefon: '0166666666', email: 'rakan@x.my', ic: '920909-09-9090', jawatan: 'Guru', agensi: 'SK Taman Merdeka' }, { ref: kodP });
+  await F.waitForSelector('.profil');
+  const tF = await login('rakan@x.my');
+  assert.equal((await get(`eb_users/${tF.localId}`)).body.fields.rujukOleh.stringValue, kodP);
+  await A.goto(URL0 + '#/admin'); await A.click('.li:has-text("Rakan Siti")'); await A.waitForSelector('dd:has-text("Siti Aminah")');
+  await A.click('button:has-text("Jadikan KLIEN TAKAFUL")'); await A.waitForSelector('.flash:has-text("+30 mata untuk perujuk Siti Aminah")');
+  await A.click('button:has-text("Rekod bayaran RM999")'); await A.waitForSelector('.flash:text-is("Akses dikemas kini.")');
+  assert.equal((await get(`eb_mata/${tP.localId}/log`)).body.documents.length, 1);
+  assert.equal((await patch(`eb_mata/${tP.localId}/log/rujuk_palsu`, { jenis: { stringValue: 'rujuk' }, mata: { integerValue: 30 }, tahun: { integerValue: 2026 } }, bearer(tP))).status, 403, 'peserta tidak boleh beri mata sendiri');
+  assert.equal((await get(`eb_mata/${tP.localId}/log`, bearer(tF))).status, 403, 'orang lain tidak boleh baca mata');
+  // banner mata hampir luput (Okt – Dis)
+  const thD = new Date().getFullYear() + 1;
+  await patch(`eb_mata/${tP.localId}/log/rujuk_ujian`, { jenis: { stringValue: 'rujuk' }, mata: { integerValue: 30 }, tahun: { integerValue: thD } });
+  const P6 = await sesiJam('siti@x.my', `${thD}-11-01T10:00:00`); await P6.waitForSelector('.banner:has-text("30 mata anda luput 31 Dis")'); await P6.context().close();
+  await j(`${FS}/eb_mata/${tP.localId}/log/rujuk_ujian`, { method: 'DELETE', headers: owner });
+  await P.goto(URL0 + '#/'); await P.reload(); await P.waitForSelector('.bt-ajak:has-text("30 mata")');
+  await P.click('.bt-ajak'); await P.waitForSelector('.gj-hero');
+  assert.equal((await P.locator('.gj-mata').textContent()).trim(), '30');
+  assert.match(await P.locator('.gj-hero').textContent(), /Rakan jadi Premium\s*1/);
+  assert.equal(await P.locator('.gj-h button:not(:disabled)').count(), 1, 'hanya tumbler boleh ditebus');
+  await shot(P, 'eb-23-ganjaran');
+  await P.click('button[data-h=tumbler]'); await P.waitForSelector('#waTebus');
+  assert.match(decodeURIComponent(await P.locator('#waTebus').getAttribute('href')), /tebus Tumbler \(30 mata\)/);
+  await P.click('.mbox button:has-text("Tutup")');
+  assert.match(await P.locator('.gj-hero').textContent(), /30 sedang ditebus/); assert.equal(await P.locator('.gj-h button:not(:disabled)').count(), 0);
+  assert.equal((await patch('eb_tebus/palsu', { uid: { stringValue: tP.localId }, nama: { stringValue: 'x' }, t: { stringValue: 'Gold' }, hadiah: { stringValue: 'emas05' }, mata: { integerValue: 30 }, tahun: { integerValue: 2026 }, status: { stringValue: 'minta' } }, bearer(tP))).status, 403, 'kos hadiah tidak boleh diubah');
+  await A.goto(URL0 + '#/admin/ganjaran'); await A.waitForSelector('.li:has-text("Tumbler")');
+  assert.match(await A.locator('main').textContent(), /1\. Siti Aminah binti Ali.*1 premium.*1 rakan daftar/s);
+  await shot(A, 'eb-24-admin-mata');
+  await A.click('button:has-text("Diserahkan")'); await A.waitForSelector('.flash:has-text("ditanda diserahkan")');
+  await P.reload(); await P.waitForSelector('.gj-hero');
+  assert.equal((await P.locator('.gj-mata').textContent()).trim(), '0');
+  assert.match(await P.locator('.gj-sj').textContent(), /Tumbler.*Diserahkan/s);
+  await F.context().close();
+  ok('Ajak Rakan: pautan rujuk → rakan daftar → jadi Premium → +30 mata (sekali sahaja); banner mata luput; tebus Tumbler → WhatsApp → admin serah → mata ditolak; rules selamat');
 
   console.log(`\nSEMUA ${n} UJIAN LULUS`);
 } catch (e) {

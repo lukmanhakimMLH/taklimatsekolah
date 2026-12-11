@@ -209,3 +209,28 @@ export const lindungSimpan = (uid, v) => setDoc(d('eb_lindung', uid), { ...v, up
 export const pengumuman = async () => data(await getDoc(d('eb_meta', 'pengumuman')));
 export const pengumumanSimpan = (v, me) => setDoc(d('eb_meta', 'pengumuman'), { ...v, oleh: me.nama, at: ts() });
 export const pengumumanPadam = () => deleteDoc(d('eb_meta', 'pengumuman'));
+
+// ---------- Ajak Rakan & Mata Ganjaran ----------
+// eb_mata/{uid}/log/{id} → { jenis: 'rujuk' | 'tebus', mata (+30 / −kos), tahun, ... } (admin tulis, pemilik baca)
+// eb_tebus/{id} → permintaan tebus hadiah oleh peserta; admin tanda 'serah' (mata ditolak)
+export const mataLog = async uid => (await getDocs(collection(fs, 'eb_mata', uid, 'log'))).docs.map(data);
+export async function beriMataRujuk(perujuk, rakan, me) {
+  const ref = d('eb_mata', perujuk, 'log', 'rujuk_' + rakan);
+  if ((await getDoc(ref)).exists()) return false;
+  await setDoc(ref, { jenis: 'rujuk', mata: 30, tahun: new Date().getFullYear(), rakan, oleh: me.nama, at: ts() });
+  return true;
+}
+export async function mintaTebus(v) {
+  const id = Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+  await setDoc(d('eb_tebus', id), { ...v, status: 'minta', at: ts() });
+  return id;
+}
+export const tebusSaya = async uid => (await getDocs(query(collection(fs, 'eb_tebus'), where('uid', '==', uid)))).docs.map(data);
+export const semuaTebus = async () => (await getDocs(collection(fs, 'eb_tebus'))).docs.map(data);
+export async function serahTebus(t, me) {
+  const b = writeBatch(fs);
+  b.set(d('eb_mata', t.uid, 'log', 'tebus_' + t.id), { jenis: 'tebus', mata: -t.mata, tahun: t.tahun, hadiah: t.hadiah, oleh: me.nama, at: ts() });
+  b.update(d('eb_tebus', t.id), { status: 'serah', serahOleh: me.nama, serahAt: ts() });
+  await b.commit();
+}
+export const batalTebus = id => deleteDoc(d('eb_tebus', id));

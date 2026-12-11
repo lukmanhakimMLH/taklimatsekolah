@@ -1,5 +1,5 @@
 // Financial Apps – ebook & semakan untuk peserta taklimat penjawat awam (hash router, tanpa server)
-import * as DB from './db.js?v=8';
+import * as DB from './db.js?v=9';
 import { KOD } from './kod-organisasi.js?v=1';
 import * as TAX from './tax.js?v=1';
 import { CSS as LAP_CSS, CSS_SP, laporanCbm, laporanSpekar, meter, analisis as analisisCbm, TAHAP as TAHAP_CBM, SEBAB, BAND } from './laporan.js?v=3';
@@ -344,8 +344,9 @@ const kulit = (e, { kunci, label, lebar }) => `
 
 r('/', async () => {
   const penuh = aksesPenuh(me), sen = p => p.catch(e => { console.warn(e); return null; });
-  const [ebooks, sm, ann, resit, lind, txs] = await Promise.all([DB.semuaEbook(), me.ic ? sen(DB.getSemakan(me.ic)) : null,
-    sen(DB.pengumuman()), sen(DB.resitSenarai(me.id)), penuh ? sen(DB.lindung(me.id)) : null, penuh ? sen(DB.taxSaya(me.id)) : null]);
+  const [ebooks, sm, ann, resit, lind, txs, log] = await Promise.all([DB.semuaEbook(), me.ic ? sen(DB.getSemakan(me.ic)) : null,
+    sen(DB.pengumuman()), sen(DB.resitSenarai(me.id)), penuh ? sen(DB.lindung(me.id)) : null, penuh ? sen(DB.taxSaya(me.id)) : null, sen(DB.mataLog(me.id))]);
+  const mata = mataTahun(log || []);
   semakan = sm;
   const siap = ebooks.filter(e => e.siap);
   const percuma = siap.filter(e => e.percuma), premium = siap.filter(e => !e.percuma);
@@ -355,7 +356,7 @@ r('/', async () => {
   const badge = me.akses === 'klien' ? '<span class="pill g">KLIEN TAKAFUL</span>'
     : bayarAktif(me) ? `<span class="pill g">AKSES PENUH · hingga ${tarikh(me.aksesHingga)}</span>`
     : isStaf(me) ? `<span class="pill b">${me.role.toUpperCase()}</span>` : '<span class="pill">AKSES PERCUMA</span>';
-  return { title: CFG.namaApps, body: `${bannerHtml({ ann, resit: resit || [], penuh })}${kadPasang()}
+  return { title: CFG.namaApps, body: `${bannerHtml({ ann, resit: resit || [], penuh, mata })}${kadPasang()}
 <section class="card profil">
   <div class="row1"><h2>Maklumat Saya</h2>${badge}</div>
   <dl>
@@ -422,6 +423,9 @@ ${langkahHtml({ sm, k, cb, cbA, penuh, percuma, lind, resit: resit || [], txs })
 </a>
 
 ${susunButang(BUTANG, penuh)}
+<a class="bt bt-ajak satu" href="#/ganjaran">
+  <span class="ri">🎁</span><span class="tx"><b>Ajak Rakan & Ganjaran</b><span class="s">${mata ? `${mata} mata tahun ini · tebus hadiah` : 'Ajak rakan, kumpul mata, tebus hadiah'}</span></span><span class="ra">›</span>
+</a>
 
 <p class="tiny muted center">Ebook hanya boleh dibaca dalam apps ini. Tidak boleh dimuat turun atau dikongsi.</p>
 ${STANDALONE ? '' : '<p class="center small"><a href="#" data-act="caraPasang">📲 Pasang apps di telefon</a></p>'}` };
@@ -959,7 +963,7 @@ tirai.addEventListener('click', () => tutup(false));
 const tabsAdmin = on => `<nav class="tabs">
   <a href="#/admin" class="${on === 'p' ? 'on' : ''}">Peserta</a>
   <a href="#/admin/semakan" class="${on === 's' ? 'on' : ''}">+ Semakan</a>
-  ${isAdmin(me) ? `<a href="#/admin/kelulusan" class="${on === 'k' ? 'on' : ''}">Kelulusan</a><a href="#/admin/ebook" class="${on === 'e' ? 'on' : ''}">Ebook</a><a href="#/admin/pengumuman" class="${on === 'i' ? 'on' : ''}">Info</a>` : ''}
+  ${isAdmin(me) ? `<a href="#/admin/kelulusan" class="${on === 'k' ? 'on' : ''}">Kelulusan</a><a href="#/admin/ebook" class="${on === 'e' ? 'on' : ''}">Ebook</a><a href="#/admin/pengumuman" class="${on === 'i' ? 'on' : ''}">Info</a><a href="#/admin/ganjaran" class="${on === 'g' ? 'on' : ''}">Mata</a>` : ''}
 </nav>`;
 const aksesPill = u => u.akses === 'klien' ? '<span class="pill g">KLIEN</span>'
   : u.akses === 'bayar' ? (bayarAktif(u) ? `<span class="pill g">BAYAR · ${tarikh(u.aksesHingga)}</span>` : '<span class="pill r">BAYAR TAMAT</span>')
@@ -999,7 +1003,8 @@ r('/admin/peserta/:uid', async ({ uid }) => {
   <dt>Email</dt><dd>${esc(p.email)}</dd><dt>No. IC</dt><dd>${esc(fmtIc(p.ic))}</dd>
   <dt>Jawatan</dt><dd>${esc(p.jawatan)}</dd><dt>Agensi</dt><dd>${esc(p.agensi)}</dd>
   <dt>Daftar</dt><dd>${tarikh(p.createdAt)}</dd>${p.semakPilih?.length ? `<dt>Pilih semak</dt><dd>${p.semakPilih.map(k => SEMAK[k]).join(', ')}</dd>` : ''}
-  ${p.rujukOleh ? `<dt>Dirujuk</dt><dd>kod ${esc(p.rujukOleh)}</dd>` : ''}${p.aksesOleh ? `<dt>Akses oleh</dt><dd>${esc(p.aksesOleh)} · ${tarikh(p.aksesAt)}</dd>` : ''}</dl>
+  ${p.rujukOleh ? `<dt>Dirujuk oleh</dt><dd>${(r => r ? `<a href="#/admin/peserta/${r.id}">${esc(r.nama)}</a>` : `kod ${esc(p.rujukOleh)}`)(await cariPerujuk(p.rujukOleh))}</dd>` : ''}
+  ${isAdmin(me) ? `<dt>Mata ${tahunIni()}</dt><dd>${mataTahun(await DB.mataLog(p.id).catch(() => []))}</dd>` : ''}${p.aksesOleh ? `<dt>Akses oleh</dt><dd>${esc(p.aksesOleh)} · ${tarikh(p.aksesAt)}</dd>` : ''}</dl>
 </div>
 <div class="card"><h3>Semakan</h3>
   <p>1 · Gaji: ${k ? `<b class="z-t-${k.zon}">${ZON[k.zon][0]}</b> · sebenar ${pct(k.pSebenar)} · slip ${pct(k.pSlip)}` : '<span class="muted">belum</span>'}</p>
@@ -1019,7 +1024,13 @@ ${isAdmin(me) && !diri ? `<div class="card"><h3>Akses</h3>
 </div>
 <button class="btn r" data-act="padamPeserta" data-uid="${p.id}" data-confirm="Padam akaun ${esc(p.nama)} daripada apps? (Semakan dikekalkan)">Padam peserta</button>` : ''}` };
 }, 'staf');
-ACTS.akses = async ({ uid, v }) => { await DB.setAkses(uid, v, me); setFlash('Akses dikemas kini.'); route(); };
+ACTS.akses = async ({ uid, v }) => {
+  await DB.setAkses(uid, v, me);
+  let pesan = 'Akses dikemas kini.';
+  const p = v !== 'free' ? await DB.getUser(uid) : null, perujuk = p?.rujukOleh ? await cariPerujuk(p.rujukOleh) : null;
+  if (perujuk && perujuk.id !== uid && await DB.beriMataRujuk(perujuk.id, uid, me).catch(e => { console.warn(e); return false; })) pesan += ` +30 mata untuk perujuk ${perujuk.nama}.`;
+  setFlash(pesan); route();
+};
 ACTS.role = async ({ uid, v }) => { await DB.setRole(uid, v); setFlash('Peranan dikemas kini.'); route(); };
 ACTS.padamPeserta = async ({ uid }) => { const p = await DB.getUser(uid); await DB.padamPeserta(p); setFlash('Peserta dipadam.'); go('#/admin'); };
 
@@ -1586,7 +1597,7 @@ function langkahHtml(o) {
 }
 
 // --- Banner: satu pada satu masa, ikut keutamaan; tutup = sembunyi untuk sesi ini sahaja ---
-function bannerSenarai({ ann, resit, penuh }, now = new Date()) {
+function bannerSenarai({ ann, resit, penuh, mata = 0 }, now = new Date()) {
   const B = [], th = now.getFullYear(), m = now.getMonth() + 1, hb = now.getDate(), HARI = 864e5;
   // 1 pengumuman admin
   if (ann?.tajuk && (!ann.tamat || now <= new Date(ann.tamat + 'T23:59:59')))
@@ -1600,7 +1611,8 @@ function bannerSenarai({ ann, resit, penuh }, now = new Date()) {
   // 3 musim e-Filing Borang BE: 1 Mac – 15 Mei
   if ((m >= 3 && m <= 4) || (m === 5 && hb <= 15))
     B.push({ id: 'efiling' + th, cls: 'tax', ikon: '🧾', tajuk: `Musim e-Filing TT${th - 1}`, teks: 'Tarikh akhir e-Filing Borang BE ialah 15 Mei. Semak anggaran cukai & resit anda sekarang.', href: penuh ? '#/tax-saya' : '#/tax', btn: 'Semak' });
-  // 4 (Fasa 3) mata ganjaran hampir luput: 1 Okt – 31 Dis
+  // 4 mata ganjaran hampir luput: 1 Okt – 31 Dis
+  if (m >= 10 && mata > 0) B.push({ id: 'mata' + th, cls: 'mata', ikon: '🎁', tajuk: `${mata} mata anda luput 31 Dis`, teks: 'Tebus hadiah sebelum hujung tahun. Mata tidak dibawa ke tahun hadapan.', href: '#/ganjaran', btn: 'Tebus' });
   if (penuh) {
     // 5 tiada resit baharu dalam 30 hari
     const akhir = Math.max(0, ...resit.map(x => toDate(x.createdAt)?.getTime() || 0));
@@ -1721,3 +1733,112 @@ function simpanLindung(f) {
 ['input', 'change'].forEach(ev => document.addEventListener(ev, e => { const f = e.target.closest?.('form[data-lindung]'); if (f) { lukisLindung(f); simpanLindung(f); } }));
 new MutationObserver(() => { const f = $app.querySelector('form[data-lindung]:not([data-siap])'); if (f) { f.dataset.siap = 1; lukisLindung(f); } }).observe($app, { childList: true });
 ACTS.hutangCbm = (_, el) => { const f = $app.querySelector('form[data-lindung]'); if (!f || hutangCbm == null) return; f.hutang.value = hutangCbm; el.remove(); lukisLindung(f); simpanLindung(f); };
+
+// ================= FASA 3: AJAK RAKAN & MATA GANJARAN =================
+// Rujukan ialah untuk apps. +30 mata bila rakan yang dirujuk dapat Premium Akses (klien / bayar) – disahkan admin.
+// Mata ikut tahun kalendar, luput 31 Dis, tiada bawa ke hadapan. Tebus banyak kali dibenarkan.
+const HADIAH = [
+  { id: 'tumbler', t: 'Tumbler', sub: 'Botol minuman', mata: 30 },
+  { id: 'luggage', t: 'Beg Luggage', sub: 'Beg bagasi beroda', mata: 100 },
+  { id: 'emas025', t: 'Gold Bar 0.25 g', sub: 'OroDesign · emas 999.9', mata: 250 },
+  { id: 'emas05', t: 'Gold Bar 0.5 g', sub: 'OroDesign · emas 999.9', mata: 500 },
+];
+const kodRujuk = u => String(u?.id || '').slice(0, 10);
+const mataTahun = (log, th = tahunIni()) => log.filter(x => x.tahun === th).reduce((a, x) => a + (Number(x.mata) || 0), 0);
+let perujukCache = null;
+async function cariPerujuk(kod) {
+  if (!kod || !isStaf(me)) return null;
+  perujukCache = perujukCache || await DB.semuaPeserta().catch(() => []);
+  let r = perujukCache.find(p => p.id.startsWith(kod));
+  if (!r) { perujukCache = await DB.semuaPeserta().catch(() => []); r = perujukCache.find(p => p.id.startsWith(kod)); }
+  return r || null;
+}
+// Ilustrasi hadiah (dilukis, generik)
+function gambarHadiah(id) {
+  const emas = (g, lebar) => `<svg viewBox="0 0 120 90" aria-hidden="true"><defs><linearGradient id="ge${g}" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff3b0"/><stop offset=".45" stop-color="#f5c542"/><stop offset="1" stop-color="#a87800"/></linearGradient></defs>
+    <ellipse cx="60" cy="80" rx="${lebar / 2 + 6}" ry="5" fill="#000" opacity=".12"/>
+    <path d="M${60 - lebar / 2} 74 L${60 - lebar / 2 + 10} 22 H${60 + lebar / 2 - 10} L${60 + lebar / 2} 74 Z" fill="url(#ge${g})" stroke="#8a6200" stroke-width="1.5"/>
+    <path d="M${60 - lebar / 2 + 16} 30 H${60 + lebar / 2 - 16} L${60 + lebar / 2 - 12} 66 H${60 - lebar / 2 + 12} Z" fill="none" stroke="#a87800" stroke-width="1" opacity=".7"/>
+    <text x="60" y="44" text-anchor="middle" font-family="sans-serif" font-size="8" font-weight="700" fill="#6b4c00">FINE GOLD</text>
+    <text x="60" y="55" text-anchor="middle" font-family="sans-serif" font-size="9" font-weight="800" fill="#6b4c00">999.9</text>
+    <text x="60" y="64" text-anchor="middle" font-family="sans-serif" font-size="7" fill="#6b4c00">${g} g</text>
+    <path d="M${60 - lebar / 2 + 14} 26 l6 0" stroke="#fff" stroke-width="2" stroke-linecap="round" opacity=".8"/></svg>`;
+  return {
+    tumbler: `<svg viewBox="0 0 120 90" aria-hidden="true"><defs><linearGradient id="gt" x1="0" x2="1"><stop offset="0" stop-color="#1b9e8a"/><stop offset=".5" stop-color="#4fd1b8"/><stop offset="1" stop-color="#127565"/></linearGradient></defs>
+      <ellipse cx="60" cy="84" rx="22" ry="4" fill="#000" opacity=".12"/><rect x="42" y="14" width="36" height="9" rx="3" fill="#14213d"/><rect x="47" y="9" width="26" height="7" rx="3" fill="#2c3f6e"/>
+      <path d="M43 23 H77 L73 82 H47 Z" fill="url(#gt)"/><rect x="45" y="40" width="30" height="12" fill="#fff" opacity=".25"/><path d="M50 27 L48 76" stroke="#fff" stroke-width="3" stroke-linecap="round" opacity=".35"/></svg>`,
+    luggage: `<svg viewBox="0 0 120 90" aria-hidden="true"><ellipse cx="60" cy="86" rx="28" ry="3.5" fill="#000" opacity=".12"/>
+      <path d="M50 22 V8 H70 V22" fill="none" stroke="#14213d" stroke-width="4" stroke-linejoin="round"/>
+      <rect x="34" y="22" width="52" height="58" rx="8" fill="#2c3f6e"/><rect x="34" y="22" width="52" height="58" rx="8" fill="none" stroke="#14213d" stroke-width="2"/>
+      ${[45, 56, 67, 78].map(x => `<rect x="${x - 2}" y="27" width="4" height="48" rx="2" fill="#4a64a8"/>`).join('')}
+      <rect x="34" y="46" width="52" height="5" fill="#f5c542"/><circle cx="42" cy="83" r="4" fill="#14213d"/><circle cx="78" cy="83" r="4" fill="#14213d"/></svg>`,
+    emas025: emas('0.25', 70), emas05: emas('0.5', 84),
+  }[id] || '';
+}
+
+r('/ganjaran', async () => {
+  const [log, tebus] = await Promise.all([DB.mataLog(me.id).catch(() => []), DB.tebusSaya(me.id).catch(() => [])]);
+  const th = tahunIni(), mata = mataTahun(log), rakan = log.filter(x => x.jenis === 'rujuk').length;
+  const tunggu = tebus.filter(t => t.status === 'minta' && t.tahun === th).reduce((a, t) => a + t.mata, 0), baki = mata - tunggu;
+  const url = `${pautanApps()}#/borang?ref=${kodRujuk(me)}`;
+  const kongsi = `Salam! Saya guna ${CFG.namaApps} untuk semak gaji bersih, SPEKAR & CBM. Daftar di sini: ${url}`;
+  tebus.sort((a, b) => (toDate(b.at) || 0) - (toDate(a.at) || 0));
+  return { title: 'Ajak Rakan & Ganjaran', back: '#/', body: `
+<div class="card gj-hero"><span class="pill">🎁 MATA ${th}</span><b class="gj-mata">${mata}</b><span>mata terkumpul${tunggu ? ` · ${tunggu} sedang ditebus` : ''}</span>
+  <div class="kr3"><div><span>Rakan jadi Premium</span><b>${rakan}</b></div><div><span>Boleh ditebus</span><b>${baki}</b></div><div><span>Luput</span><b>31 Dis</b></div></div></div>
+<div class="card"><h3>Pautan rujukan anda</h3>
+  <input id="pautanRujuk" readonly value="${esc(url)}" onclick="this.select()">
+  <div class="two"><a class="btn sm" id="kongsiWa" href="https://wa.me/?text=${encodeURIComponent(kongsi)}" target="_blank" rel="noopener">📲 Kongsi WhatsApp</a><button class="btn sm o" data-act="salinRujuk">📋 Salin</button></div>
+  <ol class="small gj-cara"><li>Kongsi pautan kepada rakan penjawat awam.</li><li>Rakan isi borang pendaftaran melalui pautan anda.</li><li>Bila rakan dapat <b>Premium Akses</b>, anda dapat <b>+30 mata</b>.</li></ol></div>
+<h3>Hadiah</h3>
+<div class="gj-grid">${HADIAH.map(h => `<div class="gj-h"><div class="gj-img">${gambarHadiah(h.id)}</div><b>${esc(h.t)}</b><span class="tiny muted">${esc(h.sub)}</span>
+  <span class="gj-kos">${h.mata} mata</span><button class="btn sm ${baki >= h.mata ? 'gold' : 'o'}" data-act="tebus" data-h="${h.id}" ${baki >= h.mata ? '' : 'disabled'}>${baki >= h.mata ? 'Tebus' : `Perlu ${h.mata - baki} lagi`}</button></div>`).join('')}</div>
+${tebus.length ? `<div class="card"><h3>Sejarah tebusan</h3>${tebus.map(t => `<div class="row1 gj-sj"><span>${esc(t.t)} <span class="tiny muted">· ${t.mata} mata · ${tarikh(t.at)}</span></span>${t.status === 'serah' ? '<span class="pill g">Diserahkan</span>' : '<span class="pill">Diproses</span>'}</div>`).join('')}</div>` : ''}
+<p class="tiny muted center">Mata dikira ikut tahun kalendar dan luput pada 31 Disember ${th}. Tiada bawa ke tahun hadapan. Hadiah boleh ditebus berulang kali selagi mata mencukupi. Gambar hadiah ialah ilustrasi.</p>` };
+});
+ACTS.salinRujuk = async (_, el) => { const i = document.getElementById('pautanRujuk'); i.select(); await navigator.clipboard?.writeText(i.value).catch(() => document.execCommand('copy')); el.textContent = '✓ Disalin'; };
+ACTS.tebus = async ({ h }) => {
+  const x = HADIAH.find(y => y.id === h); if (!x) return;
+  const [log, tebus] = await Promise.all([DB.mataLog(me.id), DB.tebusSaya(me.id)]);
+  const th = tahunIni(), baki = mataTahun(log) - tebus.filter(t => t.status === 'minta' && t.tahun === th).reduce((a, t) => a + t.mata, 0);
+  if (baki < x.mata) return alert('Mata tidak mencukupi.');
+  if (!confirm(`Tebus ${x.t} dengan ${x.mata} mata?`)) return;
+  await DB.mintaTebus({ uid: me.id, nama: me.nama, telefon: me.telefon, hadiah: x.id, t: x.t, mata: x.mata, tahun: th });
+  const wa = waLink(`Salam, saya ${me.nama} (${icTersembunyi(me.ic)}). Saya nak tebus ${x.t} (${x.mata} mata).`);
+  await route();
+  modal(`<div class="gj-img">${gambarHadiah(x.id)}</div><h3>Permintaan tebus ${esc(x.t)} dihantar</h3>
+    <p class="small">Tekan butang di bawah untuk maklumkan melalui WhatsApp dan atur penyerahan hadiah.</p>
+    ${wa ? `<a class="btn gold" id="waTebus" href="${esc(wa)}" target="_blank" rel="noopener">📲 Maklumkan melalui WhatsApp</a>` : ''}`);
+};
+
+// --- Admin: tebusan & perujuk terbanyak ---
+r('/admin/ganjaran', async () => {
+  const [ts, ps] = await Promise.all([DB.semuaTebus(), DB.semuaPeserta()]);
+  perujukCache = ps;
+  const minta = ts.filter(t => t.status === 'minta').sort((a, b) => (toDate(a.at) || 0) - (toDate(b.at) || 0));
+  const serah = ts.filter(t => t.status === 'serah').sort((a, b) => (toDate(b.serahAt) || 0) - (toDate(a.serahAt) || 0));
+  const baki = {}; for (const u of [...new Set(minta.map(t => t.uid))]) baki[u] = mataTahun(await DB.mataLog(u).catch(() => []));
+  const kump = {};
+  ps.filter(p => p.rujukOleh).forEach(p => { const k = kump[p.rujukOleh] ||= { daftar: 0, premium: 0 }; k.daftar++; if (p.akses === 'klien' || p.akses === 'bayar') k.premium++; });
+  const top = Object.entries(kump).map(([kod, k]) => ({ ...k, kod, p: ps.find(x => x.id.startsWith(kod)) })).sort((a, b) => b.premium - a.premium || b.daftar - a.daftar);
+  return { title: 'Mata Ganjaran', back: '#/admin', body: `${tabsAdmin('g')}
+<h3>Tebusan menunggu (${minta.length})</h3>
+${minta.map(t => `<div class="li"><div class="row1"><b>${esc(t.nama)}</b><span class="pill">${t.mata} mata</span></div>
+  <div class="s">${esc(t.t)} · ${tarikh(t.at)} · baki mata ${t.tahun}: <b>${baki[t.uid] ?? '-'}</b>${(baki[t.uid] ?? 0) < t.mata ? ' <span class="warn">⚠️ tidak cukup</span>' : ''}</div>
+  <div class="acts"><a class="chip" href="${esc(waPeserta(t.telefon, `Salam ${t.nama}, tentang tebusan ${t.t} anda.`))}" target="_blank" rel="noopener">WhatsApp</a>
+  <button class="chip" data-act="serahTebus" data-id="${esc(t.id)}" data-confirm="Tanda ${esc(t.t)} telah diserahkan kepada ${esc(t.nama)}? ${t.mata} mata akan ditolak.">✅ Diserahkan</button>
+  <button class="chip r" data-act="batalTebus" data-id="${esc(t.id)}" data-confirm="Batalkan permintaan ini?">Batal</button></div></div>`).join('') || '<p class="small muted">Tiada permintaan.</p>'}
+<h3>Perujuk terbanyak</h3>
+${top.map((x, i) => `<a class="li" href="${x.p ? `#/admin/peserta/${x.p.id}` : '#'}"><div class="row1"><b>${i + 1}. ${esc(x.p?.nama || 'kod ' + x.kod)}</b><span class="pill g">${x.premium} premium</span></div>
+  <div class="s">${x.daftar} rakan daftar · ${x.premium * 30} mata dijana</div></a>`).join('') || '<p class="small muted">Belum ada rujukan.</p>'}
+${serah.length ? `<h3>Sudah diserahkan (${serah.length})</h3>${serah.slice(0, 50).map(t => `<div class="li"><div class="row1"><b>${esc(t.nama)}</b><span class="pill g">Diserahkan</span></div>
+  <div class="s">${esc(t.t)} · ${t.mata} mata · ${tarikh(t.serahAt)} oleh ${esc(t.serahOleh || '')}</div></div>`).join('')}` : ''}
+<p class="tiny muted">+30 mata direkod automatik apabila anda jadikan rakan yang dirujuk KLIEN TAKAFUL atau rekod bayaran RM${HARGA}. Satu rakan dikira sekali sahaja.</p>` };
+}, 'admin');
+ACTS.serahTebus = async ({ id }) => {
+  const t = (await DB.semuaTebus()).find(x => x.id === id); if (!t || t.status !== 'minta') return route();
+  const baki = mataTahun(await DB.mataLog(t.uid));
+  if (baki < t.mata && !confirm(`Baki mata ${t.nama} hanya ${baki}. Teruskan juga?`)) return;
+  await DB.serahTebus(t, me); setFlash(`${t.t} ditanda diserahkan. ${t.mata} mata ditolak.`); route();
+};
+ACTS.batalTebus = async ({ id }) => { await DB.batalTebus(id); setFlash('Permintaan dibatalkan.'); route(); };

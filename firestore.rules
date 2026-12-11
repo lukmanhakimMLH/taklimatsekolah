@@ -240,6 +240,28 @@ service cloud.firestore {
       allow create, update: if signedIn() && request.auth.uid == uid && ebHas()
         && (ebPenuh() || ebMe().role in ['admin', 'penceramah']) && request.resource.data.keys().size() < 20;
     }
+    // Mata ganjaran (Ajak Rakan): admin rekod (+30 bila rakan jadi Premium, − bila hadiah diserahkan); pemilik baca
+    match /eb_mata/{uid}/log/{id} {
+      allow read: if signedIn() && (request.auth.uid == uid || ebAdmin());
+      allow create: if ebAdmin() && request.resource.data.tahun is int
+        && ((id.matches('^rujuk_.+') && request.resource.data.jenis == 'rujuk' && request.resource.data.mata == 30)
+            || (id.matches('^tebus_.+') && request.resource.data.jenis == 'tebus' && request.resource.data.mata in [-30, -100, -250, -500]));
+      allow delete: if ebAdmin();
+    }
+    // Permintaan tebus hadiah: peserta minta untuk diri sendiri; admin serah / batal
+    match /eb_tebus/{id} {
+      allow read: if ebAdmin() || (signedIn() && resource.data.uid == request.auth.uid);
+      allow create: if ebHas() && request.resource.data.uid == request.auth.uid && request.resource.data.status == 'minta'
+        && request.resource.data.keys().hasOnly(['uid', 'nama', 'telefon', 'hadiah', 't', 'mata', 'tahun', 'status', 'at'])
+        && request.resource.data.tahun is int && request.resource.data.nama is string && request.resource.data.nama.size() < 120
+        && request.resource.data.t is string && request.resource.data.t.size() < 60
+        && ((request.resource.data.hadiah == 'tumbler' && request.resource.data.mata == 30)
+            || (request.resource.data.hadiah == 'luggage' && request.resource.data.mata == 100)
+            || (request.resource.data.hadiah == 'emas025' && request.resource.data.mata == 250)
+            || (request.resource.data.hadiah == 'emas05' && request.resource.data.mata == 500));
+      allow update: if ebAdmin();
+      allow delete: if ebAdmin() || (signedIn() && resource.data.uid == request.auth.uid && resource.data.status == 'minta');
+    }
     // Simpan Resit: hanya pemilik. Tambah resit baru perlukan akses penuh (klien / bayar aktif).
     // Baca, padam & arkib resit sendiri sentiasa dibenarkan (walaupun akses tamat).
     match /eb_resit/{uid}/item/{id} {
