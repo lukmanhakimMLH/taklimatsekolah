@@ -1,0 +1,186 @@
+<!doctype html>
+<html lang="ms">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0f6b44">
+<title>Lakaran – Apps Klien Unit Trust</title>
+<style>
+:root{
+  --bg:#f4f6f5; --card:#fff; --ink:#15211b; --muted:#5d6b64; --line:#e3e8e5;
+  --brand:#0f6b44; --brand-soft:#e3f1ea; --pos:#0f7a3f; --neg:#c0392b;
+  --shadow:0 1px 2px rgba(0,0,0,.05),0 4px 14px rgba(0,0,0,.05);
+}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;overflow-x:hidden}
+.mock{background:#fff7d6;color:#7a5b00;font-size:12px;text-align:center;padding:6px 10px;font-weight:600}
+header{background:linear-gradient(135deg,#0f6b44,#159a63);color:#fff;padding:18px 16px 54px;padding-top:max(18px,env(safe-area-inset-top))}
+header .hi{font-size:13px;opacity:.85}
+header h1{margin:2px 0 0;font-size:20px}
+main{max-width:640px;margin:-40px auto 0;padding:0 14px 96px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px;box-shadow:var(--shadow);margin-bottom:12px}
+.profile{display:flex;gap:14px;align-items:center}
+.avatar{width:54px;height:54px;border-radius:50%;background:var(--brand-soft);color:var(--brand);display:grid;place-items:center;font-weight:800;font-size:20px;flex:none}
+.profile .nm{font-weight:800;font-size:16px}
+.info{display:grid;grid-template-columns:auto 1fr;gap:6px 12px;margin-top:12px;padding-top:12px;border-top:1px solid var(--line);font-size:14px}
+.info span:nth-child(odd){color:var(--muted)}
+.info span:nth-child(even){font-weight:600;text-align:right;font-variant-numeric:tabular-nums}
+.kpis{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:12px}
+.kpi{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:11px 12px;box-shadow:var(--shadow)}
+.kpi .l{font-size:12px;color:var(--muted)}
+.kpi .v{font-size:18px;font-weight:800;margin-top:2px;font-variant-numeric:tabular-nums}
+.kpi .s{font-size:12.5px;font-weight:700}
+.pos{color:var(--pos)} .neg{color:var(--neg)}
+h3{font-size:13px;margin:18px 2px 8px;color:var(--muted);text-transform:uppercase;letter-spacing:.05em}
+.fund{border-top:5px solid var(--c);padding-top:12px}
+.fund .top{display:flex;gap:10px;align-items:flex-start}
+.fund .t{font-weight:800;flex:1}
+.fund .sub{font-size:12.5px;color:var(--muted);font-weight:400;margin-top:2px}
+.fund .val{text-align:right;font-weight:800;font-variant-numeric:tabular-nums;white-space:nowrap}
+.tag{display:inline-block;font-size:11px;font-weight:800;padding:2px 8px;border-radius:99px;background:var(--cs);color:var(--c);vertical-align:middle;margin-left:4px}
+.legend{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:12px;color:var(--muted);margin:10px 0 2px}
+.legend i{display:inline-block;vertical-align:middle;margin-right:5px}
+svg{display:block;width:100%;height:auto}
+.metrics{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px}
+.m{background:var(--cs);border-radius:10px;padding:8px 10px}
+.m .l{font-size:11.5px;color:var(--muted)}
+.m .v{font-weight:700;font-variant-numeric:tabular-nums}
+nav.bottom{position:fixed;left:0;right:0;bottom:0;background:var(--card);border-top:1px solid var(--line);display:grid;grid-template-columns:repeat(4,1fr);padding-bottom:env(safe-area-inset-bottom);z-index:9}
+nav.bottom button{background:none;border:0;font:inherit;font-size:11.5px;font-weight:700;color:var(--muted);padding:8px 0 9px;display:flex;flex-direction:column;align-items:center;gap:2px}
+nav.bottom button .ic{font-size:20px;line-height:1}
+nav.bottom button.on{color:var(--brand)}
+.soon{display:none;text-align:center;color:var(--muted);padding:60px 10px}
+@media (prefers-color-scheme: dark){
+  :root{--bg:#0e1411;--card:#172019;--ink:#e7efe9;--muted:#9aaba2;--line:#26332c;--brand:#3fbf7f;--brand-soft:#1b3326;--pos:#4fd18b;--neg:#ff7b6b;--shadow:none}
+}
+</style>
+</head>
+<body>
+<div class="mock">LAKARAN – data contoh sahaja, belum disambung ke Firebase</div>
+<header>
+  <div class="hi">Selamat datang,</div>
+  <h1 id="hello"></h1>
+</header>
+
+<main>
+  <section id="home">
+    <div class="card profile-card">
+      <div class="profile"><div class="avatar" id="av"></div><div><div class="nm" id="nm"></div><div class="sub" style="font-size:12.5px;color:var(--muted)">Klien unit trust</div></div></div>
+      <div class="info" id="info"></div>
+    </div>
+
+    <div class="kpis" id="kpis"></div>
+
+    <h3>Pelaburan saya</h3>
+    <div id="funds"></div>
+  </section>
+  <section class="soon" id="soon"><div style="font-size:40px">🚧</div><b id="soonT"></b><br>Akan datang</section>
+</main>
+
+<nav class="bottom">
+  <button class="on" data-p="home"><span class="ic">🏠</span>Home</button>
+  <button data-p="Ebook"><span class="ic">📚</span>Ebook</button>
+  <button data-p="Tax"><span class="ic">🧾</span>Tax</button>
+  <button data-p="Lain"><span class="ic">☰</span>Lain</button>
+</nav>
+
+<script>
+/* ---------- DATA CONTOH (nanti datang dari Firebase) ---------- */
+const KLIEN = { name:'Ahmad bin Ali', ic:'900101-01-1234', phone:'012-345 6789', epf:'12345678' };
+const WARNA = ['#0f9d58','#2563eb','#f97316','#8b5cf6','#db2777','#0891b2']; // 1 warna setiap fund
+
+function sejarah(mula, n, drift, vol, seed){ // NAV contoh mingguan
+  let v=mula, s=seed; const out=[]; const d0=new Date('2026-06-05');
+  for(let i=0;i<n;i++){ s=(s*9301+49297)%233280; v=Math.max(0.1, v*(1+drift+(s/233280-.5)*vol)); const d=new Date(d0.getTime()+i*7*864e5); out.push({d:d.toISOString().slice(0,10), v:+v.toFixed(4)}); }
+  return out;
+}
+const FUNDS = [
+  { name:'Kenanga Shariah Growth Opportunities Fund', house:'Kenanga Investors', tag:'KWSP',
+    nav: sejarah(1.52,27,-0.002,0.05,7),  buys:[{i:6,amt:2661.20}, {i:17,amt:1500}] },
+  { name:'Principal Islamic Asia Pacific Dynamic Equity', house:'Principal', tag:'Tunai',
+    nav: sejarah(0.84,27,0.004,0.04,21),  buys:[{i:2,amt:5000}] },
+];
+const CAJ = 0.03;
+
+/* ---------- KIRAAN (sama kaedah kos purata macam apps admin) ---------- */
+const rm = n => 'RM ' + n.toLocaleString('en-MY',{minimumFractionDigits:2,maximumFractionDigits:2});
+const pct = n => (n>=0?'+':'') + (n*100).toFixed(2) + '%';
+const cls = n => n>=0 ? 'pos' : 'neg';
+FUNDS.forEach(f=>{
+  let units=0, cost=0;
+  f.tx = f.buys.map(b=>{ const p=f.nav[b.i]; const u=b.amt*(1-CAJ)/p.v; units+=u; cost+=b.amt; return {d:p.d, price:p.v, units:u, amt:b.amt, avg:cost/units}; });
+  f.units=units; f.cost=cost; f.last=f.nav[f.nav.length-1]; f.value=units*f.last.v; f.ur=f.value-cost; f.urPct=f.ur/cost;
+});
+
+/* ---------- GRAF (satu setiap fund, warna sendiri) ---------- */
+function graf(f, c, idx){
+  const W=340, H=200, L=38, R=78, T=12, B=24, pw=W-L-R, ph=H-T-B;
+  const ms=d=>new Date(d+'T00:00:00').getTime();
+  const x0=ms(f.nav[0].d), x1=ms(f.last.d);
+  const vals=[...f.nav.map(p=>p.v), ...f.tx.map(t=>t.avg)];
+  let y0=Math.min(...vals), y1=Math.max(...vals); const pad=(y1-y0)*0.15; y0-=pad; y1+=pad;
+  const X=t=>L+(t-x0)/(x1-x0)*pw, Y=v=>T+(1-(v-y0)/(y1-y0))*ph;
+  const line=f.nav.map((p,i)=>`${i?'L':'M'}${X(ms(p.d)).toFixed(1)},${Y(p.v).toFixed(1)}`).join('');
+  const area=line+`L${X(x1)},${T+ph}L${X(x0)},${T+ph}Z`;
+  const grid=[0,1,2,3].map(i=>{const v=y0+(y1-y0)*i/3; return `<line x1="${L}" x2="${W-R}" y1="${Y(v)}" y2="${Y(v)}" stroke="var(--line)"/><text x="${L-6}" y="${Y(v)+4}" text-anchor="end" font-size="10" fill="var(--muted)">${v.toFixed(3)}</text>`;}).join('');
+  const fd=t=>new Date(t).toLocaleDateString('ms-MY',{month:'short',year:'2-digit'});
+  const xl=[x0,(x0+x1)/2,x1].map((t,i)=>`<text x="${X(t)}" y="${H-6}" text-anchor="${["start","middle","end"][i]}" font-size="10" fill="var(--muted)">${fd(t)}</text>`).join('');
+  // garis purata (tangga)
+  let avg=''; f.tx.forEach((t,i)=>{ const xs=X(ms(t.d)), xe=i<f.tx.length-1?X(ms(f.tx[i+1].d)):X(x1); avg+=`${i?'L':'M'}${xs},${Y(t.avg)}L${xe},${Y(t.avg)}`; });
+  const lastAvg=f.tx[f.tx.length-1].avg;
+  let ly1=Y(f.last.v), ly2=Y(lastAvg); if(Math.abs(ly1-ly2)<14){const m=(ly1+ly2)/2; if(ly1<ly2){ly1=m-7;ly2=m+7;}else{ly1=m+7;ly2=m-7;}}
+  const dots=f.tx.map(t=>`<circle cx="${X(ms(t.d))}" cy="${Y(t.price)}" r="5" fill="var(--card)" stroke="${c}" stroke-width="2.5"/>`).join('');
+  return `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Graf harga ${f.name}">
+    <defs><linearGradient id="g${idx}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${c}" stop-opacity=".28"/><stop offset="1" stop-color="${c}" stop-opacity="0"/></linearGradient></defs>
+    ${grid}${xl}
+    <path d="${area}" fill="url(#g${idx})"/>
+    <path d="${avg}" fill="none" stroke="var(--muted)" stroke-width="1.5" stroke-dasharray="5 4"/>
+    <path d="${line}" fill="none" stroke="${c}" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/>
+    ${dots}
+    <circle cx="${X(x1)}" cy="${Y(f.last.v)}" r="4" fill="${c}"/>
+    <text x="${W-R+8}" y="${ly1+4}" font-size="11" font-weight="800" fill="${c}">NAV ${f.last.v.toFixed(4)}</text>
+    <text x="${W-R+8}" y="${ly2+4}" font-size="10" fill="var(--muted)">Purata ${lastAvg.toFixed(4)}</text>
+  </svg>`;
+}
+
+/* ---------- PAPAR ---------- */
+const $=id=>document.getElementById(id);
+$('hello').textContent=KLIEN.name;
+$('nm').textContent=KLIEN.name;
+$('av').textContent=KLIEN.name.split(' ').filter(w=>!/^bin|binti$/i.test(w)).map(w=>w[0]).slice(0,2).join('').toUpperCase();
+$('info').innerHTML=`<span>No. IC</span><span>${KLIEN.ic}</span><span>No. Tel</span><span>${KLIEN.phone}</span><span>No. EPF</span><span>${KLIEN.epf}</span>`;
+
+const nilai=FUNDS.reduce((a,f)=>a+f.value,0), kos=FUNDS.reduce((a,f)=>a+f.cost,0), ur=nilai-kos;
+$('kpis').innerHTML=`
+  <div class="kpi"><div class="l">Nilai semasa</div><div class="v">${rm(nilai)}</div><div class="s ${cls(ur)}">${pct(ur/kos)}</div></div>
+  <div class="kpi"><div class="l">Jumlah dilabur</div><div class="v">${rm(kos)}</div><div class="s" style="color:var(--muted)">${FUNDS.length} fund</div></div>
+  <div class="kpi" style="grid-column:1/-1"><div class="l">Untung / rugi</div><div class="v ${cls(ur)}">${rm(ur)}</div></div>`;
+
+$('funds').innerHTML=FUNDS.map((f,i)=>{
+  const c=WARNA[i%WARNA.length];
+  return `<div class="card fund" style="--c:${c};--cs:${c}1a">
+    <div class="top">
+      <div class="t">${f.name}<span class="tag">${f.tag}</span><div class="sub">${f.house} · NAV ${f.last.v.toFixed(4)} @ ${new Date(f.last.d).toLocaleDateString('ms-MY',{day:'2-digit',month:'short',year:'numeric'})}</div></div>
+      <div class="val">${rm(f.value)}<div class="${cls(f.ur)}" style="font-size:13px">${pct(f.urPct)}</div></div>
+    </div>
+    <div class="legend">
+      <span><i style="width:16px;height:3px;background:${c};border-radius:2px"></i>Harga dana (NAV)</span>
+      <span><i style="width:10px;height:10px;border-radius:50%;border:3px solid ${c}"></i>Belian</span>
+      <span><i style="width:16px;border-top:2px dashed var(--muted)"></i>Harga purata</span>
+    </div>
+    ${graf(f,c,i)}
+    <div class="metrics">
+      <div class="m"><div class="l">Unit dipegang</div><div class="v">${f.units.toLocaleString('en-MY',{maximumFractionDigits:2})}</div></div>
+      <div class="m"><div class="l">Kos purata / unit</div><div class="v">${(f.cost/f.units).toFixed(4)}</div></div>
+      <div class="m"><div class="l">Jumlah dilabur</div><div class="v">${rm(f.cost)}</div></div>
+      <div class="m"><div class="l">Untung / rugi</div><div class="v ${cls(f.ur)}">${rm(f.ur)}</div></div>
+    </div>
+  </div>`;}).join('');
+
+document.querySelectorAll('nav.bottom button').forEach(b=>b.onclick=()=>{
+  document.querySelectorAll('nav.bottom button').forEach(x=>x.classList.toggle('on',x===b));
+  const home=b.dataset.p==='home'; $('home').style.display=home?'':'none'; $('soon').style.display=home?'none':'block'; $('soonT').textContent=b.dataset.p; scrollTo(0,0);
+});
+</script>
+</body>
+</html>
