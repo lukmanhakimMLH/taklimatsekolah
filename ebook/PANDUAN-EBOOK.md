@@ -34,11 +34,11 @@ Guna **projek Firebase yang sama** dengan apps Taklimat Agensi (`qaizer-taklimat
 
 ## Info Tax, Kalkulator & Simpan Resit (akses penuh sahaja)
 - **Info Tax** (`#/tax`): cara kira cukai, jadual kadar, semua pelepasan TT2026 (had + dokumen), rebat, tarikh e-Filing. Data dalam `ebook/tax.js` – **semak & kemas kini setiap tahun selepas Bajet** (`TT`, `KADAR`, `PELEPASAN`).
-- **Kalkulator** (`#/kalkulator`): gaji diisi dari Semakan Gaji; butang "Guna jumlah resit saya" isi pelepasan dari resit. Anggaran sahaja.
+- **Tax Saya** (`#/tax-saya`): kalkulator cukai peribadi. Gaji, bonus, pencen, pasangan & anak **disimpan dalam akaun** (`eb_taxsaya/{uid}`, pemilik sahaja). Jumlah resit TT semasa **diimport automatik** ke ruang pelepasan (amaun melebihi had dikira ikut had). Anggaran sahaja.
 - **Simpan Resit** (`#/resit`): peserta upload JPEG/PNG/PDF + pilih kategori. Fail dimampatkan ke JPEG (~150–400 KB/muka) dan disimpan dalam Firestore `eb_resit/{uid}` – **hanya pemilik boleh baca** (admin/penceramah pun tidak).
 - **Buku Resit PDF**: dijana dalam telefon (ringkasan kategori + semua resit setahun dalam satu PDF) → muat turun / simpan ke Drive.
 - **Arkib**: selepas e-Filing, peserta muat turun PDF tahun lepas → "kosongkan" → gambar dipadam dari server, ringkasan kekal. Admin nampak meter ruang di `#/admin` (pelan percuma 1 GB; jika hampir penuh naik taraf ke Blaze).
-- Rules baharu: `eb_resit`, `eb_ruang` – **publish semula `firestore.rules`** di Firebase Console.
+- Rules baharu: `eb_resit`, `eb_ruang`, `eb_taxsaya` – **publish semula `firestore.rules`** di Firebase Console.
 
 ## Perlindungan ebook
 
