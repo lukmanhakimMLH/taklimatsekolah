@@ -110,7 +110,7 @@ async function isiBorang(v, { semak = ['spekar'], slip, cbm } = {}) {
   if (cbm) { await B.setInputFiles('[name=cbm]', cbm); await B.waitForSelector('#cbmBorang:has-text("dibaca")'); }
   await B.setInputFiles('[name=icDepan]', ICPNG); await B.setInputFiles('[name=icBelakang]', ICPNG);
   await B.waitForSelector('[data-pv=icDepan] img'); await B.waitForSelector('[data-pv=icBelakang] img');
-  const bx = await B.locator('#ttd').boundingBox();
+  await B.locator('#ttd').scrollIntoViewIfNeeded(); const bx = await B.locator('#ttd').boundingBox();
   await B.mouse.move(bx.x + 20, bx.y + 30); await B.mouse.down(); await B.mouse.move(bx.x + 150, bx.y + 70, { steps: 8 }); await B.mouse.move(bx.x + 260, bx.y + 30, { steps: 8 }); await B.mouse.up();
   await B.check('[name=setuju]');
   await B.click('button:has-text("HANTAR")');
