@@ -113,12 +113,15 @@ async function isiBorang(v, { semak = ['spekar'], slip, cbm } = {}) {
   await B.locator('#ttd').scrollIntoViewIfNeeded(); const bx = await B.locator('#ttd').boundingBox();
   await B.mouse.move(bx.x + 20, bx.y + 30); await B.mouse.down(); await B.mouse.move(bx.x + 150, bx.y + 70, { steps: 8 }); await B.mouse.move(bx.x + 260, bx.y + 30, { steps: 8 }); await B.mouse.up();
   await B.check('[name=setuju]');
+  if (v.ic.startsWith('900202')) await shot(B, 'eb-16-borang');
   await B.click('button:has-text("HANTAR")');
   return B;
 }
 async function luluskan(ic) {
   await A.goto(URL0 + '#/admin'); await A.goto(URL0 + '#/admin/kelulusan/' + digitT(ic));
+  if (digitT(ic) === '900202031234') await shot(A, 'eb-17-kelulusan');
   await A.click('button:has-text("LULUSKAN")'); await A.waitForSelector('#pautanAktif');
+  if (digitT(ic) === '900202031234') await shot(A, 'eb-18-lulus', false);
   return A.inputValue('#pautanAktif');
 }
 async function daftar(p, v, opt = {}) {
