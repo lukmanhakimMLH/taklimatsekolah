@@ -121,7 +121,10 @@ async function luluskan(ic) {
   return A.inputValue('#pautanAktif');
 }
 async function daftar(p, v, opt = {}) {
-  const B = await isiBorang(v, opt); await B.waitForSelector('text=sedang disemak'); await B.context().close();
+  const B = await isiBorang(v, opt);
+  await B.waitForSelector('text=sedang disemak, .flash.err');
+  if (await B.locator('.flash.err').count()) throw new Error('Borang gagal: ' + await B.locator('.flash.err').textContent());
+  await B.context().close();
   const url = await luluskan(v.ic);
   await p.goto(url); await p.waitForSelector('form[data-f=aktif]');
   await p.fill('#a-jawatan', v.jawatan); await p.fill('#a-email', v.email); await p.fill('#a-pw', 'rahsia123'); await p.fill('#a-pw2', 'rahsia123');
