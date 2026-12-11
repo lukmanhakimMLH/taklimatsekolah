@@ -6,6 +6,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import assert from 'node:assert';
 import { fileURLToPath } from 'node:url';
+import { createRequire } from 'node:module';
 import { chromium, devices } from 'playwright';
 
 const DIR = path.dirname(fileURLToPath(import.meta.url));
@@ -384,7 +385,7 @@ try {
   const [dl] = await Promise.all([P.waitForEvent('download'), P.click('#dlPdf')]);
   const buf = fs.readFileSync(await dl.path());
   assert.equal(buf.slice(0, 4).toString(), '%PDF');
-  const muka = (buf.toString('latin1').match(/\/Type\s*\/Page[^s]/g) || []).length;
+  const muka = (await createRequire(import.meta.url)('./vendor/pdf-lib.min.js').PDFDocument.load(buf)).getPageCount();
   assert.equal(muka, 1 + jumMuka, 'kulit + semua muka resit');
   ok('Buku Resit TT2026 dijana: PDF = ringkasan + semua muka resit');
 
