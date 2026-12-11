@@ -8,13 +8,21 @@ const CFG = window.EB_CONFIG || {};
 const HARGA = CFG.harga || 999;
 // Butang menu papan utama. Tambah butang baru di sini (kunci: true = klien / RM999 sahaja).
 const BUTANG = [
-  { id: 'rancang', ikon: '📈', tajuk: 'Apps Kewangan Anda', sub: 'Bajet, hutang, simpanan & persaraan', href: '#/rancang', kunci: true },
+  { id: 'rancang', ikon: '📈', tajuk: 'Apps Kewangan Anda', sub: 'Bajet, hutang, simpanan & persaraan', href: '#/rancang', kunci: true, lebar: true },
   { id: 'tax', ikon: '🧾', tajuk: 'Info Tax', sub: 'Faham cukai, pelepasan & dokumen', href: '#/tax', kunci: true },
   { id: 'resit', ikon: '📂', tajuk: 'Simpan Segala Resit Di Sini', sub: 'Resit untuk declare tax nanti', href: '#/resit', kunci: true },
-  { id: 'taxsaya', ikon: '🧮', tajuk: 'Tax Saya', sub: 'Kira cukai & rekod resit anda', href: '#/tax-saya', kunci: true },
+  { id: 'taxsaya', ikon: '🧮', tajuk: 'Tax Saya', sub: 'Kira cukai & rekod resit anda', href: '#/tax-saya', kunci: true, lebar: true },
+  { id: 'buku', ikon: '📚', tajuk: 'Buku Digital Premium', sub: 'Banyak buku digital untuk anda akses', href: '#/premium', kunci: true, lebar: true },
   ...(CFG.butang || []),
 ];
 const $app = document.getElementById('app');
+// Susun butang: lebar → satu baris penuh; yang lain berpasangan 2 lajur
+function susunButang(list, penuh) {
+  const out = []; let pasang = [];
+  const tutup = () => { if (pasang.length) out.push(`<div class="btg">${pasang.map(b => butangHtml(b, penuh)).join('')}</div>`); pasang = []; };
+  list.forEach(b => { if (b.lebar) { tutup(); out.push(`<div class="btg satu">${butangHtml(b, penuh)}</div>`); } else pasang.push(b); });
+  tutup(); return out.join('\n');
+}
 function butangHtml(b, penuh) {
   const kunci = b.kunci && !penuh;
   return `<a class="${b.id === 'rancang' ? 'rancang ' : ''}bt bt-${esc(b.id || 'x')}${kunci ? ' kunci' : ''}" href="${kunci || b.act ? '#' : esc(b.href)}" ${kunci ? `data-act="kunci" data-apa="${esc(b.tajuk)}"` : b.act ? `data-act="${b.act}"` : ''}${/^https?:/.test(b.href || '') && !kunci ? ' target="_blank" rel="noopener"' : ''}>
@@ -217,7 +225,7 @@ ACTS.kunci = ({ apa }) => {
   <p>Maaf, anda belum subscribe mana-mana <b>plan takaful</b> lagi.</p>
   <p>Jika nak, sila <b>subscribe sekali sahaja</b> atau <b>bayar RM${HARGA}</b> untuk akses selama <b>setahun</b>.</p>
   <ul class="ul">
-    <li>Semua ebook premium</li><li>Apps Kewangan Anda</li><li>Info Tax</li><li>Tax Saya (kalkulator cukai)</li><li>Simpan resit cukai</li>
+    <li>Buku Digital Premium (semua ebook premium)</li><li>Apps Kewangan Anda</li><li>Info Tax</li><li>Tax Saya (kalkulator cukai)</li><li>Simpan resit cukai</li>
   </ul>
   ${waTakaful ? `<a class="btn" href="${esc(waTakaful)}" target="_blank" rel="noopener">Saya nak subscribe plan takaful</a>` : ''}
   ${CFG.pautanBayar ? `<a class="btn gold" href="${esc(CFG.pautanBayar)}" target="_blank" rel="noopener">Bayar RM${HARGA} (akses 1 tahun)</a>`
@@ -386,15 +394,28 @@ r('/', async () => {
   <span class="tx"><b>Polisi Takaful</b><span class="s">bersama FWD Takaful</span></span><span class="ra">›</span>
 </a>
 
-<div class="btg satu">${BUTANG.slice(0, 1).map(b => butangHtml(b, penuh)).join('')}</div>
-${BUTANG.length > 1 ? `<div class="btg">${BUTANG.slice(1).map(b => butangHtml(b, penuh)).join('')}</div>` : ''}
+<a class="bt bt-pakses satu${penuh ? '' : ' kunci'}" href="#" data-act="premiumAkses">
+  <span class="ri">⭐</span><span class="tx"><b>PREMIUM AKSES</b><span class="s">${penuh ? (me.akses === 'klien' ? '✅ Klien Takaful – akses tanpa had' : bayarAktif(me) ? `✅ AKTIF hingga ${tarikh(me.aksesHingga)}` : '✅ Akses penuh (staf)') : 'Buka semua kemudahan di bawah'}</span></span><span class="ra">${penuh ? '✓' : '🔒'}</span>
+</a>
 
-<section>
-  <div class="row1"><h3>Ebook Premium</h3>${penuh ? '' : `<span class="tiny muted">${premium.length} ebook dikunci</span>`}</div>
-  <div class="grid">${premium.map(e => kulit(e, { kunci: penuh ? '' : 'kunci', label: penuh ? `${e.halaman} halaman` : `Klien / RM${HARGA}` })).join('') || '<p class="small muted">Belum ada ebook.</p>'}</div>
-  ${penuh ? '' : `<div class="cta"><b>Buka semua ebook + Apps Kewangan Anda</b><span>Subscribe plan takaful sekali sahaja, atau RM${HARGA} untuk setahun.</span><button class="btn gold" data-act="kunci" data-apa="Akses penuh">Lihat pilihan</button></div>`}
-</section>
+${susunButang(BUTANG, penuh)}
+
 <p class="tiny muted center">Ebook hanya boleh dibaca dalam apps ini. Tidak boleh dimuat turun atau dikongsi.</p>` };
+});
+
+ACTS.premiumAkses = () => {
+  if (!aksesPenuh(me)) return ACTS.kunci({ apa: 'Premium Akses' });
+  modal(`<div class="mic">⭐</div><h3>Premium Akses anda aktif</h3>
+  <p>${me.akses === 'klien' ? 'Anda <b>klien takaful</b> – akses penuh <b>tanpa had masa</b>.' : bayarAktif(me) ? `Akses penuh sah sehingga <b>${tarikh(me.aksesHingga)}</b>.` : 'Akaun staf – akses penuh.'}</p>
+  <ul class="ul"><li>Apps Kewangan Anda</li><li>Info Tax</li><li>Simpan resit cukai</li><li>Tax Saya (kalkulator cukai)</li><li>Buku Digital Premium</li></ul>`);
+};
+r('/premium', async () => {
+  if (kunciPenuh('Buku Digital Premium')) return;
+  const premium = (await DB.semuaEbook()).filter(e => e.siap && !e.percuma);
+  return { title: 'Buku Digital Premium', back: '#/', body: `
+<div class="card pr-hero"><span class="pill">📚 ${premium.length} buku</span><h2>Buku Digital Premium</h2><p class="small">Banyak buku digital untuk anda akses. Buku baharu ditambah dari semasa ke semasa.</p></div>
+<div class="grid">${premium.map(e => kulit(e, { label: `${e.halaman} halaman` })).join('') || '<p class="small muted">Belum ada buku premium.</p>'}</div>
+<p class="tiny muted center">Buku hanya boleh dibaca dalam apps ini. Tidak boleh dimuat turun atau dikongsi.</p>` };
 });
 
 r('/semakan', async () => {

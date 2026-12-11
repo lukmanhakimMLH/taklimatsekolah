@@ -155,8 +155,10 @@ try {
   assert.match(m, /belum subscribe mana-mana plan takaful/); assert.match(m, /RM999/); assert.match(m, /setahun/);
   await shot(P, 'eb-2-mesej-kunci', false);
   await P.click('.mbox button:has-text("Tutup")');
-  await P.click('.grid .ebk.kunci');
+  await P.click('.bt-buku.kunci');
   assert.match(await P.locator('.mbox').textContent(), /plan takaful/);
+  await P.click('.mbox button:has-text("Tutup")');
+  await P.click('.bt-pakses.kunci'); assert.match(await P.locator('.mbox').textContent(), /Premium Akses/);
   await P.click('.mbox button:has-text("Tutup")');
   await P.click('.bt-fwd'); assert.match(await P.locator('.mbox').textContent(), /FWD Takaful/);
   assert.equal(await P.locator('.bt-fwd.kunci').count(), 0);
@@ -277,7 +279,12 @@ try {
   assert.match(await flash(A), /Akses dikemas kini/);
   await P.goto(URL0 + '#/'); await P.reload(); await P.waitForSelector('.profil');
   assert.match(await P.locator('.profil').textContent(), /AKSES PENUH · hingga/);
-  assert.equal(await P.locator('.grid .ebk.kunci').count(), 0);
+  assert.equal(await P.locator('.bt-buku.kunci, .bt-pakses.kunci').count(), 0);
+  assert.match(await P.locator('.bt-pakses').textContent(), /AKTIF hingga/);
+  await P.click('.bt-buku'); await P.waitForSelector('.pr-hero');
+  assert.equal(await P.locator('.grid .ebk:not(.kunci)').count(), 1);
+  await shot(P, 'eb-14-buku-premium');
+  await P.goto(URL0 + '#/');
   await P.click('.rancang'); await P.waitForSelector('iframe.rframe');
   assert.equal((await get(`eb_ebooks/${idB}/hal/1`, bearer(tP))).status, 200);
   ok('Bayaran RM999 direkod: semua ebook + Rancang Kewangan dibuka (sah 1 tahun)');

@@ -227,3 +227,8 @@ body.tertutup .lapor{filter:blur(30px)}
 .kr3 div{display:flex;flex-direction:column}.kr3 span{font-size:11px;color:var(--mute)}.kr3 b{font-size:15px}
 .import{background:#f1f9f9;border-radius:10px;padding:8px 10px;font-size:13px;margin:6px 0 10px}
 #kalsimpan{color:#1b9e5a;font-weight:700}
+
+.bt-pakses{background:linear-gradient(135deg,#b8860b,#f2c94c);color:#2b1d00}.bt-pakses .s{color:#3d2a00;opacity:.9}
+.bt-pakses.kunci{background:linear-gradient(135deg,#b8860b,#f2c94c)}.bt-pakses b{letter-spacing:.5px}
+.bt-buku{background:linear-gradient(135deg,#14213d,#355c9a)}.bt.kunci.bt-buku{background:linear-gradient(135deg,#14213d,#355c9a)}
+.pr-hero{background:linear-gradient(135deg,#14213d,#355c9a);color:#fff}.pr-hero h2{color:#fff;margin:8px 0 4px}.pr-hero p{color:#dfe3f3}.pr-hero .pill{background:#ffd166;color:#14213d;border:0}
