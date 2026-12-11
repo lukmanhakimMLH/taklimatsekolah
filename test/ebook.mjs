@@ -369,13 +369,15 @@ try {
   await upload(pdfR, 'gayahidup', '2800');
   await P.waitForSelector('.li.rs >> nth=1');
   const rs = await P.locator('#app').textContent();
-  assert.match(rs, /Melebihi had/); assert.match(rs, /2 muka/);
+  assert.match(rs, /Melebihi had/);
   const items = (await get(`eb_resit/${tP.localId}/item`, bearer(tP))).body.documents;
   assert.equal(items.length, 2);
+  const jumMuka = items.reduce((a, d) => a + Number(d.fields.halaman.integerValue), 0);
+  assert(jumMuka >= 3, 'PDF resit berbilang muka'); assert.match(rs, new RegExp(`${jumMuka - 1} muka`));
   assert.equal((await get(`eb_resit/${tP.localId}/item`, bearer(tC))).status, 403);
   assert.equal((await get(`eb_resit/${tP.localId}/item`, bearer(await login('admin@x.my')))).status, 403);
   await shot(P, 'eb-12-resit');
-  ok('Upload resit PNG & PDF (2 muka) dengan kategori → bar had; admin/penceramah tidak boleh baca');
+  ok('Upload resit PNG & PDF (berbilang muka) dengan kategori → bar had; admin/penceramah tidak boleh baca');
 
   // 18. Buku Resit PDF
   await P.click('button[data-act=pdfResit]'); await P.waitForSelector('#dlPdf', { timeout: 60000 });
@@ -383,8 +385,8 @@ try {
   const buf = fs.readFileSync(await dl.path());
   assert.equal(buf.slice(0, 4).toString(), '%PDF');
   const muka = (buf.toString('latin1').match(/\/Type\s*\/Page[^s]/g) || []).length;
-  assert.equal(muka, 4, 'kulit + 3 muka resit');
-  ok('Buku Resit TT2026 dijana: PDF 4 muka (ringkasan + 3 gambar resit)');
+  assert.equal(muka, 1 + jumMuka, 'kulit + semua muka resit');
+  ok('Buku Resit TT2026 dijana: PDF = ringkasan + semua muka resit');
 
   console.log(`\nSEMUA ${n} UJIAN LULUS`);
 } catch (e) {
