@@ -32,6 +32,9 @@ Guna **projek Firebase yang sama** dengan apps Taklimat Agensi (`qaizer-taklimat
 - Laporan dibaca **dalam apps sahaja** (tiada fail PDF, tiada muat turun, tera air nama pembaca). Encik/Puan ditentukan dari digit akhir IC (ganjil = Encik, genap = Puan).
 - Butang **Pratonton laporan** di halaman semakan admin.
 
+## Susunan dashboard
+Ebook Percuma → Polisi Takaful FWD → **⭐ Premium Akses** (status akses / popup cara dapat akses) → Apps Kewangan Anda → Info Tax | Simpan Resit → Tax Saya → **📚 Buku Digital Premium** (`#/premium`, senarai semua ebook premium). Semua butang nampak; akaun percuma dapat popup kunci bila klik.
+
 ## Info Tax, Kalkulator & Simpan Resit (akses penuh sahaja)
 - **Info Tax** (`#/tax`): cara kira cukai, jadual kadar, semua pelepasan TT2026 (had + dokumen), rebat, tarikh e-Filing. Data dalam `ebook/tax.js` – **semak & kemas kini setiap tahun selepas Bajet** (`TT`, `KADAR`, `PELEPASAN`).
 - **Tax Saya** (`#/tax-saya`): kalkulator cukai peribadi. Gaji, bonus, pencen, pasangan & anak **disimpan dalam akaun** (`eb_taxsaya/{uid}`, pemilik sahaja). Jumlah resit TT semasa **diimport automatik** ke ruang pelepasan (amaun melebihi had dikira ikut had). Anggaran sahaja.
