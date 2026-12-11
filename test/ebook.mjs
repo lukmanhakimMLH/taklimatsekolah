@@ -341,10 +341,11 @@ try {
   // 16. Klien: Info Tax + kalkulator
   await P.goto(URL0 + '#/'); await P.reload(); await P.waitForSelector('.bt-tax:not(.kunci)');
   assert.equal(await P.locator('.bt-resit.kunci').count(), 0);
+  assert.equal(await P.locator('.bt-taxsaya:not(.kunci)').count(), 1);
+  await shot(P, 'eb-10a-dashboard-butang');
   await P.click('.bt-tax'); await P.waitForSelector('.taxhero');
   assert.match(await P.locator('#app').textContent(), /Gaya hidup/);
   await shot(P, 'eb-10-tax');
-  assert.equal(await P.locator('.bt-taxsaya:not(.kunci)').count(), 1);
   await P.goto(URL0 + '#/tax-saya'); await P.waitForSelector('form[data-kal]');
   await P.fill('form[data-kal] [name=gaji]', '5000'); await P.check('form[data-kal] [name=pencen]');
   for (const [k] of [['insurans'], ['perubatan'], ['gayahidup'], ['zakat']]) await P.fill(`form[data-kal] [name=${k}]`, '');
