@@ -1,0 +1,93 @@
+<!doctype html>
+<html lang="ms">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0f6b44">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Pelaburan Saya">
+<title>Pelaburan Saya</title>
+<style>
+:root{
+  --bg:#f4f6f5; --card:#fff; --ink:#15211b; --muted:#5d6b64; --line:#e3e8e5;
+  --brand:#0f6b44; --brand-soft:#e3f1ea; --pos:#0f7a3f; --neg:#c0392b;
+  --shadow:0 1px 2px rgba(0,0,0,.05),0 4px 14px rgba(0,0,0,.05);
+}
+@media (prefers-color-scheme: dark){
+  :root{--bg:#0e1411;--card:#172019;--ink:#e7efe9;--muted:#9aaba2;--line:#26332c;--brand:#3fbf7f;--brand-soft:#1b3326;--pos:#4fd18b;--neg:#ff7b6b;--shadow:none}
+}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;overflow-x:hidden}
+header{background:linear-gradient(135deg,#0f6b44,#159a63);color:#fff;padding:18px 16px 54px;padding-top:max(18px,env(safe-area-inset-top))}
+header .hi{font-size:13px;opacity:.85}
+header h1{margin:2px 0 0;font-size:20px}
+main{max-width:640px;margin:-40px auto 0;padding:0 14px 32px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px;box-shadow:var(--shadow);margin-bottom:12px}
+.profile{display:flex;gap:14px;align-items:center}
+.avatar{width:54px;height:54px;border-radius:50%;background:var(--brand-soft);color:var(--brand);display:grid;place-items:center;font-weight:800;font-size:20px;flex:none}
+.profile .nm{font-weight:800;font-size:16px}
+.info{display:grid;grid-template-columns:auto 1fr;gap:6px 12px;margin-top:12px;padding-top:12px;border-top:1px solid var(--line);font-size:14px}
+.info span:nth-child(odd){color:var(--muted)}
+.info span:nth-child(even){font-weight:600;text-align:right;font-variant-numeric:tabular-nums}
+nav.menu{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-bottom:12px}
+nav.menu button{background:var(--card);border:1px solid var(--line);border-radius:14px;box-shadow:var(--shadow);font:inherit;font-size:12px;font-weight:700;color:var(--muted);padding:10px 0;display:flex;flex-direction:column;align-items:center;gap:4px;cursor:pointer}
+nav.menu button .ic{font-size:22px;line-height:1}
+nav.menu button.on{background:var(--brand);border-color:var(--brand);color:#fff}
+.kpis{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:12px}
+.kpi{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:11px 12px;box-shadow:var(--shadow)}
+.kpi .l{font-size:12px;color:var(--muted)}
+.kpi .v{font-size:18px;font-weight:800;margin-top:2px;font-variant-numeric:tabular-nums}
+.kpi .s{font-size:12.5px;font-weight:700;color:var(--muted)}
+.pos{color:var(--pos)!important} .neg{color:var(--neg)!important} .muted{color:var(--muted)}
+h3{font-size:13px;margin:18px 2px 8px;color:var(--muted);text-transform:uppercase;letter-spacing:.05em}
+.fund{border-top:5px solid var(--c);padding-top:12px}
+.fund .top{display:flex;gap:10px;align-items:flex-start}
+.fund .t{font-weight:800;flex:1}
+.fund .sub{font-size:12.5px;color:var(--muted);font-weight:400;margin-top:2px}
+.fund .val{text-align:right;font-weight:800;font-variant-numeric:tabular-nums;white-space:nowrap}
+.tag{display:inline-block;font-size:11px;font-weight:800;padding:2px 8px;border-radius:99px;background:var(--cs);color:var(--c);vertical-align:middle;margin-left:4px}
+.legend{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:12px;color:var(--muted);margin:10px 0 2px}
+.legend i{display:inline-block;vertical-align:middle;margin-right:5px}
+svg{display:block;width:100%;height:auto}
+.metrics{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px}
+.m{background:var(--cs);border-radius:10px;padding:8px 10px}
+.m .l{font-size:11.5px;color:var(--muted)}
+.m .v{font-weight:700;font-variant-numeric:tabular-nums}
+.soon{text-align:center;color:var(--muted);padding:50px 10px}
+.empty{text-align:center;color:var(--muted);padding:26px 10px}
+.row{display:flex;justify-content:space-between;gap:10px;padding:8px 0;border-bottom:1px solid var(--line);font-size:14px}
+.row:last-child{border-bottom:0}
+.row span:first-child{color:var(--muted)}
+/* log masuk */
+.auth{max-width:420px;margin:-40px auto 0;padding:0 14px 40px}
+.tabs2{display:grid;grid-template-columns:1fr 1fr;background:var(--bg);border-radius:12px;padding:4px;margin-bottom:10px}
+.tabs2 button{border:0;background:none;font:inherit;font-weight:700;color:var(--muted);padding:9px;border-radius:9px;cursor:pointer}
+.tabs2 button.on{background:var(--card);color:var(--brand);box-shadow:var(--shadow)}
+label{display:block;font-size:12.5px;color:var(--muted);margin:10px 0 4px;font-weight:700}
+input{font:inherit;font-size:16px;width:100%;padding:11px 12px;border:1px solid var(--line);border-radius:12px;background:var(--bg);color:var(--ink)}
+.btn{font:inherit;font-weight:800;width:100%;padding:12px;border-radius:12px;border:0;background:var(--brand);color:#fff;margin-top:14px;cursor:pointer}
+.btn.alt{background:var(--card);color:var(--neg);border:1px solid var(--neg)}
+.btn.wa{background:#25D366}
+.btn:disabled{opacity:.6}
+.hint{font-size:12.5px;color:var(--muted);margin-top:8px}
+.err{background:#fdecea;color:#a12a1d;border-radius:10px;padding:9px 11px;font-size:13.5px;margin-top:10px}
+.loading{text-align:center;color:var(--muted);padding:60px 10px}
+</style>
+<script src="../firebase-config.js"></script>
+</head>
+<body>
+<header>
+  <div class="hi" id="hi">Portfolio unit trust</div>
+  <h1 id="hello">Pelaburan Saya</h1>
+</header>
+<div id="root"><div class="loading">Memuatkan…</div></div>
+<script type="module" src="app.js"></script>
+<script>
+if('serviceWorker' in navigator && window.isSecureContext && location.protocol!=='file:') navigator.serviceWorker.register('sw.js').catch(()=>{});
+</script>
+</body>
+</html>

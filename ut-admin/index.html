@@ -96,11 +96,16 @@ dialog .ft{padding:12px 16px;border-top:1px solid var(--line);display:flex;gap:8
 .calc{background:var(--brand-soft);border-radius:10px;padding:10px 12px;font-size:13px;margin-top:10px}
 .calc b{font-variant-numeric:tabular-nums}
 @media (max-width:560px){ .grid2{grid-template-columns:1fr} .hide-sm{display:none} main{padding:12px} }
+.cloud{font-size:12.5px;padding:5px 10px;border-radius:99px;border:1px solid currentColor;background:transparent;color:inherit;white-space:nowrap}
+.cloud.ok{background:rgba(255,255,255,.18)} .cloud.bad{background:#c0392b;border-color:#c0392b;color:#fff}
+.akaun{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:10px;padding:8px 10px;border-radius:10px;background:var(--brand-soft);font-size:13px}
 </style>
+<script src="../firebase-config.js"></script>
 </head>
 <body>
 <header>
   <h1>📊 Klien Unit Trust</h1>
+  <button class="cloud" id="cloudChip" onclick="openCloud()">☁ …</button>
   <button class="sm" onclick="openBackup()">⚙ Tetapan</button>
 </header>
 <nav class="tabs">
@@ -122,7 +127,9 @@ function load(){
   try{ const s = localStorage.getItem(KEY); if(s) return JSON.parse(s); }catch(e){}
   return {clients:[], funds:[], tx:[]};
 }
-function save(){ try{ localStorage.setItem(KEY, JSON.stringify(DB)); }catch(e){ toast('Gagal simpan: '+e.message); } }
+function save(){ try{ localStorage.setItem(KEY, JSON.stringify(DB)); }catch(e){ toast('Gagal simpan: '+e.message); } window.utCloud?.jadual(); }
+// untuk cloud.js (sync ke apps klien)
+window.utGetDB=()=>DB; window.utAgent=()=>agentInfo();
 const uid = () => Date.now().toString(36)+Math.random().toString(36).slice(2,7);
 const today = () => new Date().toISOString().slice(0,10);
 
@@ -199,6 +206,7 @@ function render(){
   if(view.tab==='dash') app.innerHTML=viewDash();
   else if(view.tab==='clients') app.innerHTML = view.clientId ? viewClient(view.clientId) : viewClients();
   else if(view.tab==='funds') app.innerHTML=viewFunds();
+  if(view.tab==='clients'&&view.clientId) isiAkaun(view.clientId);
 }
 
 /* ============ VIEWS ============ */
@@ -253,6 +261,7 @@ function viewClient(id){
       <button class="sm" onclick="waMenu('${id}')">📈 Hantar portfolio</button>
       <button class="sm" onclick="makePDF('${id}')">📄 PDF portfolio</button>
     </div>
+    <div class="akaun" id="akaun_${id}">📱 Apps klien: <span class="muted">…</span></div>
     ${c.risk||c.dob?`<div style="margin-top:8px;font-size:13px">${c.risk?`<span class="chip">Risiko: ${esc(c.risk)}</span> `:''}${c.dob?`<span class="chip">Lahir: ${fdate(c.dob)}</span> `:''}</div>`:''}
     <details style="margin-top:10px"><summary style="cursor:pointer;font-weight:700;color:var(--brand)">Detail Kenanga</summary>
       <div style="margin-top:6px">${CFIELDS.map(([k,l],i)=>{ const v=k==='salary'?salaryText(c[k]):c[k];
@@ -1024,11 +1033,73 @@ function csvRows(txs){
 function exportAllCSV(){ download(`transaksi-ut-${today()}.csv`, '﻿'+csvRows([...DB.tx].sort((a,b)=>a.date.localeCompare(b.date))), 'text/csv'); }
 function exportClientCSV(id){ const c=client(id); download(`${c.name.replace(/\W+/g,'_')}-${today()}.csv`, '﻿'+csvRows(DB.tx.filter(t=>t.clientId===id).sort((a,b)=>a.date.localeCompare(b.date))), 'text/csv'); }
 
+/* ============ APPS KLIEN (sync Firebase – lihat cloud.js) ============ */
+const KLIEN_URL=new URL('../klien/',location.href).href;
+function cloudChip(){
+  const b=document.getElementById('cloudChip'), C=window.utCloud; if(!b) return;
+  const S=C?.S; let t='☁ …', k='';
+  if(!S) t='☁ …';
+  else if(!S.dikonfigur){ t='☁ Tiada Firebase'; k='bad'; }
+  else if(S.status==='luar'){ t='☁ Log masuk'; k='bad'; }
+  else if(S.status==='bukan'||S.status==='ralat'){ t='☁ Ralat sync'; k='bad'; }
+  else if(S.status==='hantar'||S.status==='menunggu'||S.status==='semak'){ t='☁ Menghantar…'; }
+  else if(S.status==='ok'){ t='☁ Klien dikemas kini'; k='ok'; }
+  b.textContent=t; b.className='cloud '+k;
+  if(dlg.open&&document.getElementById('cloudBox')) document.getElementById('cloudBox').innerHTML=cloudHTML();
+}
+let _adm=null;
+window.addEventListener('utcloud',()=>{ cloudChip(); const a=!!window.utCloud?.S.admin; if(a!==_adm){ _adm=a; if(view.tab==='clients'&&view.clientId) isiAkaun(view.clientId); } });
+function cloudHTML(){
+  const S=window.utCloud?.S;
+  if(!S) return '<p class="muted">Memuatkan…</p>';
+  if(!S.dikonfigur) return '<p>Firebase belum ditetapkan dalam <code>firebase-config.js</code>.</p>';
+  const pautan=`<div class="calc">Link apps klien: <b>${esc(KLIEN_URL)}</b><div class="row" style="margin-top:6px"><button type="button" class="sm" onclick="navigator.clipboard.writeText(KLIEN_URL).then(()=>toast('Link disalin'))">📋 Salin link</button></div>
+    <div class="hint">Klien daftar dengan No. IC + No. telefon (mesti sama dengan rekod di sini) dan cipta kata laluan sendiri.</div></div>`;
+  if(!S.user) return `<p style="font-size:14px">Log masuk supaya setiap kali anda simpan, portfolio klien dihantar ke apps klien secara automatik.</p>
+    <label>Email admin</label><input id="cl_email" type="email" autocomplete="username">
+    <label>Kata laluan</label><input id="cl_pw" type="password" autocomplete="current-password">
+    <div class="hint">Kali pertama: akaun baru dicipta, dan orang pertama yang log masuk menjadi admin. Boleh guna akaun apps Taklimat yang sama.</div>
+    ${S.mesej?`<p class="neg" style="font-size:13px">${esc(S.mesej)}</p>`:''}
+    <div class="row" style="margin-top:10px"><button type="button" class="pri" onclick="cloudLogin()">Log masuk</button></div>${pautan}`;
+  const st={ok:'<span class="pos">✓ Berjaya</span>',hantar:'Menghantar…',menunggu:'Menghantar…',semak:'Menyemak…',ralat:'<span class="neg">Gagal</span>',bukan:'<span class="neg">Bukan admin</span>'}[S.status]||S.status;
+  return `<div class="metric"><span>Log masuk</span><span>${esc(S.user.email||'')}</span></div>
+    <div class="metric"><span>Status</span><span>${st}</span></div>
+    ${S.mesej?`<div class="metric"><span>Mesej</span><span>${esc(S.mesej)}</span></div>`:''}
+    ${S.terakhir?`<div class="metric"><span>Terakhir dihantar</span><span>${S.terakhir.toLocaleTimeString('ms-MY')}</span></div>`:''}
+    ${S.admin?`<div class="metric"><span>Klien dalam apps klien</span><span>${S.jumlah}</span></div>`:''}
+    ${S.skip.length?`<div class="calc" style="background:#fdecea"><b>${S.skip.length} klien TIDAK dihantar</b> (betulkan No. IC):<br>${S.skip.map(x=>`• ${esc(x.nama)} – ${esc(x.sebab)}`).join('<br>')}</div>`:''}
+    <div class="row" style="margin-top:10px">${S.admin?`<button type="button" onclick="utCloud.hantar(true)">↻ Hantar semula semua</button>`:''}<button type="button" class="danger" onclick="utCloud.logout()">Log keluar</button></div>
+    ${pautan}`;
+}
+function openCloud(){ modal('☁ Apps klien (sync)', `<div id="cloudBox">${cloudHTML()}</div>`, [{label:'Tutup'}]); }
+async function cloudLogin(){
+  const e=val('cl_email'), p=document.getElementById('cl_pw').value;
+  if(!e||!p){ toast('Isi email & kata laluan'); return; }
+  try{ await utCloud.login(e,p); toast('Log masuk berjaya'); }catch(err){ utCloud.S.mesej=err.mesej||String(err); cloudChip(); }
+}
+async function isiAkaun(id){
+  const el=document.getElementById('akaun_'+id); if(!el) return;
+  const c=client(id), C=window.utCloud, ic=String(c.ic||'').replace(/\D/g,'');
+  const set=h=>{ const x=document.getElementById('akaun_'+id); if(x) x.innerHTML='📱 Apps klien: '+h; };
+  if(ic.length!==12) return set('<span class="neg">No. IC mesti 12 digit untuk apps klien</span>');
+  if(!C?.S.admin) return set('<span class="muted">log masuk ☁ untuk hantar portfolio</span>');
+  try{ const s=await C.statusKlien(ic);
+    set(s.daftar?`<span class="pos">✓ Sudah daftar</span> <span class="spacer"></span><button class="sm" onclick="resetKlien('${id}')">Reset kata laluan</button>`
+      :`<span class="muted">Belum daftar</span> <span class="spacer"></span><button class="sm" onclick="navigator.clipboard.writeText(KLIEN_URL).then(()=>toast('Link disalin'))">📋 Salin link</button>`);
+  }catch(e){ set('<span class="neg">'+esc(e.message)+'</span>'); }
+}
+async function resetKlien(id){
+  const c=client(id);
+  if(!confirm(`Reset kata laluan ${c.name}?\n\nKlien perlu DAFTAR SEMULA (IC + no. telefon + kata laluan baru).`)) return;
+  try{ await utCloud.resetKlien(c.ic); toast('Direset – minta klien daftar semula'); isiAkaun(id); }catch(e){ alert(e.mesej||e.message); }
+}
+
 let _rz; window.addEventListener('resize',()=>{ clearTimeout(_rz); _rz=setTimeout(()=>{ if(!dlg.open) render(); },200); });
 render();
 if('serviceWorker' in navigator && window.isSecureContext && location.protocol!=='file:') navigator.serviceWorker.register('sw.js').catch(()=>{});
 // Minta browser jangan padam data sesuka hati
 if(navigator.storage&&navigator.storage.persist) navigator.storage.persist().catch(()=>{});
 </script>
+<script type="module" src="cloud.js"></script>
 </body>
 </html>
