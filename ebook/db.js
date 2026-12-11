@@ -172,3 +172,7 @@ export async function resitArkib(uid, senarai) {
   for (const r of senarai.filter(x => !x.arkib)) { await buangImej(uid, r); await updateDoc(d('eb_resit', uid, 'item', r.id), { arkib: true, halaman: 0, bytes: 0 }); }
 }
 export const ruangSemua = async () => (await getDocs(collection(fs, 'eb_ruang'))).docs.reduce((a, x) => a + (x.data().bytes || 0), 0);
+
+// ---------- Tax Saya: maklumat peribadi kalkulator (pemilik sahaja) ----------
+export async function taxSaya(uid) { return data(await getDoc(d('eb_taxsaya', uid))); }
+export async function taxSayaSimpan(uid, v) { await setDoc(d('eb_taxsaya', uid), { ...v, updatedAt: ts() }); }

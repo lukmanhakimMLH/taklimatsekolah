@@ -1,5 +1,5 @@
 // Financial Apps – ebook & semakan untuk peserta taklimat penjawat awam (hash router, tanpa server)
-import * as DB from './db.js?v=5';
+import * as DB from './db.js?v=6';
 import { KOD } from './kod-organisasi.js?v=1';
 import * as TAX from './tax.js?v=1';
 import { CSS as LAP_CSS, CSS_SP, laporanCbm, laporanSpekar, meter, analisis as analisisCbm, TAHAP as TAHAP_CBM, SEBAB, BAND } from './laporan.js?v=3';
@@ -9,8 +9,9 @@ const HARGA = CFG.harga || 999;
 // Butang menu papan utama. Tambah butang baru di sini (kunci: true = klien / RM999 sahaja).
 const BUTANG = [
   { id: 'rancang', ikon: '📈', tajuk: 'Apps Kewangan Anda', sub: 'Bajet, hutang, simpanan & persaraan', href: '#/rancang', kunci: true },
-  { id: 'tax', ikon: '🧾', tajuk: 'Info Tax', sub: 'Faham cukai, pelepasan & kalkulator', href: '#/tax', kunci: true },
+  { id: 'tax', ikon: '🧾', tajuk: 'Info Tax', sub: 'Faham cukai, pelepasan & dokumen', href: '#/tax', kunci: true },
   { id: 'resit', ikon: '📂', tajuk: 'Simpan Segala Resit Di Sini', sub: 'Resit untuk declare tax nanti', href: '#/resit', kunci: true },
+  { id: 'taxsaya', ikon: '🧮', tajuk: 'Tax Saya', sub: 'Kira cukai & rekod resit anda', href: '#/tax-saya', kunci: true },
   ...(CFG.butang || []),
 ];
 const $app = document.getElementById('app');
@@ -216,7 +217,7 @@ ACTS.kunci = ({ apa }) => {
   <p>Maaf, anda belum subscribe mana-mana <b>plan takaful</b> lagi.</p>
   <p>Jika nak, sila <b>subscribe sekali sahaja</b> atau <b>bayar RM${HARGA}</b> untuk akses selama <b>setahun</b>.</p>
   <ul class="ul">
-    <li>Semua ebook premium</li><li>Apps Kewangan Anda</li><li>Info Tax &amp; kalkulator cukai</li><li>Simpan resit cukai</li>
+    <li>Semua ebook premium</li><li>Apps Kewangan Anda</li><li>Info Tax</li><li>Tax Saya (kalkulator cukai)</li><li>Simpan resit cukai</li>
   </ul>
   ${waTakaful ? `<a class="btn" href="${esc(waTakaful)}" target="_blank" rel="noopener">Saya nak subscribe plan takaful</a>` : ''}
   ${CFG.pautanBayar ? `<a class="btn gold" href="${esc(CFG.pautanBayar)}" target="_blank" rel="noopener">Bayar RM${HARGA} (akses 1 tahun)</a>`
@@ -572,13 +573,13 @@ r('/tax', () => {
   return { title: 'Info Tax', back: '#/', body: `
 <div class="card taxhero"><span class="pill">TAHUN TAKSIRAN ${TAX.TT}</span><h2>Faham Cukai Pendapatan Anda</h2>
   <p class="small">Panduan ringkas untuk penjawat awam: bagaimana cukai dikira, apa yang boleh dituntut, dan dokumen yang perlu disimpan.</p>
-  <div class="two"><a class="btn sm" href="#/kalkulator">🧮 Kira cukai saya</a><a class="btn sm gold" href="#/resit">📂 Simpan resit</a></div></div>
+  <div class="two"><a class="btn sm" href="#/tax-saya">🧮 Kira cukai saya</a><a class="btn sm gold" href="#/resit">📂 Simpan resit</a></div></div>
 
 <div class="card"><h3>1 · Cukai dalam 1 minit</h3>
   <div class="aliran"><div><b>Pendapatan setahun</b><span>gaji + elaun + bonus</span></div><i>−</i>
   <div><b>Pelepasan</b><span>individu, insurans, perubatan…</span></div><i>=</i>
-  <div><b>Pendapatan bercukai</b><span>× kadar cukai</span></div><i>−</i>
-  <div><b>Rebat</b><span>RM400, zakat</span></div><i>=</i><div class="hj"><b>Cukai anda</b><span>dibayar melalui PCB</span></div></div>
+  <div><b>Pendapatan bercukai</b><span>× kadar cukai (0% – 30%)</span></div><i>−</i>
+  <div><b>Rebat</b><span>RM400, zakat</span></div><i>=</i><div class="hj"><b>Cukai anda</b><span>dibayar melalui PCB (potongan gaji bulanan)</span></div></div>
   <div class="contoh-tax"><b>Contoh:</b> gaji RM5,000 + elaun RM300 sebulan, berpencen, insurans RM2,400, gaya hidup RM2,500, perubatan RM800, zakat RM300 setahun.
     <table class="tb"><tr><td>Pendapatan setahun</td><td>${rm(contoh.kasar)}</td></tr><tr><td>Tolak pelepasan</td><td>(${rm(contoh.pelepasan)})</td></tr>
     <tr><td>Pendapatan bercukai</td><td>${rm(contoh.bercukai)}</td></tr><tr><td>Cukai ikut kadar</td><td>${rm(contoh.sebelumRebat)}</td></tr>
@@ -622,29 +623,55 @@ r('/tax', () => {
 const KAL_MEDAN = [['insurans', 'Insurans hayat / takaful (setahun)'], ['insurans_med', 'Insurans pendidikan & perubatan'], ['perubatan', 'Perubatan diri / pasangan / anak'],
   ['ibubapa', 'Perubatan ibu bapa'], ['gayahidup', 'Gaya hidup (gajet, buku, internet)'], ['sukan', 'Sukan'], ['pendidikan', 'Yuran pendidikan sendiri'],
   ['taska', 'Taska / tadika'], ['sspn', 'SSPN (simpanan bersih)'], ['prs', 'PRS'], ['perkeso', 'PERKESO'], ['lain', 'Pelepasan lain'], ['derma', 'Derma diluluskan'], ['zakat', 'Zakat / fitrah']];
-r('/kalkulator', async () => {
-  if (kunciPenuh('Kalkulator Cukai')) return;
-  const sm = semakan || await DB.getSemakan(me.ic).catch(() => null);
-  const gaji = adaGaji(sm) ? Number(sm.pendapatan) : '';
+const PERIBADI = ['gaji', 'bonus', 'pencen', 'pasangan', 'anak', 'anakIpt'];
+async function taxSayaMuat() {
+  try { const x = await DB.taxSaya(me.id); if (x) return x; } catch (e) { console.warn(e); }
+  try { return JSON.parse(localStorage.getItem('taxsaya:' + me.id) || 'null'); } catch { return null; }
+}
+let simpanTimer = null;
+function taxSayaSimpan(f) {
+  clearTimeout(simpanTimer);
+  simpanTimer = setTimeout(async () => {
+    const fd = new FormData(f), v = {};
+    PERIBADI.forEach(k => { v[k] = k === 'pencen' || k === 'pasangan' ? fd.has(k) : (fd.get(k) || ''); });
+    const tanda = document.getElementById('kalsimpan');
+    try { await DB.taxSayaSimpan(me.id, v); localStorage.removeItem('taxsaya:' + me.id); }
+    catch (e) { console.warn(e); localStorage.setItem('taxsaya:' + me.id, JSON.stringify(v)); }
+    if (tanda) tanda.textContent = '✓ Maklumat disimpan';
+  }, 600);
+}
+r('/kalkulator', () => { go('#/tax-saya'); });
+r('/tax-saya', async () => {
+  if (kunciPenuh('Tax Saya')) return;
+  const [sm, simpan, resit] = await Promise.all([semakan || DB.getSemakan(me.ic).catch(() => null), taxSayaMuat(), DB.resitSenarai(me.id).catch(() => [])]);
+  const p = simpan || {}, gaji = p.gaji !== undefined && p.gaji !== '' ? p.gaji : adaGaji(sm) ? Number(sm.pendapatan) : '';
+  const rs = resit.filter(x => x.tahun === TAX.TT), jum = {};
+  rs.forEach(x => { const k = PETA_KAL[x.kategori] || 'lain'; jum[k] = (jum[k] || 0) + Number(x.amaun || 0); });
   const nb = (n, l, v = '', x = '') => `<label>${l}</label><input name="${n}" type="number" step="0.01" min="0" inputmode="decimal" value="${esc(v)}" ${x}>`;
-  return { title: 'Kalkulator Cukai', back: '#/tax', body: `
+  const cek = (k, def) => (simpan ? p[k] : def) ? 'checked' : '';
+  return { title: 'Tax Saya', back: '#/', body: `
+<div class="card kalring" id="kalring"></div>
 <form data-kal class="card" onsubmit="return false">
-  <h2>Kalkulator Cukai TT${TAX.TT}</h2>
-  <p class="tiny muted">Anggaran sahaja. ${gaji ? 'Gaji diisi daripada Semakan Gaji anda.' : ''}</p>
-  <div class="two"><div>${nb('gaji', 'Gaji + elaun tetap sebulan (RM)', gaji, 'required')}</div><div>${nb('bonus', 'Bonus / lain setahun (RM)')}</div></div>
-  <label class="cb"><input type="checkbox" name="pencen" checked> Penjawat awam berpencen (tiada KWSP)</label>
-  <label class="cb"><input type="checkbox" name="pasangan"> Pasangan tiada pendapatan / taksiran bersama</label>
-  <div class="two"><div>${nb('anak', 'Anak bawah 18')}</div><div>${nb('anakIpt', 'Anak di IPT (diploma+)')}</div></div>
-  <h3>Pelepasan & rebat setahun (RM)</h3>
-  <button type="button" class="btn o sm" data-act="isiResit">📂 Guna jumlah resit saya (TT${TAX.TT})</button>
-  <div class="kal">${KAL_MEDAN.map(([n, l]) => `<div>${nb(n, l)}</div>`).join('')}</div>
+  <h2>Maklumat saya</h2>
+  <p class="tiny muted">Disimpan dalam akaun anda – tak perlu isi semula. ${!simpan && gaji ? 'Gaji diisi daripada Semakan Gaji anda.' : ''} <span id="kalsimpan" class="ok"></span></p>
+  <div class="two"><div>${nb('gaji', 'Gaji + elaun tetap sebulan (RM)', gaji, 'required')}</div><div>${nb('bonus', 'Bonus / lain setahun (RM)', p.bonus || '')}</div></div>
+  <label class="cb"><input type="checkbox" name="pencen" ${cek('pencen', true)}> Penjawat awam berpencen (tiada KWSP)</label>
+  <label class="cb"><input type="checkbox" name="pasangan" ${cek('pasangan', false)}> Pasangan tiada pendapatan / taksiran bersama</label>
+  <div class="two"><div>${nb('anak', 'Anak bawah 18', p.anak || '')}</div><div>${nb('anakIpt', 'Anak di IPT (diploma+)', p.anakIpt || '')}</div></div>
+  <h3>Pelepasan & rebat TT${TAX.TT} (RM)</h3>
+  <div class="import">📂 ${rs.length ? `<b>${rs.length} resit</b> TT${TAX.TT} diimport automatik. Amaun melebihi had dikira ikut had sahaja.` : `Belum ada resit TT${TAX.TT}. Simpan resit dan jumlahnya masuk ke sini secara automatik.`} <a href="#/resit">Lihat resit ›</a></div>
+  <div class="kal">${KAL_MEDAN.map(([n, l]) => `<div>${nb(n, l, jum[n] ? jum[n].toFixed(2) : '')}</div>`).join('')}</div>
 </form>
-<div class="card kalhasil" id="kalhasil"></div>` };
+<div class="card kalhasil" id="kalhasil"></div>
+<p class="tiny muted center">Anggaran sahaja, bukan taksiran rasmi LHDN. <a href="#/tax">Faham cara kira ›</a></p>` };
 });
 function kiraKal(f) {
   const v = Object.fromEntries(new FormData(f)); v.pencen = !!v.pencen; v.pasangan = !!v.pasangan;
   const k = TAX.kalkulator(v), el = document.getElementById('kalhasil');
   if (!el) return;
+  const top = document.getElementById('kalring');
+  if (top) top.innerHTML = k.kasar ? `<div class="kh-top"><span>Anggaran cukai TT${TAX.TT}</span><b>${rm(k.cukai)}</b><span>≈ ${rm(k.sebulan)} sebulan · kadar efektif ${pct(k.efektif)}</span></div>
+    <div class="kr3"><div><span>Pendapatan</span><b>${rm0(k.kasar)}</b></div><div><span>Pelepasan</span><b>${rm0(k.pelepasan)}</b></div><div><span>Jimat</span><b>${rm0(k.jimat)}</b></div></div>` : '<p class="muted center">Isi gaji untuk melihat anggaran cukai anda.</p>';
   el.innerHTML = k.kasar ? `<div class="kh-top"><span>Anggaran cukai setahun</span><b>${rm(k.cukai)}</b><span>≈ ${rm(k.sebulan)} sebulan · kadar efektif ${pct(k.efektif)}</span></div>
     ${k.jimat ? `<div class="jimat">💰 Anda jimat <b>${rm(k.jimat)}</b> dengan pelepasan & zakat</div>` : ''}
     <table class="tb"><tr><td>Pendapatan setahun</td><td>${rm(k.kasar)}</td></tr>
@@ -655,18 +682,11 @@ function kiraKal(f) {
     <tr class="tot"><td>Cukai setahun</td><td>${rm(k.cukai)}</td></tr></table>
     <p class="tiny muted">Bandingkan dengan jumlah PCB dalam Borang EA: jika PCB lebih tinggi, anda mungkin dapat bayaran balik.</p>` : '<p class="muted">Isi gaji untuk melihat anggaran.</p>';
 }
-document.addEventListener('input', e => { const f = e.target.closest?.('form[data-kal]'); if (f) kiraKal(f); });
-document.addEventListener('change', e => { const f = e.target.closest?.('form[data-kal]'); if (f) kiraKal(f); });
+document.addEventListener('input', e => { const f = e.target.closest?.('form[data-kal]'); if (f) { kiraKal(f); if (PERIBADI.includes(e.target.name)) taxSayaSimpan(f); } });
+document.addEventListener('change', e => { const f = e.target.closest?.('form[data-kal]'); if (f) { kiraKal(f); if (PERIBADI.includes(e.target.name)) taxSayaSimpan(f); } });
 new MutationObserver(() => { const f = $app.querySelector('form[data-kal]:not([data-siap])'); if (f) { f.dataset.siap = 1; kiraKal(f); } }).observe($app, { childList: true });
 const PETA_KAL = { perubatan: 'perubatan', ibubapa: 'ibubapa', gayahidup: 'gayahidup', sukan: 'sukan', pendidikan: 'pendidikan', taska: 'taska', sspn: 'sspn', prs: 'prs',
   perkeso: 'perkeso', insurans: 'insurans', insurans_med: 'insurans_med', zakat: 'zakat', derma: 'derma' };
-ACTS.isiResit = async () => {
-  const f = $app.querySelector('form[data-kal]'), senarai = (await DB.resitSenarai(me.id)).filter(x => x.tahun === TAX.TT);
-  const jum = {}; senarai.forEach(x => { const k = PETA_KAL[x.kategori] || 'lain'; jum[k] = (jum[k] || 0) + Number(x.amaun || 0); });
-  KAL_MEDAN.forEach(([n]) => { f.querySelector(`[name=${n}]`).value = jum[n] ? jum[n].toFixed(2) : ''; });
-  kiraKal(f);
-  alert(senarai.length ? `${senarai.length} resit TT${TAX.TT} dimasukkan.` : `Belum ada resit TT${TAX.TT}.`);
-};
 
 // ---- Simpan Resit ----
 const tahunIni = () => new Date().getFullYear();

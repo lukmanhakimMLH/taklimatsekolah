@@ -344,14 +344,19 @@ try {
   await P.click('.bt-tax'); await P.waitForSelector('.taxhero');
   assert.match(await P.locator('#app').textContent(), /Gaya hidup/);
   await shot(P, 'eb-10-tax');
-  await P.goto(URL0 + '#/kalkulator'); await P.waitForSelector('form[data-kal]');
+  assert.equal(await P.locator('.bt-taxsaya:not(.kunci)').count(), 1);
+  await P.goto(URL0 + '#/tax-saya'); await P.waitForSelector('form[data-kal]');
   await P.fill('form[data-kal] [name=gaji]', '5000'); await P.check('form[data-kal] [name=pencen]');
   for (const [k] of [['insurans'], ['perubatan'], ['gayahidup'], ['zakat']]) await P.fill(`form[data-kal] [name=${k}]`, '');
   await P.fill('form[data-kal] [name=bonus]', '');
   const kh = await P.locator('#kalhasil').textContent();
   assert.match(kh, /51,000/); assert.match(kh, /1,610/);
+  assert.match(await P.locator('#kalring').textContent(), /1,610/);
+  await P.waitForSelector('#kalsimpan:has-text("disimpan")');
+  assert.equal((await get(`eb_taxsaya/${tP.localId}`, bearer(tP))).body.fields.gaji.stringValue, '5000');
+  assert.equal((await get(`eb_taxsaya/${tP.localId}`, bearer(tC))).status, 403);
   await shot(P, 'eb-11-kalkulator');
-  ok('Klien buka Info Tax; kalkulator: gaji RM5,000 (pencen) → bercukai RM51,000, cukai RM1,610');
+  ok('Klien buka Info Tax; Tax Saya simpan maklumat; kalkulator: gaji RM5,000 (pencen) → bercukai RM51,000, cukai RM1,610');
 
   // 17. Upload resit (gambar & PDF) + ringkasan kategori
   const png = path.join(DIR, '.resit.png');
@@ -386,7 +391,14 @@ try {
   assert.equal(buf.slice(0, 4).toString(), '%PDF');
   const muka = await P.evaluate(async b64 => (await window.PDFLib.PDFDocument.load(Uint8Array.from(atob(b64), c => c.charCodeAt(0)))).getPageCount(), buf.toString('base64'));
   assert.equal(muka, 1 + jumMuka, 'kulit + semua muka resit');
-  ok('Buku Resit TT2026 dijana: PDF = ringkasan + semua muka resit');
+  await P.keyboard.press('Escape').catch(() => {});
+  await P.goto(URL0 + '#/'); await P.goto(URL0 + '#/tax-saya'); await P.waitForSelector('form[data-kal]');
+  assert.equal(await P.inputValue('form[data-kal] [name=gaji]'), '5000');
+  assert.equal(await P.inputValue('form[data-kal] [name=perubatan]'), '350.00');
+  assert.equal(await P.inputValue('form[data-kal] [name=gayahidup]'), '2800.00');
+  assert.match(await P.locator('.import').textContent(), /2 resit/);
+  await shot(P, 'eb-13-taxsaya');
+  ok('Buku Resit TT2026 dijana (ringkasan + semua muka resit); Tax Saya import resit automatik & ingat gaji');
 
   console.log(`\nSEMUA ${n} UJIAN LULUS`);
 } catch (e) {
