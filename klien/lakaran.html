@@ -17,7 +17,7 @@ html,body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 system-u
 header{background:linear-gradient(135deg,#0f6b44,#159a63);color:#fff;padding:18px 16px 54px;padding-top:max(18px,env(safe-area-inset-top))}
 header .hi{font-size:13px;opacity:.85}
 header h1{margin:2px 0 0;font-size:20px}
-main{max-width:640px;margin:-40px auto 0;padding:0 14px 96px}
+main{max-width:640px;margin:-40px auto 0;padding:0 14px 32px}
 .card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px;box-shadow:var(--shadow);margin-bottom:12px}
 .profile{display:flex;gap:14px;align-items:center}
 .avatar{width:54px;height:54px;border-radius:50%;background:var(--brand-soft);color:var(--brand);display:grid;place-items:center;font-weight:800;font-size:20px;flex:none}
@@ -45,10 +45,10 @@ svg{display:block;width:100%;height:auto}
 .m{background:var(--cs);border-radius:10px;padding:8px 10px}
 .m .l{font-size:11.5px;color:var(--muted)}
 .m .v{font-weight:700;font-variant-numeric:tabular-nums}
-nav.bottom{position:fixed;left:0;right:0;bottom:0;background:var(--card);border-top:1px solid var(--line);display:grid;grid-template-columns:repeat(4,1fr);padding-bottom:env(safe-area-inset-bottom);z-index:9}
-nav.bottom button{background:none;border:0;font:inherit;font-size:11.5px;font-weight:700;color:var(--muted);padding:8px 0 9px;display:flex;flex-direction:column;align-items:center;gap:2px}
-nav.bottom button .ic{font-size:20px;line-height:1}
-nav.bottom button.on{color:var(--brand)}
+nav.menu{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-bottom:12px}
+nav.menu button{background:var(--card);border:1px solid var(--line);border-radius:14px;box-shadow:var(--shadow);font:inherit;font-size:12px;font-weight:700;color:var(--muted);padding:10px 0;display:flex;flex-direction:column;align-items:center;gap:4px;cursor:pointer}
+nav.menu button .ic{font-size:22px;line-height:1}
+nav.menu button.on{background:var(--brand);border-color:var(--brand);color:#fff}
 .soon{display:none;text-align:center;color:var(--muted);padding:60px 10px}
 @media (prefers-color-scheme: dark){
   :root{--bg:#0e1411;--card:#172019;--ink:#e7efe9;--muted:#9aaba2;--line:#26332c;--brand:#3fbf7f;--brand-soft:#1b3326;--pos:#4fd18b;--neg:#ff7b6b;--shadow:none}
@@ -63,11 +63,17 @@ nav.bottom button.on{color:var(--brand)}
 </header>
 
 <main>
-  <section id="home">
     <div class="card profile-card">
       <div class="profile"><div class="avatar" id="av"></div><div><div class="nm" id="nm"></div><div class="sub" style="font-size:12.5px;color:var(--muted)">Klien unit trust</div></div></div>
       <div class="info" id="info"></div>
     </div>
+    <nav class="menu">
+      <button class="on" data-p="home"><span class="ic">🏠</span>Home</button>
+      <button data-p="Ebook"><span class="ic">📚</span>Ebook</button>
+      <button data-p="Tax"><span class="ic">🧾</span>Tax</button>
+      <button data-p="Lain"><span class="ic">☰</span>Lain</button>
+    </nav>
+  <section id="home">
 
     <div class="kpis" id="kpis"></div>
 
@@ -77,12 +83,6 @@ nav.bottom button.on{color:var(--brand)}
   <section class="soon" id="soon"><div style="font-size:40px">🚧</div><b id="soonT"></b><br>Akan datang</section>
 </main>
 
-<nav class="bottom">
-  <button class="on" data-p="home"><span class="ic">🏠</span>Home</button>
-  <button data-p="Ebook"><span class="ic">📚</span>Ebook</button>
-  <button data-p="Tax"><span class="ic">🧾</span>Tax</button>
-  <button data-p="Lain"><span class="ic">☰</span>Lain</button>
-</nav>
 
 <script>
 /* ---------- DATA CONTOH (nanti datang dari Firebase) ---------- */
@@ -177,8 +177,8 @@ $('funds').innerHTML=FUNDS.map((f,i)=>{
     </div>
   </div>`;}).join('');
 
-document.querySelectorAll('nav.bottom button').forEach(b=>b.onclick=()=>{
-  document.querySelectorAll('nav.bottom button').forEach(x=>x.classList.toggle('on',x===b));
+document.querySelectorAll('nav.menu button').forEach(b=>b.onclick=()=>{
+  document.querySelectorAll('nav.menu button').forEach(x=>x.classList.toggle('on',x===b));
   const home=b.dataset.p==='home'; $('home').style.display=home?'':'none'; $('soon').style.display=home?'none':'block'; $('soonT').textContent=b.dataset.p; scrollTo(0,0);
 });
 </script>
