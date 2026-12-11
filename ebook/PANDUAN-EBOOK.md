@@ -64,6 +64,16 @@ Ebook Percuma → Polisi Takaful FWD → **⭐ Premium Akses** (status akses / p
 - **Admin → Info**: tulis pengumuman (tajuk, teks, pautan `https://` atau `#/…`, tarikh tamat). Disimpan di `eb_meta/pengumuman`.
 - Rules baharu: `eb_lindung`, `eb_meta/pengumuman` – **publish semula `firestore.rules`**.
 
+## Ajak Rakan & Mata Ganjaran (Fasa 3)
+
+- Setiap peserta ada **pautan rujukan** (`#/borang?ref=KOD`, kod = 10 aksara awal uid) di `#/ganjaran`, dengan butang Kongsi WhatsApp / Salin.
+- Rakan daftar melalui pautan → profil rakan simpan `rujukOleh`. Admin nampak "Dirujuk oleh" pada profil.
+- Bila admin jadikan rakan itu **KLIEN TAKAFUL** atau **rekod bayaran RM999**, perujuk dapat **+30 mata** secara automatik (`eb_mata/{uid}/log/rujuk_{rakan}` – satu rakan sekali sahaja).
+- Mata ikut tahun kalendar, luput 31 Dis, tiada bawa ke hadapan. Banner "mata luput" muncul 1 Okt – 31 Dis.
+- Hadiah: Tumbler 30, Beg Luggage 100, Gold Bar 0.25 g 250, Gold Bar 0.5 g 500 (OroDesign). Peserta tekan Tebus → rekod `eb_tebus` + WhatsApp kepada anda.
+- **Admin → Mata**: senarai tebusan menunggu (dengan baki mata), butang ✅ Diserahkan (mata ditolak) / Batal, dan senarai Perujuk Terbanyak.
+- Rules baharu: `eb_mata`, `eb_tebus` – **publish semula `firestore.rules`**.
+
 ## Perlindungan ebook
 
 - PDF **tidak disimpan** dalam repo (repo awam). Admin muat naik terus ke Firebase; setiap halaman disimpan sebagai gambar dan **hanya boleh dibaca** oleh yang layak (dikuatkuasa oleh peraturan Firestore, bukan sekadar sorok butang).
