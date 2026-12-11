@@ -32,6 +32,14 @@ Guna **projek Firebase yang sama** dengan apps Taklimat Agensi (`qaizer-taklimat
 - Laporan dibaca **dalam apps sahaja** (tiada fail PDF, tiada muat turun, tera air nama pembaca). Encik/Puan ditentukan dari digit akhir IC (ganjil = Encik, genap = Puan).
 - Butang **Pratonton laporan** di halaman semakan admin.
 
+## Info Tax, Kalkulator & Simpan Resit (akses penuh sahaja)
+- **Info Tax** (`#/tax`): cara kira cukai, jadual kadar, semua pelepasan TT2026 (had + dokumen), rebat, tarikh e-Filing. Data dalam `ebook/tax.js` – **semak & kemas kini setiap tahun selepas Bajet** (`TT`, `KADAR`, `PELEPASAN`).
+- **Kalkulator** (`#/kalkulator`): gaji diisi dari Semakan Gaji; butang "Guna jumlah resit saya" isi pelepasan dari resit. Anggaran sahaja.
+- **Simpan Resit** (`#/resit`): peserta upload JPEG/PNG/PDF + pilih kategori. Fail dimampatkan ke JPEG (~150–400 KB/muka) dan disimpan dalam Firestore `eb_resit/{uid}` – **hanya pemilik boleh baca** (admin/penceramah pun tidak).
+- **Buku Resit PDF**: dijana dalam telefon (ringkasan kategori + semua resit setahun dalam satu PDF) → muat turun / simpan ke Drive.
+- **Arkib**: selepas e-Filing, peserta muat turun PDF tahun lepas → "kosongkan" → gambar dipadam dari server, ringkasan kekal. Admin nampak meter ruang di `#/admin` (pelan percuma 1 GB; jika hampir penuh naik taraf ke Blaze).
+- Rules baharu: `eb_resit`, `eb_ruang` – **publish semula `firestore.rules`** di Firebase Console.
+
 ## Perlindungan ebook
 
 - PDF **tidak disimpan** dalam repo (repo awam). Admin muat naik terus ke Firebase; setiap halaman disimpan sebagai gambar dan **hanya boleh dibaca** oleh yang layak (dikuatkuasa oleh peraturan Firestore, bukan sekadar sorok butang).
