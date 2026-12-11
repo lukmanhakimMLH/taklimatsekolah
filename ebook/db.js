@@ -7,7 +7,7 @@ import {
 } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js';
 import {
   getFirestore, connectFirestoreEmulator, doc, collection, getDoc, getDocs, setDoc, updateDoc, deleteDoc, query, where,
-  writeBatch, serverTimestamp, Timestamp,
+  writeBatch, serverTimestamp, Timestamp, increment, orderBy,
 } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
 
 const qs = new URLSearchParams(location.search);
@@ -139,3 +139,36 @@ export async function padamEbook(e) {
   }
   await deleteDoc(d('eb_ebooks', e.id));
 }
+
+// ---------- Simpan Resit (hanya pemilik boleh baca/tulis) ----------
+// eb_resit/{uid}/item/{id}  → meta (tahun, kategori, tarikh, amaun, untuk, catatan, halaman, bytes, arkib)
+// eb_resit/{uid}/item/{id}/hal/{n} → { img: dataURL JPEG }
+// eb_ruang/{uid} → { bytes } (jumlah ruang resit, untuk meter admin – tiada kandungan resit)
+export const resitSenarai = async uid => (await getDocs(collection(fs, 'eb_resit', uid, 'item'))).docs.map(data)
+  .sort((a, b) => String(b.tarikh).localeCompare(String(a.tarikh)));
+export async function resitTambah(uid, meta, imej) {
+  const id = Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+  const bytes = imej.reduce((a, x) => a + x.length, 0);
+  for (let i = 0; i < imej.length; i++) await setDoc(d('eb_resit', uid, 'item', id, 'hal', String(i + 1)), { img: imej[i] });
+  await setDoc(d('eb_resit', uid, 'item', id), { ...meta, halaman: imej.length, bytes, arkib: false, createdAt: ts() });
+  await setDoc(d('eb_ruang', uid), { bytes: increment(bytes), updatedAt: ts() }, { merge: true });
+  return id;
+}
+export const resitKemas = (uid, id, v) => updateDoc(d('eb_resit', uid, 'item', id), v);
+export async function resitImej(uid, r) {
+  const out = [];
+  for (let i = 1; i <= (r.halaman || 0); i++) { const x = (await getDoc(d('eb_resit', uid, 'item', r.id, 'hal', String(i)))).data()?.img; if (x) out.push(x); }
+  return out;
+}
+async function buangImej(uid, r) {
+  const b = writeBatch(fs);
+  for (let i = 1; i <= (r.halaman || 0); i++) b.delete(d('eb_resit', uid, 'item', r.id, 'hal', String(i)));
+  await b.commit();
+  if (r.bytes && !r.arkib) await setDoc(d('eb_ruang', uid), { bytes: increment(-r.bytes), updatedAt: ts() }, { merge: true });
+}
+export async function resitPadam(uid, r) { await buangImej(uid, r); await deleteDoc(d('eb_resit', uid, 'item', r.id)); }
+// Kosongkan gambar (selepas PDF dimuat turun), ringkasan kekal
+export async function resitArkib(uid, senarai) {
+  for (const r of senarai.filter(x => !x.arkib)) { await buangImej(uid, r); await updateDoc(d('eb_resit', uid, 'item', r.id), { arkib: true, halaman: 0, bytes: 0 }); }
+}
+export const ruangSemua = async () => (await getDocs(collection(fs, 'eb_ruang'))).docs.reduce((a, x) => a + (x.data().bytes || 0), 0);

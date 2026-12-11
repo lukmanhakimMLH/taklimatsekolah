@@ -185,6 +185,22 @@ service cloud.firestore {
       allow read: if ebStaf() || (ebHas() && ebMe().ic == ic);
       allow write: if ebStaf() && ic.matches('^[0-9]{12}$');
     }
+    // Simpan Resit: hanya pemilik. Tambah resit baru perlukan akses penuh (klien / bayar aktif).
+    // Baca, padam & arkib resit sendiri sentiasa dibenarkan (walaupun akses tamat).
+    match /eb_resit/{uid}/item/{id} {
+      allow read, delete: if signedIn() && request.auth.uid == uid;
+      allow create: if signedIn() && request.auth.uid == uid && ebHas() && (ebPenuh() || ebMe().role in ['admin', 'penceramah']);
+      allow update: if signedIn() && request.auth.uid == uid;
+      match /hal/{n} {
+        allow read, delete: if signedIn() && request.auth.uid == uid;
+        allow create: if signedIn() && request.auth.uid == uid && ebHas() && (ebPenuh() || ebMe().role in ['admin', 'penceramah'])
+          && request.resource.data.img is string && request.resource.data.img.size() < 1000000;
+      }
+    }
+    match /eb_ruang/{uid} {
+      allow read: if signedIn() && (request.auth.uid == uid || ebAdmin());
+      allow write: if signedIn() && request.auth.uid == uid;
+    }
     match /eb_ebooks/{id} {
       allow read: if ebHas();
       allow write: if ebAdmin();

@@ -1,6 +1,7 @@
 // Financial Apps – ebook & semakan untuk peserta taklimat penjawat awam (hash router, tanpa server)
-import * as DB from './db.js?v=4';
+import * as DB from './db.js?v=5';
 import { KOD } from './kod-organisasi.js?v=1';
+import * as TAX from './tax.js?v=1';
 import { CSS as LAP_CSS, CSS_SP, laporanCbm, laporanSpekar, meter, analisis as analisisCbm, TAHAP as TAHAP_CBM, SEBAB, BAND } from './laporan.js?v=3';
 
 const CFG = window.EB_CONFIG || {};
@@ -8,9 +9,16 @@ const HARGA = CFG.harga || 999;
 // Butang menu papan utama. Tambah butang baru di sini (kunci: true = klien / RM999 sahaja).
 const BUTANG = [
   { id: 'rancang', ikon: '📈', tajuk: 'Apps Kewangan Anda', sub: 'Bajet, hutang, simpanan & persaraan', href: '#/rancang', kunci: true },
+  { id: 'tax', ikon: '🧾', tajuk: 'Info Tax', sub: 'Faham cukai, pelepasan & kalkulator', href: '#/tax', kunci: true },
+  { id: 'resit', ikon: '📂', tajuk: 'Simpan Segala Resit Di Sini', sub: 'Resit untuk declare tax nanti', href: '#/resit', kunci: true },
   ...(CFG.butang || []),
 ];
 const $app = document.getElementById('app');
+function butangHtml(b, penuh) {
+  const kunci = b.kunci && !penuh;
+  return `<a class="${b.id === 'rancang' ? 'rancang ' : ''}bt bt-${esc(b.id || 'x')}${kunci ? ' kunci' : ''}" href="${kunci || b.act ? '#' : esc(b.href)}" ${kunci ? `data-act="kunci" data-apa="${esc(b.tajuk)}"` : b.act ? `data-act="${b.act}"` : ''}${/^https?:/.test(b.href || '') && !kunci ? ' target="_blank" rel="noopener"' : ''}>
+    <span class="ri">${b.ikon}</span><span class="tx"><b>${esc(b.tajuk)}</b><span class="s">${esc(b.sub)}</span></span><span class="ra">${kunci ? '🔒' : '›'}</span></a>`;
+}
 let me = null, semakan = null, flash = null, menungguDaftar = false;
 
 // ---------- bantuan ----------
@@ -208,7 +216,7 @@ ACTS.kunci = ({ apa }) => {
   <p>Maaf, anda belum subscribe mana-mana <b>plan takaful</b> lagi.</p>
   <p>Jika nak, sila <b>subscribe sekali sahaja</b> atau <b>bayar RM${HARGA}</b> untuk akses selama <b>setahun</b>.</p>
   <ul class="ul">
-    <li>Semua ebook premium</li><li>Apps Kewangan Anda</li>
+    <li>Semua ebook premium</li><li>Apps Kewangan Anda</li><li>Info Tax &amp; kalkulator cukai</li><li>Simpan resit cukai</li>
   </ul>
   ${waTakaful ? `<a class="btn" href="${esc(waTakaful)}" target="_blank" rel="noopener">Saya nak subscribe plan takaful</a>` : ''}
   ${CFG.pautanBayar ? `<a class="btn gold" href="${esc(CFG.pautanBayar)}" target="_blank" rel="noopener">Bayar RM${HARGA} (akses 1 tahun)</a>`
@@ -377,11 +385,8 @@ r('/', async () => {
   <span class="tx"><b>Polisi Takaful</b><span class="s">bersama FWD Takaful</span></span><span class="ra">›</span>
 </a>
 
-<div class="btg${BUTANG.length === 1 ? ' satu' : ''}">${BUTANG.map(b => {
-  const kunci = b.kunci && !penuh;
-  return `<a class="${b.id === 'rancang' ? 'rancang ' : ''}bt bt-${esc(b.id || 'x')}${kunci ? ' kunci' : ''}" href="${kunci || b.act ? '#' : esc(b.href)}" ${kunci ? `data-act="kunci" data-apa="${esc(b.tajuk)}"` : b.act ? `data-act="${b.act}"` : ''}${/^https?:/.test(b.href || '') && !kunci ? ' target="_blank" rel="noopener"' : ''}>
-    <span class="ri">${b.ikon}</span><span class="tx"><b>${esc(b.tajuk)}</b><span class="s">${esc(b.sub)}</span></span><span class="ra">${kunci ? '🔒' : '›'}</span></a>`;
-}).join('')}</div>
+<div class="btg satu">${BUTANG.slice(0, 1).map(b => butangHtml(b, penuh)).join('')}</div>
+${BUTANG.length > 1 ? `<div class="btg">${BUTANG.slice(1).map(b => butangHtml(b, penuh)).join('')}</div>` : ''}
 
 <section>
   <div class="row1"><h3>Ebook Premium</h3>${penuh ? '' : `<span class="tiny muted">${premium.length} ebook dikunci</span>`}</div>
@@ -556,6 +561,315 @@ function mulaPembaca(e) {
   bersih = () => { io.disconnect(); ioPg.disconnect(); };
 }
 
+// ================= INFO TAX, KALKULATOR & SIMPAN RESIT (dikunci: klien / bayar) =================
+const kunciPenuh = apa => { if (aksesPenuh(me)) return false; go('#/'); setTimeout(() => ACTS.kunci({ apa }), 50); return true; };
+const rm0 = n => 'RM' + Math.round(Number(n) || 0).toLocaleString('en-MY');
+
+r('/tax', () => {
+  if (kunciPenuh('Info Tax')) return;
+  const contoh = TAX.kalkulator({ gaji: 5000, elaun: 300, pencen: true, insurans: 2400, gayahidup: 2500, perubatan: 800, zakat: 300 });
+  const maks = TAX.KADAR.at(-2)[0];
+  return { title: 'Info Tax', back: '#/', body: `
+<div class="card taxhero"><span class="pill">TAHUN TAKSIRAN ${TAX.TT}</span><h2>Faham Cukai Pendapatan Anda</h2>
+  <p class="small">Panduan ringkas untuk penjawat awam: bagaimana cukai dikira, apa yang boleh dituntut, dan dokumen yang perlu disimpan.</p>
+  <div class="two"><a class="btn sm" href="#/kalkulator">🧮 Kira cukai saya</a><a class="btn sm gold" href="#/resit">📂 Simpan resit</a></div></div>
+
+<div class="card"><h3>1 · Cukai dalam 1 minit</h3>
+  <div class="aliran"><div><b>Pendapatan setahun</b><span>gaji + elaun + bonus</span></div><i>−</i>
+  <div><b>Pelepasan</b><span>individu, insurans, perubatan…</span></div><i>=</i>
+  <div><b>Pendapatan bercukai</b><span>× kadar cukai</span></div><i>−</i>
+  <div><b>Rebat</b><span>RM400, zakat</span></div><i>=</i><div class="hj"><b>Cukai anda</b><span>dibayar melalui PCB</span></div></div>
+  <div class="contoh-tax"><b>Contoh:</b> gaji RM5,000 + elaun RM300 sebulan, berpencen, insurans RM2,400, gaya hidup RM2,500, perubatan RM800, zakat RM300 setahun.
+    <table class="tb"><tr><td>Pendapatan setahun</td><td>${rm(contoh.kasar)}</td></tr><tr><td>Tolak pelepasan</td><td>(${rm(contoh.pelepasan)})</td></tr>
+    <tr><td>Pendapatan bercukai</td><td>${rm(contoh.bercukai)}</td></tr><tr><td>Cukai ikut kadar</td><td>${rm(contoh.sebelumRebat)}</td></tr>
+    <tr><td>Tolak rebat zakat</td><td>(${rm(contoh.zakat + contoh.rebatDiri)})</td></tr><tr class="tot"><td>Cukai setahun</td><td>${rm(contoh.cukai)}</td></tr></table>
+    <p class="tiny muted">Tanpa pelepasan tambahan & zakat, cukainya ${rm(contoh.cukai + contoh.jimat)}. Jimat <b>${rm(contoh.jimat)}</b>.</p></div>
+</div>
+
+<div class="card"><h3>2 · Kadar cukai (pemastautin)</h3>
+  <div class="kadar">${TAX.KADAR.map(([atas, k], i) => { const bawah = i ? TAX.KADAR[i - 1][0] : 0; return `<div><span>${atas === Infinity ? `Atas ${rm0(bawah)}` : `${rm0(bawah + (i ? 1 : 0))} – ${rm0(atas)}`}</span><i><em style="width:${Math.max(4, k / 30 * 100)}%;background:hsl(${140 - k * 4.5},70%,45%)"></em></i><b>${k}%</b></div>`; }).join('')}</div>
+  <p class="tiny muted">Kadar dikenakan berlapis: hanya bahagian pendapatan dalam setiap lapisan dikenakan kadar lapisan itu.</p></div>
+
+<div class="card"><h3>3 · Rebat (tolak terus daripada cukai)</h3>
+  <ul class="ul"><li><b>RM400</b> jika pendapatan bercukai RM35,000 ke bawah (+RM400 untuk pasangan dalam taksiran bersama).</li>
+  <li><b>Zakat / fitrah</b>: tolak ringgit demi ringgit, sehingga jumlah cukai. Termasuk zakat melalui potongan gaji.</li></ul></div>
+
+<div class="card"><h3>4 · Senarai pelepasan TT${TAX.TT}</h3>
+  <p class="tiny muted">${esc(TAX.DISEMAK)}</p>
+  <div class="pel">${TAX.PELEPASAN.filter(p => p.id !== 'lain').map(p => `<div class="pk${p.auto ? ' auto' : ''}">
+    <div class="row1"><b>${esc(p.t)}</b><span class="had">${p.had ? rm0(p.had) : p.rebat ? 'Rebat' : p.potongan ? '≤10%' : ''}</span></div>
+    <p>${esc(p.d)}</p>${p.dok ? `<p class="dok">📎 ${esc(p.dok)}</p>` : ''}
+    <span class="tag">${p.auto ? 'Automatik / tiada resit' : 'Simpan resit'}</span></div>`).join('')}</div></div>
+
+<div class="card"><h3>5 · Khas penjawat awam</h3>
+  <ul class="ul"><li>Cukai dipotong setiap bulan melalui <b>PCB / MTD</b>. e-Filing menentukan sama ada anda kurang bayar atau dapat bayaran balik.</li>
+  <li>Penjawat awam <b>berpencen</b> tidak mencarum KWSP, jadi pelepasan insurans hayat / takaful boleh dituntut <b>sehingga RM7,000</b>.</li>
+  <li>Dapatkan <b>Borang EA</b> daripada jabatan sebelum mengisi e-Filing.</li></ul></div>
+
+<div class="card"><h3>6 · Tarikh penting</h3>
+  <div class="tkh"><div><b>30 Apr</b><span>Tarikh akhir Borang BE (+15 hari untuk e-Filing)</span></div>
+  <div><b>31 Dis</b><span>Perbelanjaan mesti dibuat dalam tahun taksiran untuk dituntut</span></div>
+  <div><b>7 tahun</b><span>Tempoh wajib simpan resit & dokumen sokongan</span></div></div></div>
+
+<div class="card"><h3>7 · Kesilapan biasa (punca audit)</h3>
+  <ul class="ul"><li>Tuntut tanpa resit, atau resit bukan atas nama sendiri.</li><li>Tuntut melebihi had pelepasan.</li>
+  <li>Tuntut gajet / gim untuk orang lain di bawah gaya hidup diri.</li><li>Lupa tuntut zakat potongan gaji sebagai rebat.</li>
+  <li>Isytihar insurans perubatan dalam ruangan insurans hayat (atau sebaliknya).</li></ul></div>
+<p class="tiny muted center">Panduan umum, bukan nasihat cukai rasmi. Rujuk hasil.gov.my untuk pengesahan.</p>` };
+});
+
+// ---- Kalkulator ----
+const KAL_MEDAN = [['insurans', 'Insurans hayat / takaful (setahun)'], ['insurans_med', 'Insurans pendidikan & perubatan'], ['perubatan', 'Perubatan diri / pasangan / anak'],
+  ['ibubapa', 'Perubatan ibu bapa'], ['gayahidup', 'Gaya hidup (gajet, buku, internet)'], ['sukan', 'Sukan'], ['pendidikan', 'Yuran pendidikan sendiri'],
+  ['taska', 'Taska / tadika'], ['sspn', 'SSPN (simpanan bersih)'], ['prs', 'PRS'], ['perkeso', 'PERKESO'], ['lain', 'Pelepasan lain'], ['derma', 'Derma diluluskan'], ['zakat', 'Zakat / fitrah']];
+r('/kalkulator', async () => {
+  if (kunciPenuh('Kalkulator Cukai')) return;
+  const sm = semakan || await DB.getSemakan(me.ic).catch(() => null);
+  const gaji = adaGaji(sm) ? Number(sm.pendapatan) : '';
+  const nb = (n, l, v = '', x = '') => `<label>${l}</label><input name="${n}" type="number" step="0.01" min="0" inputmode="decimal" value="${esc(v)}" ${x}>`;
+  return { title: 'Kalkulator Cukai', back: '#/tax', body: `
+<form data-kal class="card" onsubmit="return false">
+  <h2>Kalkulator Cukai TT${TAX.TT}</h2>
+  <p class="tiny muted">Anggaran sahaja. ${gaji ? 'Gaji diisi daripada Semakan Gaji anda.' : ''}</p>
+  <div class="two"><div>${nb('gaji', 'Gaji + elaun tetap sebulan (RM)', gaji, 'required')}</div><div>${nb('bonus', 'Bonus / lain setahun (RM)')}</div></div>
+  <label class="cb"><input type="checkbox" name="pencen" checked> Penjawat awam berpencen (tiada KWSP)</label>
+  <label class="cb"><input type="checkbox" name="pasangan"> Pasangan tiada pendapatan / taksiran bersama</label>
+  <div class="two"><div>${nb('anak', 'Anak bawah 18')}</div><div>${nb('anakIpt', 'Anak di IPT (diploma+)')}</div></div>
+  <h3>Pelepasan & rebat setahun (RM)</h3>
+  <button type="button" class="btn o sm" data-act="isiResit">📂 Guna jumlah resit saya (TT${TAX.TT})</button>
+  <div class="kal">${KAL_MEDAN.map(([n, l]) => `<div>${nb(n, l)}</div>`).join('')}</div>
+</form>
+<div class="card kalhasil" id="kalhasil"></div>` };
+});
+function kiraKal(f) {
+  const v = Object.fromEntries(new FormData(f)); v.pencen = !!v.pencen; v.pasangan = !!v.pasangan;
+  const k = TAX.kalkulator(v), el = document.getElementById('kalhasil');
+  if (!el) return;
+  el.innerHTML = k.kasar ? `<div class="kh-top"><span>Anggaran cukai setahun</span><b>${rm(k.cukai)}</b><span>≈ ${rm(k.sebulan)} sebulan · kadar efektif ${pct(k.efektif)}</span></div>
+    ${k.jimat ? `<div class="jimat">💰 Anda jimat <b>${rm(k.jimat)}</b> dengan pelepasan & zakat</div>` : ''}
+    <table class="tb"><tr><td>Pendapatan setahun</td><td>${rm(k.kasar)}</td></tr>
+    ${k.L.map(([t, v]) => `<tr class="mu"><td>− ${esc(t)}</td><td>${rm(v)}</td></tr>`).join('')}
+    ${k.derma ? `<tr class="mu"><td>− Derma</td><td>${rm(k.derma)}</td></tr>` : ''}
+    <tr><td>Pendapatan bercukai</td><td>${rm(k.bercukai)}</td></tr><tr><td>Cukai ikut kadar (lapisan tertinggi ${k.kadarTertinggi}%)</td><td>${rm(k.sebelumRebat)}</td></tr>
+    ${k.rebatDiri ? `<tr class="mu"><td>− Rebat RM400</td><td>${rm(k.rebatDiri)}</td></tr>` : ''}${k.zakat ? `<tr class="mu"><td>− Rebat zakat</td><td>${rm(k.zakat)}</td></tr>` : ''}
+    <tr class="tot"><td>Cukai setahun</td><td>${rm(k.cukai)}</td></tr></table>
+    <p class="tiny muted">Bandingkan dengan jumlah PCB dalam Borang EA: jika PCB lebih tinggi, anda mungkin dapat bayaran balik.</p>` : '<p class="muted">Isi gaji untuk melihat anggaran.</p>';
+}
+document.addEventListener('input', e => { const f = e.target.closest?.('form[data-kal]'); if (f) kiraKal(f); });
+document.addEventListener('change', e => { const f = e.target.closest?.('form[data-kal]'); if (f) kiraKal(f); });
+new MutationObserver(() => { const f = $app.querySelector('form[data-kal]:not([data-siap])'); if (f) { f.dataset.siap = 1; kiraKal(f); } }).observe($app, { childList: true });
+const PETA_KAL = { perubatan: 'perubatan', ibubapa: 'ibubapa', gayahidup: 'gayahidup', sukan: 'sukan', pendidikan: 'pendidikan', taska: 'taska', sspn: 'sspn', prs: 'prs',
+  perkeso: 'perkeso', insurans: 'insurans', insurans_med: 'insurans_med', zakat: 'zakat', derma: 'derma' };
+ACTS.isiResit = async () => {
+  const f = $app.querySelector('form[data-kal]'), senarai = (await DB.resitSenarai(me.id)).filter(x => x.tahun === TAX.TT);
+  const jum = {}; senarai.forEach(x => { const k = PETA_KAL[x.kategori] || 'lain'; jum[k] = (jum[k] || 0) + Number(x.amaun || 0); });
+  KAL_MEDAN.forEach(([n]) => { f.querySelector(`[name=${n}]`).value = jum[n] ? jum[n].toFixed(2) : ''; });
+  kiraKal(f);
+  alert(senarai.length ? `${senarai.length} resit TT${TAX.TT} dimasukkan.` : `Belum ada resit TT${TAX.TT}.`);
+};
+
+// ---- Simpan Resit ----
+const tahunIni = () => new Date().getFullYear();
+r('/resit', async (_, q) => {
+  if (!aksesPenuh(me)) {
+    const ada = await DB.resitSenarai(me.id).catch(() => []);
+    if (!ada.length) return kunciPenuh('Simpan Resit');
+  }
+  const semua = await DB.resitSenarai(me.id), tahunSet = [...new Set([tahunIni(), ...semua.map(x => x.tahun)])].sort((a, b) => b - a);
+  const tahun = Number(q.tahun) || tahunIni(), senarai = semua.filter(x => x.tahun === tahun);
+  const jum = {}; senarai.forEach(x => { jum[x.kategori] = (jum[x.kategori] || 0) + Number(x.amaun || 0); });
+  const tuntut = Object.entries(jum).reduce((a, [k, v]) => { const p = TAX.katResit(k); return a + (p.had ? Math.min(v, p.had) : p.rebat || p.potongan ? 0 : v); }, 0);
+  const adaImej = senarai.some(x => !x.arkib);
+  return { title: 'Simpan Resit', back: '#/', body: `
+<div class="seg tahun">${tahunSet.map(t => `<a class="${t === tahun ? 'on' : ''}" href="#/resit?tahun=${t}">TT${t}</a>`).join('')}</div>
+<div class="card rs-top"><div><span>Resit TT${tahun}</span><b>${senarai.length}</b></div><div><span>Jumlah</span><b>${rm0(senarai.reduce((a, x) => a + Number(x.amaun || 0), 0))}</b></div><div><span>Anggaran pelepasan</span><b>${rm0(tuntut)}</b></div></div>
+${aksesPenuh(me) ? `<a class="btn gold" href="#/resit/baru">＋ Upload Resit</a>` : '<p class="small warn center">Akses anda telah tamat. Anda masih boleh melihat & memuat turun resit lama.</p>'}
+${senarai.length ? `<button class="btn" data-act="pdfResit" data-tahun="${tahun}">📄 Buku Resit TT${tahun} (PDF)</button>` : ''}
+${Object.keys(jum).length ? `<div class="card"><h3>Ikut kategori</h3>${Object.entries(jum).sort((a, b) => b[1] - a[1]).map(([k, v]) => { const p = TAX.katResit(k); const pc = p.had ? Math.min(100, v / p.had * 100) : 100;
+  return `<div class="kt"><div class="row1"><b>${esc(p.t)}</b><span>${rm0(v)}${p.had ? ` / ${rm0(p.had)}` : ''}</span></div>${p.had ? `<i><em style="width:${pc}%" class="${v > p.had ? 'lebih' : ''}"></em></i>${v > p.had ? '<span class="tiny warn">Melebihi had – hanya had boleh dituntut</span>' : `<span class="tiny muted">Baki ruang ${rm0(p.had - v)}</span>`}` : `<span class="tiny muted">${p.rebat ? 'Rebat cukai' : p.potongan ? 'Potongan (had 10% pendapatan)' : ''}</span>`}</div>`; }).join('')}</div>` : ''}
+<div class="card"><h3>Senarai resit</h3>${senarai.map(x => `<a class="li rs" href="#/resit/${x.id}">
+  <div class="row1"><b>${esc(TAX.katResit(x.kategori).t)}</b><b>${rm(x.amaun)}</b></div>
+  <div class="s">${esc(x.tarikh)}${x.untuk ? ` · ${esc(x.untuk)}` : ''}${x.catatan ? ` · ${esc(x.catatan)}` : ''}${x.arkib ? ' · <span class="pill">diarkib</span>' : ` · ${x.halaman} muka`}</div></a>`).join('') || '<p class="small muted">Belum ada resit untuk tahun ini.</p>'}</div>
+${adaImej && tahun < tahunIni() ? `<div class="card arkib"><h3>Selesai e-Filing TT${tahun}?</h3>
+  <p class="small">Muat turun Buku Resit PDF dan simpan baik-baik (LHDN boleh minta sehingga <b>7 tahun</b>). Kemudian kosongkan gambar resit di server untuk menjimatkan ruang. Ringkasan kekal.</p>
+  <button class="btn o" data-act="arkibResit" data-tahun="${tahun}">Muat turun & kosongkan TT${tahun}</button></div>` : ''}
+<p class="tiny muted center">Resit hanya boleh dilihat oleh anda. Admin & penceramah tidak boleh membukanya.</p>` };
+});
+
+r('/resit/baru', () => {
+  if (kunciPenuh('Simpan Resit')) return;
+  return { title: 'Upload Resit', back: '#/resit', body: `
+<form data-f="resit" class="card">
+  <label>Fail resit (JPEG, PNG atau PDF)</label>
+  <input type="file" name="fail" accept="image/jpeg,image/png,application/pdf" required>
+  <div id="pratonton" class="pratonton"></div>
+  <label>Kategori</label>
+  <select name="kategori" required><option value="">— pilih kategori —</option>${TAX.KATEGORI_RESIT.map(p => `<option value="${p.id}">${esc(p.t)}${p.had ? ` (had ${rm0(p.had)})` : ''}</option>`).join('')}</select>
+  <div class="katinfo small" id="katinfo"></div>
+  <div id="untukBox" hidden><label>Untuk siapa</label><select name="untuk"></select></div>
+  <div class="two"><div><label>Tarikh resit</label><input name="tarikh" type="date" required value="${new Date().toISOString().slice(0, 10)}"></div>
+    <div><label>Amaun (RM)</label><input name="amaun" type="number" step="0.01" min="0.01" inputmode="decimal" required></div></div>
+  <label>Catatan (pilihan)</label><input name="catatan" maxlength="80" placeholder="cth Telefon bimbit, Klinik Gigi">
+  <button class="btn">SIMPAN RESIT</button>
+  <div id="kemajuan" class="small"></div>
+</form>` };
+});
+document.addEventListener('change', async e => {
+  const f = e.target.closest?.('form[data-f=resit]'); if (!f) return;
+  if (e.target.name === 'kategori') {
+    const p = TAX.katResit(e.target.value);
+    f.querySelector('#katinfo').innerHTML = e.target.value ? `${esc(p.d)}${p.dok ? `<br>📎 ${esc(p.dok)}` : ''}` : '';
+    const box = f.querySelector('#untukBox'); box.hidden = !p.untuk;
+    box.querySelector('select').innerHTML = (p.untuk || []).map(u => `<option>${esc(u)}</option>`).join('');
+  }
+  if (e.target.name === 'fail' && e.target.files[0]) {
+    const pv = f.querySelector('#pratonton'); pv.textContent = 'Memproses…';
+    try { const imej = await jpegResit(e.target.files[0]); f._imej = imej; pv.innerHTML = imej.map(x => `<img src="${x}" alt="">`).join('') + `<span class="tiny muted">${imej.length} muka · ${Math.round(imej.reduce((a, x) => a + x.length, 0) * 0.75 / 1024)} KB</span>`; }
+    catch (err) { console.error(err); f._imej = null; pv.textContent = '⚠️ Fail tidak dapat dibaca.'; }
+  }
+});
+// Mampatkan kepada JPEG (gambar) / tukar setiap halaman PDF kepada JPEG
+async function kanvasJpeg(c) {
+  let q = 0.72, x = c.toDataURL('image/jpeg', q);
+  while (x.length > 650000 && q > 0.3) { q -= 0.12; x = c.toDataURL('image/jpeg', q); }
+  return x;
+}
+async function jpegResit(file) {
+  const MAKS = 1400;
+  if (file.type === 'application/pdf' || /\.pdf$/i.test(file.name)) {
+    const lib = await pdfjs(), doc = await lib.getDocument({ data: new Uint8Array(await file.arrayBuffer()) }).promise, out = [];
+    for (let i = 1; i <= Math.min(doc.numPages, 10); i++) {
+      const pg = await doc.getPage(i), v0 = pg.getViewport({ scale: 1 }), vp = pg.getViewport({ scale: Math.min(2.5, MAKS / v0.width) });
+      const c = document.createElement('canvas'); c.width = vp.width; c.height = vp.height;
+      const ctx = c.getContext('2d'); ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, c.width, c.height);
+      await pg.render({ canvasContext: ctx, viewport: vp }).promise; out.push(await kanvasJpeg(c));
+    }
+    return out;
+  }
+  const url = URL.createObjectURL(file);
+  try {
+    const img = await new Promise((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = no; i.src = url; });
+    const k = Math.min(1, MAKS / Math.max(img.naturalWidth, img.naturalHeight * 0.75));
+    const c = document.createElement('canvas'); c.width = Math.round(img.naturalWidth * k); c.height = Math.round(img.naturalHeight * k);
+    const ctx = c.getContext('2d'); ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, c.width, c.height); ctx.drawImage(img, 0, 0, c.width, c.height);
+    return [await kanvasJpeg(c)];
+  } finally { URL.revokeObjectURL(url); }
+}
+FORMS.resit = async (v, f) => {
+  if (!f._imej?.length) throw { mesej: 'Sila pilih fail resit (tunggu pratonton keluar).' };
+  const amaun = Number(v.amaun);
+  if (!(amaun > 0)) throw { mesej: 'Isi amaun resit.' };
+  const tahun = Number(String(v.tarikh).slice(0, 4));
+  await DB.resitTambah(me.id, { kategori: v.kategori, untuk: v.untuk || '', tarikh: v.tarikh, tahun, amaun, catatan: (v.catatan || '').trim() }, f._imej);
+  setFlash('Resit disimpan dan dimasukkan ke Buku Resit PDF.'); go(`#/resit?tahun=${tahun}`);
+};
+
+r('/resit/:id', async ({ id }) => {
+  const x = (await DB.resitSenarai(me.id)).find(r => r.id === id);
+  if (!x) return { title: 'Resit', back: '#/resit', body: '<div class="card">Resit tidak dijumpai.</div>' };
+  const imej = x.arkib ? [] : await DB.resitImej(me.id, x), p = TAX.katResit(x.kategori);
+  return { title: 'Resit', back: `#/resit?tahun=${x.tahun}`, body: `
+<div class="card"><h2>${esc(p.t)}</h2><p><b>${rm(x.amaun)}</b> · ${esc(x.tarikh)}${x.untuk ? ` · ${esc(x.untuk)}` : ''}</p>${x.catatan ? `<p class="small">${esc(x.catatan)}</p>` : ''}
+  ${x.arkib ? '<p class="small muted">Gambar resit ini telah dikosongkan dari server (diarkib). Rujuk Buku Resit PDF yang anda muat turun.</p>' : ''}</div>
+<div class="rsimg">${imej.map(i => `<img src="${i}" alt="Resit">`).join('')}</div>
+<form data-f="resitKemas" data-id="${esc(id)}" class="card"><h3>Betulkan</h3>
+  <select name="kategori">${TAX.KATEGORI_RESIT.map(k => `<option value="${k.id}" ${k.id === x.kategori ? 'selected' : ''}>${esc(k.t)}</option>`).join('')}</select>
+  <div class="two"><input name="tarikh" type="date" value="${esc(x.tarikh)}"><input name="amaun" type="number" step="0.01" min="0.01" value="${esc(x.amaun)}"></div>
+  <input name="catatan" maxlength="80" value="${esc(x.catatan || '')}" placeholder="Catatan">
+  <button class="btn sm">Simpan perubahan</button></form>
+<button class="btn r" data-act="padamResit" data-id="${esc(id)}" data-confirm="Padam resit ini?">Padam resit</button>` };
+});
+FORMS.resitKemas = async (v, f) => {
+  const tahun = Number(String(v.tarikh).slice(0, 4));
+  await DB.resitKemas(me.id, f.dataset.id, { kategori: v.kategori, tarikh: v.tarikh, tahun, amaun: Number(v.amaun) || 0, catatan: (v.catatan || '').trim() });
+  setFlash('Resit dikemas kini.'); go(`#/resit?tahun=${tahun}`);
+};
+ACTS.padamResit = async ({ id }) => { const x = (await DB.resitSenarai(me.id)).find(r => r.id === id); if (x) await DB.resitPadam(me.id, x); setFlash('Resit dipadam.'); go(`#/resit?tahun=${x?.tahun || ''}`); };
+
+// ---- Buku Resit PDF (dijana dalam telefon) ----
+let pdfLibMod = null;
+async function pdfLibJs() {
+  if (pdfLibMod) return pdfLibMod;
+  await new Promise((ok, no) => { const s = document.createElement('script'); s.src = 'https://cdnjs.cloudflare.com/ajax/libs/pdf-lib/1.17.1/pdf-lib.min.js'; s.onload = ok; s.onerror = no; document.head.appendChild(s); });
+  return (pdfLibMod = window.PDFLib);
+}
+const asc = s => String(s ?? '').replace(/[–—]/g, '-').replace(/[‘’]/g, "'").replace(/[“”]/g, '"').normalize('NFKD').replace(/[^\x20-\x7E]/g, '');
+async function bukuResit(tahun, kemajuan) {
+  const { PDFDocument, StandardFonts, rgb } = await pdfLibJs();
+  const senarai = (await DB.resitSenarai(me.id)).filter(x => x.tahun === tahun)
+    .sort((a, b) => TAX.KATEGORI_RESIT.findIndex(k => k.id === a.kategori) - TAX.KATEGORI_RESIT.findIndex(k => k.id === b.kategori) || String(a.tarikh).localeCompare(String(b.tarikh)));
+  const doc = await PDFDocument.create(), F = await doc.embedFont(StandardFonts.Helvetica), B = await doc.embedFont(StandardFonts.HelveticaBold);
+  const W = 595, H = 842, navy = rgb(0.08, 0.13, 0.24), kelabu = rgb(0.45, 0.48, 0.55);
+  const tulis = (pg, t, x, y, o = {}) => pg.drawText(asc(t), { x, y, size: o.size || 10, font: o.b ? B : F, color: o.c || navy });
+  // Muka 1: ringkasan
+  let pg = doc.addPage([W, H]);
+  pg.drawRectangle({ x: 0, y: H - 110, width: W, height: 110, color: navy });
+  tulis(pg, `Buku Resit Cukai - Tahun Taksiran ${tahun}`, 40, H - 55, { size: 20, b: true, c: rgb(1, 1, 1) });
+  tulis(pg, `${me.nama}  |  No. IC: ${fmtIc(me.ic)}`, 40, H - 80, { size: 11, c: rgb(1, 1, 1) });
+  tulis(pg, `Dijana: ${tarikh(new Date())}  |  ${senarai.length} resit`, 40, H - 97, { size: 9, c: rgb(0.85, 0.87, 0.92) });
+  let y = H - 150;
+  tulis(pg, 'Ringkasan ikut kategori', 40, y, { size: 13, b: true }); y -= 22;
+  [['Kategori', 40], ['Bil.', 330], ['Jumlah (RM)', 380], ['Had (RM)', 470]].forEach(([t, x]) => tulis(pg, t, x, y, { b: true, size: 9, c: kelabu })); y -= 6;
+  pg.drawLine({ start: { x: 40, y }, end: { x: W - 40, y }, thickness: 0.7, color: kelabu }); y -= 16;
+  const kump = {}; senarai.forEach(x => { (kump[x.kategori] ||= { n: 0, v: 0 }); kump[x.kategori].n++; kump[x.kategori].v += Number(x.amaun || 0); });
+  for (const k of TAX.KATEGORI_RESIT.filter(k => kump[k.id])) {
+    const j = kump[k.id];
+    tulis(pg, k.t, 40, y); tulis(pg, String(j.n), 330, y); tulis(pg, j.v.toFixed(2), 380, y, { b: true });
+    tulis(pg, k.had ? k.had.toFixed(0) : k.rebat ? 'rebat' : k.potongan ? '10%' : '-', 470, y); y -= 18;
+    if (y < 120) { pg = doc.addPage([W, H]); y = H - 60; }
+  }
+  y -= 10; tulis(pg, 'Simpan dokumen ini sekurang-kurangnya 7 tahun. Had ikut senarai pelepasan LHDN; sahkan semasa e-Filing.', 40, y, { size: 8, c: kelabu });
+  const arkib = senarai.filter(x => x.arkib);
+  if (arkib.length) { y -= 14; tulis(pg, `${arkib.length} resit telah diarkib (gambar tidak lagi disimpan dalam apps).`, 40, y, { size: 8, c: kelabu }); }
+  // Satu resit satu muka
+  let n = 0;
+  for (const x of senarai) {
+    n++; kemajuan?.(n, senarai.length);
+    if (x.arkib) continue;
+    const imej = await DB.resitImej(me.id, x);
+    for (const [i, src] of imej.entries()) {
+      const p = doc.addPage([W, H]);
+      p.drawRectangle({ x: 0, y: H - 64, width: W, height: 64, color: rgb(0.95, 0.96, 0.98) });
+      tulis(p, `${TAX.katResit(x.kategori).t}  -  RM${Number(x.amaun).toFixed(2)}`, 30, H - 30, { size: 13, b: true });
+      tulis(p, `${x.tarikh}${x.untuk ? `  |  ${x.untuk}` : ''}${x.catatan ? `  |  ${x.catatan}` : ''}${imej.length > 1 ? `  |  muka ${i + 1}/${imej.length}` : ''}`, 30, H - 50, { size: 9, c: kelabu });
+      const jpg = await doc.embedJpg(src);
+      const k = Math.min((W - 60) / jpg.width, (H - 110) / jpg.height);
+      p.drawImage(jpg, { x: (W - jpg.width * k) / 2, y: (H - 80 - jpg.height * k), width: jpg.width * k, height: jpg.height * k });
+      tulis(p, `${me.nama} | TT${tahun}`, 30, 18, { size: 7, c: kelabu });
+    }
+  }
+  return new Blob([await doc.save()], { type: 'application/pdf' });
+}
+async function muatTurunPdf(blob, nama) {
+  const fail = new File([blob], nama, { type: 'application/pdf' });
+  const url = URL.createObjectURL(blob);
+  modal(`<div class="mic">📄</div><h3>${esc(nama)}</h3><p class="small muted">${Math.round(blob.size / 1024)} KB</p>
+    <a class="btn" href="${url}" download="${esc(nama)}" id="dlPdf">Muat turun PDF</a>
+    ${navigator.canShare?.({ files: [fail] }) ? '<button class="btn gold" id="sharePdf">Simpan ke Drive / Kongsi</button>' : ''}
+    <a class="btn o" href="${url}" target="_blank" rel="noopener">Buka</a>`);
+  document.getElementById('sharePdf')?.addEventListener('click', () => navigator.share({ files: [fail], title: nama }).catch(() => {}));
+}
+ACTS.pdfResit = async ({ tahun }, el) => {
+  el.disabled = true; const t0 = el.textContent;
+  try { const blob = await bukuResit(Number(tahun), (i, n) => { el.textContent = `Menjana PDF… ${i}/${n}`; }); await muatTurunPdf(blob, `Buku-Resit-TT${tahun}.pdf`); }
+  finally { el.disabled = false; el.textContent = t0; }
+};
+ACTS.arkibResit = async ({ tahun }, el) => {
+  el.disabled = true;
+  try {
+    const blob = await bukuResit(Number(tahun));
+    await muatTurunPdf(blob, `Buku-Resit-TT${tahun}.pdf`);
+    document.querySelector('.mbox')?.insertAdjacentHTML('beforeend', `<hr><p class="small"><b>Langkah 2:</b> selepas PDF selamat disimpan di telefon / Drive anda:</p>
+      <button class="btn r" id="kosongkan">Saya sudah simpan PDF – kosongkan TT${tahun}</button>`);
+    document.getElementById('kosongkan').addEventListener('click', async ev => {
+      if (!confirm(`Gambar resit TT${tahun} akan dipadam dari server. Ringkasan kekal. Teruskan?`)) return;
+      ev.target.disabled = true; ev.target.textContent = 'Mengosongkan…';
+      await DB.resitArkib(me.id, (await DB.resitSenarai(me.id)).filter(x => x.tahun === Number(tahun)));
+      document.querySelector('.modal')?.remove(); setFlash(`Resit TT${tahun} diarkib. Simpan PDF anda baik-baik.`); route();
+    });
+  } finally { el.disabled = false; }
+};
+
 // ---------- perlindungan (sukar salin / tangkap skrin) ----------
 const tirai = document.getElementById('tirai');
 const tutup = on => document.body.classList.toggle('tertutup', on);
@@ -587,7 +901,7 @@ const aksesPill = u => u.akses === 'klien' ? '<span class="pill g">KLIEN</span>'
   : '<span class="pill">FREE</span>';
 
 r('/admin', async () => {
-  const [ps, sms] = await Promise.all([DB.semuaPeserta(), DB.semuaSemakan()]);
+  const [ps, sms, ruang] = await Promise.all([DB.semuaPeserta(), DB.semuaSemakan(), isAdmin(me) ? DB.ruangSemua().catch(() => null) : null]);
   const ada = new Set(sms.map(s => s.ic));
   ps.sort((a, b) => (toDate(b.createdAt) || 0) - (toDate(a.createdAt) || 0));
   const icDaftar = new Set(ps.map(p => p.ic));
@@ -595,6 +909,9 @@ r('/admin', async () => {
   const n = { semua: ps.length, sm: ps.filter(p => ada.has(p.ic)).length, penuh: ps.filter(p => p.akses === 'klien' || bayarAktif(p)).length };
   return { title: 'Admin', back: '#/', body: `${tabsAdmin('p')}
 <div class="stats"><div><b>${n.semua}</b><span>Peserta</span></div><div><b>${n.sm}</b><span>Disemak</span></div><div><b>${n.penuh}</b><span>Akses penuh</span></div></div>
+${ruang != null ? (mb => `<div class="card ruang"><div class="row1"><b>Ruang resit peserta</b><span>${mb.toFixed(1)} MB / 1,024 MB</span></div>
+  <i><em style="width:${Math.min(100, mb / 1024 * 100).toFixed(1)}%" class="${mb > 800 ? 'lebih' : ''}"></em></i>
+  <span class="tiny muted">${mb > 800 ? '⚠️ Hampir penuh – naik taraf Firebase ke pelan Blaze.' : 'Pelan percuma Firebase: 1 GB (termasuk ebook). Resit lama diarkib oleh peserta selepas e-Filing.'}</span></div>`)(ruang / 1048576) : ''}
 <input class="cari" data-cari=".li[data-teks]" placeholder="Cari nama, IC, agensi, telefon…">
 ${ps.map(p => `<a class="li" href="#/admin/peserta/${p.id}" data-teks="${esc([p.nama, p.ic, p.agensi, p.telefon, p.email, p.jawatan].join(' ').toLowerCase())}">
   <div class="row1"><b>${esc(p.nama)}</b>${aksesPill(p)}</div>

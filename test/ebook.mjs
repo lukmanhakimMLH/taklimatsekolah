@@ -77,6 +77,7 @@ async function halaman() {
   const c = await browser.newContext({ ...devices['iPhone 13'], baseURL: BASE });
   await c.route(/gstatic\.com\/firebasejs\/10\.12\.2\/(.+)$/, r => r.fulfill({ path: path.join(VENDOR, r.request().url().split('/').pop()), contentType: 'text/javascript' }));
   await c.route(/cdnjs\.cloudflare\.com\/.*pdf\.worker\.min\.js/, r => r.fulfill({ path: path.join(VENDOR, 'pdf.worker.min.js'), contentType: 'text/javascript' }));
+  await c.route(/cdnjs\.cloudflare\.com\/.*pdf-lib\.min\.js/, r => r.fulfill({ path: path.join(VENDOR, 'pdf-lib.min.js'), contentType: 'text/javascript' }));
   await c.route(/cdnjs\.cloudflare\.com\/.*pdf\.min\.js/, r => r.fulfill({ path: path.join(VENDOR, 'pdf.min.js'), contentType: 'text/javascript' }));
   await c.route(/lukmanhakimmlh\.github\.io\/BIJAKKEWANGAN/, r => r.fulfill({ body: '<h1>Bijak Kewangan</h1>', contentType: 'text/html' }));
   const p = await c.newPage();
@@ -327,10 +328,68 @@ try {
   assert.match(await L.locator('.profil').textContent(), /lama@x\.my/);
   ok('Akaun lama log masuk → Lengkapkan Maklumat → masuk dashboard');
 
+
+  // 15. Info Tax & Simpan Resit dikunci untuk akaun percuma
+  await E.goto(URL0 + '#/'); await E.reload(); await E.waitForSelector('.profil');
+  await E.goto(URL0 + '#/tax'); await E.waitForSelector('.mbox');
+  assert.match(await E.locator('.mbox').textContent(), /Info Tax/);
+  const tE = await login('ejen@x.my');
+  const resitDoc = { kategori: { stringValue: 'perubatan' }, tahun: { integerValue: 2026 }, amaun: { doubleValue: 10 } };
+  assert.equal((await patch(`eb_resit/${tE.localId}/item/x1`, resitDoc, bearer(tE))).status, 403);
+  ok('Info Tax & Simpan Resit dikunci untuk akaun percuma (UI & rules)');
+
+  // 16. Klien: Info Tax + kalkulator
+  await P.goto(URL0 + '#/'); await P.reload(); await P.waitForSelector('.bt-tax:not(.kunci)');
+  assert.equal(await P.locator('.bt-resit.kunci').count(), 0);
+  await P.click('.bt-tax'); await P.waitForSelector('.taxhero');
+  assert.match(await P.locator('#app').textContent(), /Gaya hidup/);
+  await shot(P, 'eb-10-tax');
+  await P.goto(URL0 + '#/kalkulator'); await P.waitForSelector('form[data-kal]');
+  await P.fill('form[data-kal] [name=gaji]', '5000'); await P.check('form[data-kal] [name=pencen]');
+  for (const [k] of [['insurans'], ['perubatan'], ['gayahidup'], ['zakat']]) await P.fill(`form[data-kal] [name=${k}]`, '');
+  await P.fill('form[data-kal] [name=bonus]', '');
+  const kh = await P.locator('#kalhasil').textContent();
+  assert.match(kh, /51,000/); assert.match(kh, /1,610/);
+  await shot(P, 'eb-11-kalkulator');
+  ok('Klien buka Info Tax; kalkulator: gaji RM5,000 (pencen) → bercukai RM51,000, cukai RM1,610');
+
+  // 17. Upload resit (gambar & PDF) + ringkasan kategori
+  const png = path.join(DIR, '.resit.png');
+  { const pg = await browser.newPage(); await pg.setViewportSize({ width: 400, height: 500 });
+    await pg.setContent('<div style="font:20px monospace;padding:20px">KLINIK REKAAN<br>Resit #001<br>Jumlah RM 350.00</div>'); await pg.screenshot({ path: png }); await pg.close(); }
+  const pdfR = await pdfKecil('Resit Rekaan', 2);
+  const upload = async (fail, kat, amaun) => {
+    await P.goto(URL0 + '#/resit/baru'); await P.waitForSelector('form[data-f=resit]');
+    await P.setInputFiles('input[name=fail]', fail); await P.waitForSelector('#pratonton img');
+    await P.selectOption('select[name=kategori]', kat); await P.fill('input[name=tarikh]', '2026-03-15'); await P.fill('input[name=amaun]', amaun);
+    await P.click('button:has-text("SIMPAN RESIT")');
+    assert.match(await flash(P), /Resit disimpan/);
+  };
+  await upload(png, 'perubatan', '350');
+  await upload(pdfR, 'gayahidup', '2800');
+  await P.waitForSelector('.li.rs >> nth=1');
+  const rs = await P.locator('#app').textContent();
+  assert.match(rs, /Melebihi had/); assert.match(rs, /2 muka/);
+  const items = (await get(`eb_resit/${tP.localId}/item`, bearer(tP))).body.documents;
+  assert.equal(items.length, 2);
+  assert.equal((await get(`eb_resit/${tP.localId}/item`, bearer(tC))).status, 403);
+  assert.equal((await get(`eb_resit/${tP.localId}/item`, bearer(await login('admin@x.my')))).status, 403);
+  await shot(P, 'eb-12-resit');
+  ok('Upload resit PNG & PDF (2 muka) dengan kategori → bar had; admin/penceramah tidak boleh baca');
+
+  // 18. Buku Resit PDF
+  await P.click('button[data-act=pdfResit]'); await P.waitForSelector('#dlPdf', { timeout: 60000 });
+  const [dl] = await Promise.all([P.waitForEvent('download'), P.click('#dlPdf')]);
+  const buf = fs.readFileSync(await dl.path());
+  assert.equal(buf.slice(0, 4).toString(), '%PDF');
+  const muka = (buf.toString('latin1').match(/\/Type\s*\/Page[^s]/g) || []).length;
+  assert.equal(muka, 4, 'kulit + 3 muka resit');
+  ok('Buku Resit TT2026 dijana: PDF 4 muka (ringkasan + 3 gambar resit)');
+
   console.log(`\nSEMUA ${n} UJIAN LULUS`);
 } catch (e) {
   console.error('\n✗ GAGAL:', e); process.exitCode = 1;
 } finally {
   await browser.close(); server.close();
-  for (const f of fs.readdirSync(DIR)) if (f.startsWith('.') && f.endsWith('.pdf')) fs.unlinkSync(path.join(DIR, f));
+  for (const f of fs.readdirSync(DIR)) if (f.startsWith('.') && /\.(pdf|png)$/.test(f)) fs.unlinkSync(path.join(DIR, f));
 }
