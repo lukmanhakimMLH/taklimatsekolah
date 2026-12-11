@@ -56,6 +56,14 @@ Ebook Percuma → Polisi Takaful FWD → **⭐ Premium Akses** (status akses / p
 - **Arkib**: selepas e-Filing, peserta muat turun PDF tahun lepas → "kosongkan" → gambar dipadam dari server, ringkasan kekal. Admin nampak meter ruang di `#/admin` (pelan percuma 1 GB; jika hampir penuh naik taraf ke Blaze).
 - Rules baharu: `eb_resit`, `eb_ruang`, `eb_taxsaya` – **publish semula `firestore.rules`** di Firebase Console.
 
+## Langkah Seterusnya, Perlindungan Saya & Banner (Fasa 2)
+
+- **🧭 Langkah Seterusnya Anda** (di atas Semakan Gaji): 3 tindakan teratas ikut peraturan tetap: semakan belum siap → gaji MERAH (baca ebook) → CBM ada tunggakan/tindakan (WhatsApp) → gaji MERAH/KUNING (mohon pembiayaan) → kira perlindungan → jurang > RM100k (FWD) → tiada resit tahun ini → belum isi Tax Saya → akaun percuma (Premium) → ebook percuma belum dibaca.
+- **🛡️ Perlindungan Saya** (premium, `#/perlindungan`): Keperluan = gaji setahun × 70% × tahun disara (sehingga anak bongsu 21 tahun, 5–20 tahun; 5 tahun jika ada tanggungan tanpa anak) + baki hutang (automatik dari CBM, tolak akaun penjamin) + RM50,000 × anak + RM10,000. Jurang = keperluan − perlindungan sedia ada − simpanan. Disimpan dalam `eb_lindung/{uid}` (pemilik sahaja). Butang FWD → WhatsApp dengan angka jurang.
+- **Banner** (satu pada satu masa, paling atas): pengumuman admin → Premium Akses tamat ≤ 30 hari → e-Filing (1 Mac – 15 Mei) → *(Fasa 3: mata hampir luput)* → tiada resit baharu 30 hari → arkib resit tahun lepas (Jun – Dis). Butang ✕ menyembunyikan untuk sesi itu sahaja; muncul semula bila apps dibuka lagi.
+- **Admin → Info**: tulis pengumuman (tajuk, teks, pautan `https://` atau `#/…`, tarikh tamat). Disimpan di `eb_meta/pengumuman`.
+- Rules baharu: `eb_lindung`, `eb_meta/pengumuman` – **publish semula `firestore.rules`**.
+
 ## Perlindungan ebook
 
 - PDF **tidak disimpan** dalam repo (repo awam). Admin muat naik terus ke Firebase; setiap halaman disimpan sebagai gambar dan **hanya boleh dibaca** oleh yang layak (dikuatkuasa oleh peraturan Firestore, bukan sekadar sorok butang).

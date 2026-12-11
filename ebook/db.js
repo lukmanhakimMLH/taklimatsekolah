@@ -200,3 +200,12 @@ export const tolakMohon = ic => deleteDoc(d('eb_mohon', ic));
 export const getAktif = async t => data(await getDoc(d('eb_aktif', t)));
 export const buangSlipMohon = ic => updateDoc(d('eb_mohon', ic), { slip: deleteField() });
 export const buangCbmMohon = ic => updateDoc(d('eb_mohon', ic), { cbmData: deleteField() });
+
+// ---------- Perlindungan Saya: kalkulator jurang perlindungan (pemilik sahaja) ----------
+export const lindung = async uid => data(await getDoc(d('eb_lindung', uid)));
+export const lindungSimpan = (uid, v) => setDoc(d('eb_lindung', uid), { ...v, updatedAt: ts() });
+
+// ---------- Pengumuman admin (banner di papan utama) ----------
+export const pengumuman = async () => data(await getDoc(d('eb_meta', 'pengumuman')));
+export const pengumumanSimpan = (v, me) => setDoc(d('eb_meta', 'pengumuman'), { ...v, oleh: me.nama, at: ts() });
+export const pengumumanPadam = () => deleteDoc(d('eb_meta', 'pengumuman'));

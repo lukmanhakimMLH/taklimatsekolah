@@ -248,3 +248,18 @@ body.tertutup .lapor{filter:blur(30px)}
 .pasang{display:flex;align-items:center;gap:10px;background:linear-gradient(135deg,#0a0a0f,#3a2a00);color:#fff;position:relative;padding-right:34px}
 .pasang img{width:44px;height:44px;border-radius:10px;flex:none}.pasang>div{display:flex;flex-direction:column;flex:1}.pasang b{color:#f5c542}.pasang .small{color:#e9e2cc}
 .pasang .btn{width:auto;margin:0;flex:none}.pasang .x{position:absolute;top:6px;right:8px;background:none;border:0;color:#fff;font-size:16px;cursor:pointer}
+/* Fasa 2: langkah seterusnya, banner, perlindungan */
+.langkah{border:1.5px solid var(--gold);background:linear-gradient(180deg,#fffaf0,#fff)}
+.langkah .lk{display:flex;align-items:center;gap:10px;padding:9px 0;border-top:1px dashed var(--line)}.langkah .lk:first-of-type{border-top:0;padding-top:2px}
+.lk-n{flex:none;width:24px;height:24px;border-radius:50%;background:var(--pri);color:#f5c542;font-weight:800;font-size:13px;display:flex;align-items:center;justify-content:center}
+.lk-t{flex:1;font-size:14px}.lk-b{flex:none;background:var(--gold);border-color:var(--gold);color:var(--pri)}
+.banner{display:flex;align-items:center;gap:10px;border-radius:14px;padding:12px 34px 12px 12px;margin-bottom:12px;position:relative;color:#fff;background:linear-gradient(135deg,#14213d,#2c3f6e)}
+.banner .bi{font-size:24px;flex:none}.banner .bt2{flex:1;display:flex;flex-direction:column}.banner .bt2 b{color:#f5c542}.banner .bt2 .small{color:#e8ecf5}
+.banner .chip{flex:none;background:#f5c542;border-color:#f5c542;color:#14213d}
+.banner .x{position:absolute;top:6px;right:8px;background:none;border:0;color:#fff;font-size:16px;cursor:pointer}
+.b-tamat{background:linear-gradient(135deg,#7a1f17,#b4382f)}.b-tax{background:linear-gradient(135deg,#0f6b4f,#1b9e6a)}.b-resit{background:linear-gradient(135deg,#3a2a00,#8a6400)}
+.bt-lindung{background:linear-gradient(135deg,#0a0a0f,#1d3557)}
+.lindung-hero{background:linear-gradient(135deg,#0a0a0f,#1d3557);color:#fff;border:0}.lindung-hero h2{color:#f5c542;margin-top:8px}.lindung-hero .pill{background:#f5c542;color:#0a0a0f}
+.lh-top{text-align:center;padding:6px 0 12px;display:flex;flex-direction:column;gap:2px}.lh-top b{font-size:34px;color:var(--r)}.lh-top.cukup b{color:var(--g)}
+.lh-top span{font-size:13px;color:var(--mute)}.lh-top i{display:block;height:10px;border-radius:6px;background:var(--r2);margin-top:8px;overflow:hidden}.lh-top em{display:block;height:100%;background:var(--g)}
+.ok{color:var(--g)}.bt.kunci.bt-lindung{background:linear-gradient(135deg,#0a0a0f,#1d3557)}
