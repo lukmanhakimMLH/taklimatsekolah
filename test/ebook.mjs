@@ -83,6 +83,7 @@ async function halaman() {
   await c.route(/lukmanhakimmlh\.github\.io\/BIJAKKEWANGAN/, r => r.fulfill({ body: '<h1>Bijak Kewangan</h1>', contentType: 'text/html' }));
   const p = await c.newPage();
   p.on('pageerror', e => console.log('   [pageerror]', e.message));
+  p.on('console', m => { if (m.type() === 'error') console.log('   [console]', m.text().slice(0, 300)); });
   p.on('dialog', d => d.accept());
   return p;
 }
@@ -122,7 +123,7 @@ async function luluskan(ic) {
 }
 async function daftar(p, v, opt = {}) {
   const B = await isiBorang(v, opt);
-  await B.waitForSelector('text=sedang disemak, .flash.err');
+  await B.waitForSelector(':text("sedang disemak"), .flash.err', { timeout: 20000 }).catch(async e => { console.log('MAIN:', (await B.locator('main').textContent()).slice(0, 600)); throw e; });
   if (await B.locator('.flash.err').count()) throw new Error('Borang gagal: ' + await B.locator('.flash.err').textContent());
   await B.context().close();
   const url = await luluskan(v.ic);
