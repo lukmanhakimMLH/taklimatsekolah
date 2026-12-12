@@ -240,6 +240,12 @@ service cloud.firestore {
       allow create, update: if signedIn() && request.auth.uid == uid && ebHas()
         && (ebPenuh() || ebMe().role in ['admin', 'penceramah']) && request.resource.data.keys().size() < 20;
     }
+    // Pencen Saya: maklumat kalkulator pencen – pemilik sahaja (simpan perlukan akses penuh)
+    match /eb_pencen/{uid} {
+      allow read, delete: if signedIn() && request.auth.uid == uid;
+      allow create, update: if signedIn() && request.auth.uid == uid && ebHas()
+        && (ebPenuh() || ebMe().role in ['admin', 'penceramah']) && request.resource.data.keys().size() < 20;
+    }
     // Mata ganjaran (Ajak Rakan): admin rekod (+30 bila rakan jadi Premium, − bila hadiah diserahkan); pemilik baca
     match /eb_mata/{uid}/log/{id} {
       allow read: if signedIn() && (request.auth.uid == uid || ebAdmin());

@@ -275,3 +275,10 @@ body.tertutup .lapor{filter:blur(30px)}
 .gj-kos{font-weight:800;color:var(--y);font-size:14px;margin-top:2px}.gj-h .btn{margin-top:6px}.gj-h .btn:disabled{opacity:.55;cursor:default}
 .gj-sj{padding:8px 0;border-top:1px dashed var(--line);font-size:14px}.gj-sj:first-of-type{border-top:0}
 .b-mata{background:linear-gradient(135deg,#7a1f5c,#d4386f)}
+/* Fasa 3: pencen saya */
+.bt-pencen,.bt.kunci.bt-pencen{background:linear-gradient(135deg,#3a2a00,#a87800)}
+.pencen-hero{background:linear-gradient(135deg,#0a0a0f,#3a2a00);color:#fff;border:0}.pencen-hero h2{color:#f5c542;margin-top:8px}.pencen-hero .pill{background:#f5c542;color:#0a0a0f}
+.pc-skim{display:flex;gap:8px}.pc-skim label.cb{flex:1;margin:0;border:1px solid var(--line);border-radius:10px;padding:10px;background:#fff}
+.pc-top{text-align:center;display:flex;flex-direction:column;align-items:center;gap:2px}.pc-top>b{font-size:38px;color:var(--g)}.pc-top>span{font-size:13px;color:var(--mute)}
+.pc-top .kr3{width:100%;display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-top:10px}
+.pc-banding td{text-align:center}.pc-banding td:first-child{text-align:left}
