@@ -164,9 +164,17 @@ try {
   }
   await K.waitForSelector('.flash:has-text("Rancang Bebas Hutang kini terbuka")');
   await K.waitForSelector('form[data-hutang]');
+  // video kartun cara guna – di atas borang, boleh dimainkan
+  const yVid = (await K.locator('.vh').boundingBox()).y, yForm = (await K.locator('form[data-hutang]').boundingBox()).y;
+  assert.ok(yVid < yForm, 'video sebelum borang');
+  await K.click('.vh-main', { force: true });
+  await K.waitForSelector('.vh.jalan .vh-cap:has-text("Kak Aina")');
+  await K.waitForTimeout(1200);
+  assert.notEqual(await K.locator('.vh-masa').textContent(), '0:00 / 1:20');
+  await K.click('[data-vh-act=togol]'); await K.waitForSelector('.vh.jeda');
   const ebDoc = (await get(`ut_premium/${IC}/data/ebook`)).body.fields;
   assert.ok(ebDoc.snowball.booleanValue && ebDoc.avalanche.booleanValue);
-  ok('Rancang Bebas Hutang dikunci → baca Ebook Snowball (9 muka) & Avalanche (9 muka) → dibuka');
+  ok('Rancang Bebas Hutang dikunci → baca Ebook Snowball (9 muka) & Avalanche (9 muka) → dibuka; video kartun cara guna di atas borang boleh main / jeda');
 
   // 4c2. Rancang Bebas Hutang (dari DSR)
   await K.goto('/klien/?emu#/dsr'); await K.waitForSelector('form[data-dsr]');

@@ -7,6 +7,7 @@ import {
 import * as TAX from '../ebook/tax.js';
 import * as K from './kira-hutang.js';
 import { EBOOK_HUTANG } from './ebook-hutang.js';
+import { videoHtml, pasangVideo } from './video-hutang.js';
 
 // Apps klien untuk pekerja SWASTA (mencarum KWSP): teks pelepasan penjawat awam ditukar.
 const UBAH_PEL = {
@@ -653,6 +654,7 @@ r('/hutang', async () => {
   <p class="small">Bayar <b>minimum</b> untuk semua hutang, kemudian serang satu hutang dengan duit lebih. Bila hutang itu selesai, bayarannya <b>bergolek</b> ke hutang seterusnya.</p>
   <div class="two kaedah2"><div><b>❄️ Snowball</b><span>Baki paling kecil dahulu. Cepat nampak hasil, lebih semangat.</span></div>
     <div><b>⛰️ Avalanche</b><span>Kadar faedah paling tinggi dahulu. Jumlah faedah paling rendah.</span></div></div></div>
+<div class="card vcard"><h3>🎬 Tonton dahulu: cara guna kalkulator</h3>${videoHtml()}</div>
 <form data-hutang class="card" onsubmit="return false">
   <p class="tiny muted">Disimpan dalam akaun anda. <span id="hsimpan" class="ok"></span></p>
   <h2>1 · Senarai hutang</h2>
@@ -664,7 +666,7 @@ r('/hutang', async () => {
 </form>
 <div id="huthasil"></div>
 <p class="tiny muted center">Anggaran panduan sahaja. Faedah dikira bulanan atas baki. Pinjaman kadar flat ditukar kepada kadar efektif anggaran; jumlah sebenar untuk langsai awal ikut penyata bank (rebat / ibra').</p>`,
-  after: () => lukisHutang(C.root.querySelector('form[data-hutang]')) };
+  after: () => { pasangVideo(C.root); lukisHutang(C.root.querySelector('form[data-hutang]')); } };
 });
 ACTS.tambahHutang = () => C.root.querySelector('#hrows').insertAdjacentHTML('beforeend', barisHutang({}));
 ACTS.kaedah = ({ k }) => { pilihKaedah = k; const f = C.root.querySelector('form[data-hutang]'); lukisHutang(f); simpanLewat('hutang', bacaHutang(f), 'hsimpan'); };

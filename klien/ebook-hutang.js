@@ -243,3 +243,4 @@ const AVALANCHE = {
 };
 
 export const EBOOK_HUTANG = { snowball: SNOWBALL, avalanche: AVALANCHE };
+export { AINA, HAFIZ };
