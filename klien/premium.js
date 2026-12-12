@@ -495,16 +495,16 @@ function barisDsr(b = {}) {
       <div>${kad ? `<input name="baki" type="number" step="0.01" min="0" inputmode="decimal" placeholder="Baki kad (RM)" value="${esc(b.baki ?? '')}">`
         : `<input name="ansuran" type="number" step="0.01" min="0" inputmode="decimal" placeholder="Ansuran sebulan (RM)" value="${esc(b.ansuran ?? '')}">`}</div></div>
     ${kad ? `<p class="tiny muted">Bank kira 5% daripada baki (min RM50): <b class="kadAns">${rm(K.ansuranKad(b.baki))}</b> sebulan.</p>` : ''}
-    <label class="cb tiny"><input type="checkbox" name="potongGaji" ${b.potongGaji ? 'checked' : ''}> Dipotong terus dari gaji (ANGKASA / biro)</label>
   </div>`;
 }
 function bacaDsr(f) {
   const g = nm => f.querySelector(`[name=${nm}]`);
   const komitmen = [...f.querySelectorAll('.krow')].map(r0 => {
     const q = nm => r0.querySelector(`[name=${nm}]`);
-    return { jenis: q('jenis').value, nama: q('nama').value.trim(), ansuran: q('ansuran')?.value ?? '', baki: q('baki')?.value ?? '', potongGaji: q('potongGaji').checked };
+    return { jenis: q('jenis').value, nama: q('nama').value.trim(), ansuran: q('ansuran')?.value ?? '', baki: q('baki')?.value ?? '' };
   });
-  return { gaji: g('gaji').value, elaun: g('elaun').value, pencen: g('pencen').checked, pcb: g('pcb').value, lain: g('lain').value, lainMasuk: g('lainMasuk').checked,
+  return { gaji: g('gaji').value, elaun: g('elaun').value, kwsp: g('kwsp').value, kwspMajikan: g('kwspMajikan').value, perkeso: g('perkeso').value, eis: g('eis').value,
+    pcb: g('pcb').value, lain: g('lain').value, lainMasuk: g('lainMasuk').checked,
     komitmen, baru: { amaun: g('b_amaun').value, kadar: g('b_kadar').value, tahun: g('b_tahun').value, jenis: g('b_jenis').value } };
 }
 function lukisBarisDsr(f, ubah) {
@@ -524,9 +524,13 @@ r('/dsr', async () => {
   <p class="tiny muted">Disimpan dalam akaun anda. <span id="dsimpan" class="ok"></span></p>
   <h2>1 · Pendapatan sebulan</h2>
   <div class="two"><div>${nIn('gaji', 'Gaji pokok (RM)', p.gaji)}</div><div>${nIn('elaun', 'Elaun tetap (RM)', p.elaun)}</div></div>
-  <label class="cb"><input type="checkbox" name="pencen" ${p.pencen ?? true ? 'checked' : ''}> Penjawat awam berpencen (tiada KWSP)</label>
-  ${nIn('pcb', 'PCB / cukai bulanan (RM) – lihat slip gaji', p.pcb)}
-  <p class="tiny muted">KWSP 11%, PERKESO 0.5% & SIP 0.2% dikira automatik.</p>
+  <div class="amaran-m">⚠️ <b>OT dan elaun yang tidak tetap tidak dikira.</b> Jumlahnya tidak konsisten setiap bulan, jadi bank tidak mengambil kira dalam DSR. Masukkan elaun tetap sahaja.</div>
+  <h2>Potongan gaji <span class="tiny muted">(ikut slip gaji)</span></h2>
+  <div class="two"><div>${nIn('kwsp', 'KWSP – bahagian anda (RM)', p.kwsp)}</div><div>${nIn('kwspMajikan', 'KWSP – bahagian majikan (RM)', p.kwspMajikan)}</div></div>
+  <p class="tiny muted">Bahagian majikan untuk rujukan sahaja – tidak dipotong dari gaji anda.</p>
+  <div class="two"><div>${nIn('perkeso', 'PERKESO (RM)', p.perkeso)}</div><div>${nIn('eis', 'SIP / EIS (RM)', p.eis)}</div></div>
+  ${nIn('pcb', 'PCB / cukai bulanan (RM)', p.pcb)}
+  <h2>Pendapatan lain</h2>
   ${nIn('lain', 'Pendapatan lain tetap (sewa, sampingan) (RM)', p.lain)}
   <label class="cb tiny"><input type="checkbox" name="lainMasuk" ${p.lainMasuk ? 'checked' : ''}> Kira pendapatan lain dalam DSR (perlu bukti, cth penyata bank)</label>
   <h2>2 · Komitmen hutang bulanan</h2>
@@ -563,9 +567,10 @@ function lukisDsr(f) {
   ${ada ? `<div class="dsr-baru" style="--z:${k.zonBaru.c}"><span>Selepas pinjaman baru (ansuran ${rm(k.baru)} sebulan)</span><b>${pct(k.dsrBaru)} · ${k.zonBaru.t}</b>${meterDsr(k.dsrBaru, k.zonBaru)}</div>` : ''}
   <table class="tb">
     <tr><td>Gaji kasar</td><td>${rm(k.kasar)}</td></tr>
-    ${k.wajib.kwsp ? `<tr class="mu"><td>− KWSP 11%</td><td>${rm(k.wajib.kwsp)}</td></tr>` : ''}
-    <tr class="mu"><td>− PERKESO</td><td>${rm(k.wajib.perkeso)}</td></tr><tr class="mu"><td>− SIP / EIS</td><td>${rm(k.wajib.eis)}</td></tr>
+    ${k.wajib.kwsp ? `<tr class="mu"><td>− KWSP (bahagian anda)</td><td>${rm(k.wajib.kwsp)}</td></tr>` : ''}
+    ${k.wajib.perkeso ? `<tr class="mu"><td>− PERKESO</td><td>${rm(k.wajib.perkeso)}</td></tr>` : ''}${k.wajib.eis ? `<tr class="mu"><td>− SIP / EIS</td><td>${rm(k.wajib.eis)}</td></tr>` : ''}
     ${k.pcb ? `<tr class="mu"><td>− PCB</td><td>${rm(k.pcb)}</td></tr>` : ''}
+    ${k.kwspMajikan ? `<tr class="mu"><td>KWSP majikan (rujukan, tidak ditolak)</td><td>${rm(k.kwspMajikan)}</td></tr>` : ''}
     ${k.lain ? `<tr class="mu"><td>+ Pendapatan lain</td><td>${rm(k.lain)}</td></tr>` : ''}
     <tr class="tot"><td>Gaji bersih</td><td>${rm(k.bersih)}</td></tr>
     ${k.rows.filter(x => x.bulanan).map(x => `<tr class="mu"><td>${esc(x.nama || K.JENIS_KOMITMEN.find(j => j.id === x.jenis)?.t)}</td><td>${rm(x.bulanan)}</td></tr>`).join('')}
@@ -575,9 +580,6 @@ function lukisDsr(f) {
   <div class="ruang2"><div><span>Boleh tambah ansuran (had 60%)</span><b>${rm(k.ruang60)}</b><small>≈ pinjaman ${rm0(k.maks60)}</small></div>
     <div><span>Boleh tambah ansuran (had 70%)</span><b>${rm(k.ruang70)}</b><small>≈ pinjaman ${rm0(k.maks70)}</small></div></div>
   <p class="tiny muted">Anggaran pinjaman maksimum guna kadar ${a.kadar}% ${jenisT}, ${a.tahun} tahun${ada ? ' (ikut pinjaman baru anda)' : ' – isi bahagian 3 untuk tukar andaian'}.</p>
-  ${v.pencen ? `<div class="pgaji ${k.potongGajiPct > 60 ? 'lebih' : ''}"><b>Had potongan gaji penjawat awam</b>
-    <span>Jumlah potongan dari gaji ${rm(k.potongGaji)} = <b>${pct(k.potongGajiPct)}</b> daripada gaji kasar (had 60%, gaji bersih mesti kekal sekurang-kurangnya 40%).</span>
-    ${k.potongGajiPct > 60 ? '<span class="warn">⚠️ Melebihi had 60% – potongan baru melalui ANGKASA mungkin tidak dapat diproses.</span>' : `<span>Baki ruang potongan: <b>${rm(Math.max(0, k.kasar * 0.6 - k.potongGaji))}</b> sebulan.</span>`}</div>` : ''}
   <div class="tip">${k.dsr >= 70 ? '🔴 DSR sangat tinggi. Utamakan langsai hutang kecil / faedah tinggi sebelum memohon pinjaman baru.' : k.dsr >= 60 ? '🟠 Kebanyakan bank berhenti meluluskan pada 60%–70%. Kurangkan komitmen dahulu.' : k.dsr >= 40 ? '🟡 Masih boleh, tetapi berhati-hati menambah hutang. Elak kad kredit & PayLater baru.' : '🟢 DSR sihat. Kekalkan bawah 40% untuk ruang kewangan kecemasan.'}</div>`;
 }
 ACTS.keHutang = async () => {

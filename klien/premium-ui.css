@@ -52,8 +52,7 @@
 .pv .ruang2 span{font-size:11.5px;color:var(--mute)}
 .pv .ruang2 b{font-size:17px;color:var(--pri)}
 .pv .ruang2 small{font-size:11.5px;color:var(--ink)}
-.pv .pgaji{margin-top:10px;border-radius:12px;padding:10px 12px;background:var(--g2);display:flex;flex-direction:column;gap:3px;font-size:13px}
-.pv .pgaji.lebih{background:var(--r2)}
+.pv .amaran-m{margin-top:12px;border:1.5px solid #e0a39c;background:var(--r2);color:#8f241b;border-radius:12px;padding:10px 12px;font-size:13px}
 .pv .tip{margin-top:10px;background:var(--gold2);border-radius:12px;padding:10px 12px;font-size:13.5px}
 .pv .tb td:last-child{text-align:right;white-space:nowrap}
 /* keputusan hutang */

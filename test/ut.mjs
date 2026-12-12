@@ -128,26 +128,28 @@ try {
   // 4b. Kira DSR
   await K.goto('/klien/?emu#/dsr'); await K.waitForSelector('form[data-dsr]');
   await K.fill('[name=gaji]', '5000'); await K.fill('[name=elaun]', '600'); await K.fill('[name=pcb]', '120');
+  await K.fill('[name=kwsp]', '616'); await K.fill('[name=kwspMajikan]', '728'); await K.fill('[name=perkeso]', '28'); await K.fill('[name=eis]', '11.20');
+  for (const t of ['Penjawat awam berpencen', 'ANGKASA']) assert.equal(await K.locator(`.pv :text("${t}")`).count(), 0, t);
+  assert.match(await K.locator('.amaran-m').textContent(), /OT dan elaun yang tidak tetap tidak dikira/);
   const baris = K.locator('.krow').first();
   await baris.locator('[name=nama]').fill('Bank Rakyat'); await baris.locator('[name=ansuran]').fill('900');
-  await baris.locator('[name=potongGaji]').check();
   await K.click('[data-act=tambahDsr]');
   const b2 = K.locator('.krow').nth(1);
   await b2.locator('[name=jenis]').selectOption('kad');
   await K.locator('.krow').nth(1).locator('[name=baki]').fill('4000');
-  // bersih = 5600 - 28 - 11.2 - 120 = 5440.80 ; komitmen = 900 + 200 = 1100 ; DSR 20.2%
-  await K.waitForSelector('.dsr-top b:text("20.2%")');
+  // bersih = 5600 - 616 - 28 - 11.2 - 120 = 4824.80 (KWSP majikan tidak ditolak) ; komitmen = 900 + 200 = 1100 ; DSR 22.8%
+  await K.waitForSelector('.dsr-top b:text("22.8%")');
   assert.match(await K.locator('.dsr-top').textContent(), /Sihat/i);
   await K.fill('[name=b_amaun]', '50000'); await K.fill('[name=b_kadar]', '4'); await K.fill('[name=b_tahun]', '5');
-  // ansuran flat = (50000 + 50000×4%×5)/60 = 1000 → DSR 38.6%
-  await K.waitForSelector('.dsr-baru:has-text("38.6%")');
-  assert.match(await K.locator('.pgaji').textContent(), /Had potongan gaji/);
+  // ansuran flat = (50000 + 50000×4%×5)/60 = 1000 → DSR 43.5%
+  await K.waitForSelector('.dsr-baru:has-text("43.5%")');
+  assert.match(await K.locator('.dsr-baru').textContent(), /Berhati-hati/);
   await K.waitForSelector('#dsimpan:text("Disimpan")');
   const dsrDoc = (await get(`ut_premium/${IC}/data/dsr`)).body.fields;
   assert.equal(dsrDoc.gaji.stringValue, '5000');
   assert.equal(dsrDoc.komitmen.arrayValue.values.length, 2);
   if (SHOTS) await K.screenshot({ path: path.join(SHOTS, 'klien-dsr.png'), fullPage: true });
-  ok('Kira DSR: gaji bersih, kad kredit 5%, DSR 20.2% (Sihat) → 38.6% selepas pinjaman baru; disimpan');
+  ok('Kira DSR: potongan KWSP / PERKESO / SIP diisi sendiri, amaran OT, kad kredit 5%, DSR 22.8% (Sihat) → 43.5% selepas pinjaman baru; disimpan');
 
   // 4c. Rancang Bebas Hutang (dari DSR)
   await K.click('[data-act=keHutang]'); await K.waitForSelector('form[data-hutang]');
