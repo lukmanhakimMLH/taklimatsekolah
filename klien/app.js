@@ -49,7 +49,7 @@ async function daftar(icM, telM, pw, pw2) {
 }
 
 function lukisAuth() {
-  $('hi').textContent = 'Portfolio unit trust'; $('hello').textContent = 'Pelaburan Saya';
+  $('welcome').hidden = true;
   const d = modAuth === 'daftar';
   root.innerHTML = `<div class="auth"><div class="card">
     <div class="tabs2"><button data-m="masuk" class="${d ? '' : 'on'}">Log masuk</button><button data-m="daftar" class="${d ? 'on' : ''}">Daftar</button></div>
@@ -155,7 +155,7 @@ let D = null, tab = 'home', henti = null;
 
 function lukisApp() {
   const nama = D.nama || '';
-  $('hi').textContent = 'Selamat datang,'; $('hello').textContent = nama;
+  $('welcome').hidden = false; $('hi').textContent = 'Selamat datang,'; $('hello').textContent = nama;
   const ini = nama.split(/\s+/).filter(w => w && !/^(bin|binti|bt|b\.?|a\/[lp])$/i.test(w)).map(w => w[0]).slice(0, 2).join('').toUpperCase();
   const icP = D.ic.replace(/^(\d{6})(\d{2})(\d{4})$/, '$1-$2-$3');
   root.innerHTML = `<main>

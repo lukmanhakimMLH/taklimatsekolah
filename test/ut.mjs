@@ -16,7 +16,7 @@ const SHOTS = process.env.SHOTS || '';
 let n = 0;
 const ok = m => console.log(`  ✓ ${++n}. ${m}`);
 
-const MIME = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.webmanifest': 'application/json', '.png': 'image/png' };
+const MIME = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.webmanifest': 'application/json', '.png': 'image/png', '.svg': 'image/svg+xml' };
 const server = http.createServer((req, res) => {
   const f = path.join(ROOT, decodeURIComponent(req.url.split('?')[0]).replace(/\/$/, '/index.html'));
   if (!f.startsWith(ROOT) || !fs.existsSync(f)) { res.writeHead(404); return res.end(); }
@@ -91,6 +91,8 @@ try {
   // 2. Klien daftar: telefon salah ditolak; betul berjaya
   const K = await halaman();
   await K.goto('/klien/?emu');
+  await K.waitForSelector('#aIc');
+  if (SHOTS) await K.screenshot({ path: path.join(SHOTS, 'klien-login.png') });
   await K.click('.tabs2 button[data-m="daftar"]');
   await K.fill('#aIc', '900101-01-1234'); await K.fill('#aTel', '0129999999'); await K.fill('#aPw', 'klien123'); await K.fill('#aPw2', 'klien123');
   await K.click('#aBtn');
