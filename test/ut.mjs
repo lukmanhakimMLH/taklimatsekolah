@@ -115,7 +115,8 @@ try {
 
   // 4. Menu
   await K.click('nav.menu button[data-t="ebook"]'); await K.waitForSelector('text=Akan datang');
-  await K.click('nav.menu button[data-t="lain"]'); await K.waitForSelector('text=WhatsApp agent');
+  await K.click('nav.menu button[data-t="lain"]'); await K.waitForSelector('#keluar');
+  assert.equal(await K.locator('text=Agent anda').count(), 0);
   await K.click('nav.menu button[data-t="home"]'); await K.waitForSelector('.fund');
   ok('Butang Home / Ebook / Tax / Lain berfungsi');
 

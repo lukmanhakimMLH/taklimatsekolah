@@ -204,14 +204,7 @@ function home() {
 }
 
 function lain() {
-  const a = D.agent || {};
-  let wa = String(a.tel || '').replace(/\D/g, ''); if (wa.startsWith('0')) wa = '6' + wa;
-  return `<div class="card"><h3 style="margin-top:0">Agent anda</h3>
-      <div class="row"><span>Nama</span><b>${esc(a.nama || '–')}</b></div>
-      <div class="row"><span>Telefon</span><b>${esc(a.tel || '–')}</b></div>
-      ${wa ? `<a class="btn wa" style="display:block;text-align:center;text-decoration:none" href="https://wa.me/${wa}" target="_blank" rel="noopener">💬 WhatsApp agent</a>` : ''}
-    </div>
-    <div class="card"><button class="btn alt" id="keluar" style="margin-top:0">Log keluar</button></div>`;
+  return `<div class="card"><button class="btn alt" id="keluar" style="margin-top:0">Log keluar</button></div>`;
 }
 
 /* ================= SESI ================= */
