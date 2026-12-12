@@ -1,5 +1,5 @@
 // Financial Apps – ebook & semakan untuk peserta taklimat penjawat awam (hash router, tanpa server)
-import * as DB from './db.js?v=9';
+import * as DB from './db.js?v=10';
 import { KOD } from './kod-organisasi.js?v=1';
 import * as TAX from './tax.js?v=1';
 import { CSS as LAP_CSS, CSS_SP, laporanCbm, laporanSpekar, meter, analisis as analisisCbm, TAHAP as TAHAP_CBM, SEBAB, BAND } from './laporan.js?v=3';
@@ -12,7 +12,8 @@ const BUTANG = [
   { id: 'tax', ikon: '🧾', tajuk: 'Info Tax', sub: 'Faham cukai, pelepasan & dokumen', href: '#/tax', kunci: true },
   { id: 'resit', ikon: '📂', tajuk: 'Simpan Segala Resit Di Sini', sub: 'Resit untuk declare tax nanti', href: '#/resit', kunci: true },
   { id: 'taxsaya', ikon: '🧮', tajuk: 'Tax Saya', sub: 'Kira cukai & rekod resit anda', href: '#/tax-saya', kunci: true, lebar: true },
-  { id: 'lindung', ikon: '🛡️', tajuk: 'Perlindungan Saya', sub: 'Berapa perlindungan keluarga anda perlu?', href: '#/perlindungan', kunci: true, lebar: true },
+  { id: 'lindung', ikon: '🛡️', tajuk: 'Perlindungan Saya', sub: 'Jurang perlindungan keluarga', href: '#/perlindungan', kunci: true },
+  { id: 'pencen', ikon: '🏛️', tajuk: 'Pencen Saya', sub: 'Anggaran pencen, ganjaran & GCR', href: '#/pencen', kunci: true },
   { id: 'buku', ikon: '📚', tajuk: 'Buku Digital Premium', sub: 'Banyak buku digital untuk anda akses', href: '#/premium', kunci: true, lebar: true },
   ...(CFG.butang || []),
 ];
@@ -233,7 +234,7 @@ ACTS.kunci = ({ apa }) => {
   <p>Maaf, anda belum subscribe mana-mana <b>plan takaful</b> lagi.</p>
   <p>Jika nak, sila <b>subscribe sekali sahaja</b> atau <b>bayar RM${HARGA}</b> untuk akses selama <b>setahun</b>.</p>
   <ul class="ul">
-    <li>Buku Digital Premium (semua ebook premium)</li><li>Apps Kewangan Anda</li><li>Info Tax</li><li>Tax Saya (kalkulator cukai)</li><li>Simpan resit cukai</li><li>Perlindungan Saya (jurang perlindungan keluarga)</li>
+    <li>Buku Digital Premium (semua ebook premium)</li><li>Apps Kewangan Anda</li><li>Info Tax</li><li>Tax Saya (kalkulator cukai)</li><li>Simpan resit cukai</li><li>Perlindungan Saya (jurang perlindungan keluarga)</li><li>Pencen Saya (anggaran pencen & ganjaran)</li>
   </ul>
   ${waTakaful ? `<a class="btn" href="${esc(waTakaful)}" target="_blank" rel="noopener">Saya nak subscribe plan takaful</a>` : ''}
   ${CFG.pautanBayar ? `<a class="btn gold" href="${esc(CFG.pautanBayar)}" target="_blank" rel="noopener">Bayar RM${HARGA} (akses 1 tahun)</a>`
@@ -435,7 +436,7 @@ ACTS.premiumAkses = () => {
   if (!aksesPenuh(me)) return ACTS.kunci({ apa: 'Premium Akses' });
   modal(`<div class="mic">⭐</div><h3>Premium Akses anda aktif</h3>
   <p>${me.akses === 'klien' ? 'Anda <b>klien takaful</b> – akses penuh <b>tanpa had masa</b>.' : bayarAktif(me) ? `Akses penuh sah sehingga <b>${tarikh(me.aksesHingga)}</b>.` : 'Akaun staf – akses penuh.'}</p>
-  <ul class="ul"><li>Apps Kewangan Anda</li><li>Info Tax</li><li>Simpan resit cukai</li><li>Tax Saya (kalkulator cukai)</li><li>Perlindungan Saya</li><li>Buku Digital Premium</li></ul>`);
+  <ul class="ul"><li>Apps Kewangan Anda</li><li>Info Tax</li><li>Simpan resit cukai</li><li>Tax Saya (kalkulator cukai)</li><li>Perlindungan Saya</li><li>Pencen Saya</li><li>Buku Digital Premium</li></ul>`);
 };
 r('/premium', async () => {
   if (kunciPenuh('Buku Digital Premium')) return;
@@ -1842,3 +1843,96 @@ ACTS.serahTebus = async ({ id }) => {
   await DB.serahTebus(t, me); setFlash(`${t.t} ditanda diserahkan. ${t.mata} mata ditolak.`); route();
 };
 ACTS.batalTebus = async ({ id }) => { await DB.batalTebus(id); setFlash('Permintaan dibatalkan.'); route(); };
+
+// ================= FASA 3: PENCEN SAYA (premium, penjawat berpencen sahaja) – ANGGARAN =================
+// Formula (Portal Pencen JPA): pencen = bulan ÷ 600 × gaji akhir (maks 360 bulan = 60%); ganjaran = 7.5% × bulan × gaji akhir (maks 360 bulan);
+// GCR = (gaji akhir + elaun tetap) ÷ 30 × hari cuti (maks 150). Bawah 10 tahun (120 bulan): tiada pencen bulanan, ganjaran sahaja.
+// Bersara pilihan: umur ≥ 40 & ≥ 10 tahun. Pencen bulanan bersara pilihan mula umur 55 (lantikan ≥ 12/4/1991).
+const PC = { maksBulan: 360, minBulan: 120, maksCuti: 150, wajib: 60 };
+function lahirIc(ic) {
+  const th = tahunLahir(ic); if (!th) return null;
+  const d = new Date(th, Number(ic.slice(2, 4)) - 1, Number(ic.slice(4, 6)));
+  return isNaN(d) || d.getMonth() !== Number(ic.slice(2, 4)) - 1 ? null : d;
+}
+const tambahTahun = (d, n) => new Date(d.getFullYear() + n, d.getMonth(), d.getDate());
+const bezaBulan = (a, b) => (b.getFullYear() - a.getFullYear()) * 12 + (b.getMonth() - a.getMonth()) - (b.getDate() < a.getDate() ? 1 : 0);
+function kiraPencen(v, ic, umurBersara = Number(v.umur) || PC.wajib, kini = new Date()) {
+  const lahir = lahirIc(ic), lantik = v.lantik ? new Date(v.lantik + 'T00:00:00') : null;
+  if (!lahir || !lantik || isNaN(lantik)) return null;
+  const bersara = tambahTahun(lahir, umurBersara), bulan = Math.max(0, bezaBulan(lantik, bersara)), kira = Math.min(bulan, PC.maksBulan);
+  const tahunLagi = Math.max(0, Math.floor((bersara - kini) / (365.25 * 864e5)));
+  const gajiAkhir = (Number(v.gaji) || 0) * Math.pow(1 + (Number(v.naik) || 0) / 100, tahunLagi), elaun = Number(v.elaun) || 0;
+  const layak = bulan >= PC.minBulan, pilihan = umurBersara < PC.wajib;
+  const bolehPilihan = !pilihan || (umurBersara >= 40 && layak);
+  const awal = lantik < new Date('1991-04-12T00:00:00'), perempuan = Number(String(ic).slice(-1)) % 2 === 0;
+  const umurMula = !pilihan ? umurBersara : Math.max(umurBersara, awal ? (perempuan ? 45 : 50) : 55);
+  const pencenBln = layak ? kira / 600 * gajiAkhir : 0;
+  return { lahir, lantik, bersara, umurBersara, bulan, kira, tahunLagi, gajiAkhir, elaun, layak, pilihan, bolehPilihan, umurMula, mula: tambahTahun(lahir, umurMula),
+    pencen: pencenBln, peratus: layak ? kira / 600 * 100 : 0, ganjaran: 0.075 * kira * gajiAkhir,
+    gcr: (gajiAkhir + elaun) / 30 * Math.min(Number(v.cuti) || 0, PC.maksCuti), jurang: gajiAkhir + elaun - pencenBln };
+}
+const MEDAN_P = ['skim', 'lantik', 'umur', 'gaji', 'naik', 'elaun', 'cuti'];
+r('/pencen', async () => {
+  if (kunciPenuh('Pencen Saya')) return;
+  const [sm, s] = await Promise.all([semakan || DB.getSemakan(me.ic).catch(() => null), DB.pencen(me.id).catch(() => null)]);
+  const p = s || {}, lahir = lahirIc(me.ic);
+  const nb = (n, l, v, x = '') => `<label for="pc-${n}">${l}</label><input id="pc-${n}" name="${n}" type="number" min="0" inputmode="decimal" value="${esc(v ?? '')}" ${x}>`;
+  return { title: 'Pencen Saya', back: '#/', body: `
+<div class="card pencen-hero"><span class="pill">🏛️ PENCEN SAYA · ANGGARAN</span><h2>Berapa pencen saya nanti?</h2>
+  <p class="small">Anggaran pencen bulanan, ganjaran dan gantian cuti rehat (GCR) untuk penjawat awam dalam skim pencen.</p></div>
+<form data-pencen class="card" onsubmit="return false">
+  <p class="tiny muted">Disimpan dalam akaun anda. <span id="pcsimpan" class="ok"></span></p>
+  <label>Adakah anda dalam skim pencen?</label>
+  <div class="seg pc-skim"><label class="cb"><input type="radio" name="skim" value="ya" ${p.skim !== 'tidak' ? 'checked' : ''}> Ya, berpencen</label><label class="cb"><input type="radio" name="skim" value="tidak" ${p.skim === 'tidak' ? 'checked' : ''}> Tidak (KWSP)</label></div>
+  <div id="pcMedan">
+  <div class="two"><div><label>Tarikh lahir (dari IC)</label><input readonly value="${lahir ? tarikh(lahir) : '-'}"></div>
+    <div><label for="pc-lantik">Tarikh lantikan berpencen</label><input id="pc-lantik" name="lantik" type="date" value="${esc(p.lantik || '')}"></div></div>
+  <label for="pc-umur">Umur bersara</label><select id="pc-umur" name="umur">${Array.from({ length: 21 }, (_, i) => 60 - i).map(u => `<option value="${u}" ${Number(p.umur || 60) === u ? 'selected' : ''}>${u} tahun${u === 60 ? ' (wajib)' : ' (bersara awal / pilihan)'}</option>`).join('')}</select>
+  <div class="two"><div>${nb('gaji', 'Gaji pokok sekarang (RM)', p.gaji ?? '', 'step="0.01"')}</div><div>${nb('naik', 'Kenaikan gaji setahun (%)', p.naik ?? 3, 'step="0.1" max="20"')}</div></div>
+  <div class="two"><div>${nb('elaun', 'Elaun tetap sebulan (RM)', p.elaun ?? '', 'step="0.01"')}</div><div>${nb('cuti', 'Cuti rehat terkumpul (hari)', p.cuti ?? '', 'step="1" max="400"')}</div></div>
+  <p class="tiny muted">Gaji pokok sahaja (bukan jumlah pendapatan)${adaGaji(sm) ? `. Jumlah pendapatan dalam Semakan Gaji anda: ${rm(sm.pendapatan)}` : ''}. GCR dikira maksimum 150 hari.</p>
+  </div>
+</form>
+<div id="pchasil"></div>
+<p class="tiny muted center"><b>ANGGARAN – rujuk JPA / KWAP untuk angka rasmi.</b> Formula: pencen = bulan perkhidmatan ÷ 600 × gaji akhir (maks 360 bulan, 60%); ganjaran = 7.5% × bulan × gaji akhir; GCR = (gaji akhir + elaun tetap) ÷ 30 × hari cuti (maks 150). Gaji akhir dianggar daripada kenaikan tahunan; pencen sebenar mungkin menggunakan gaji akhir bersamaan (SSPA).</p>` };
+});
+function lukisPencen(f) {
+  const v = Object.fromEntries(new FormData(f)), el = document.getElementById('pchasil'); if (!el) return;
+  f.querySelector('#pcMedan').hidden = v.skim === 'tidak';
+  if (v.skim === 'tidak') { el.innerHTML = '<div class="card center"><div class="mic">ℹ️</div><p><b>Kalkulator ini untuk penjawat dalam skim pencen sahaja.</b></p><p class="small muted">Untuk ahli KWSP, rancang persaraan dalam Apps Kewangan Anda.</p><a class="btn sm" href="#/rancang">Apps Kewangan Anda</a></div>'; return; }
+  const k = kiraPencen(v, me.ic);
+  if (!k || !Number(v.gaji)) { el.innerHTML = '<div class="card"><p class="muted center">Isi tarikh lantikan dan gaji pokok untuk melihat anggaran.</p></div>'; return; }
+  const banding = [...new Set([55, 58, 60, k.umurBersara])].sort((a, b) => a - b).map(u => ({ u, x: kiraPencen(v, me.ic, u) }));
+  const wa = waLink(`Salam, saya ${me.nama}. Anggaran pencen saya ${rm0(k.pencen)} sebulan (jurang ${rm0(k.jurang)} berbanding gaji akhir). Saya nak rancang persaraan.`);
+  el.innerHTML = `${!k.bolehPilihan ? `<div class="flash err">Bersara pilihan memerlukan umur sekurang-kurangnya 40 tahun dan 10 tahun perkhidmatan (anda: ${Math.floor(k.bulan / 12)} tahun ${k.bulan % 12} bulan).</div>` : ''}
+<div class="card pc-top"><span class="pill">ANGGARAN</span><span>Pencen bulanan${k.pilihan ? ` (mula umur ${k.umurMula})` : ''}</span><b>${k.layak ? rm0(k.pencen) : 'Tidak layak'}</b>
+  <span>${k.layak ? `${pct(k.peratus)} daripada gaji akhir ${rm0(k.gajiAkhir)}` : 'Perkhidmatan kurang 10 tahun: tiada pencen bulanan, ganjaran sahaja'}</span>
+  <div class="kr3"><div><span>Ganjaran</span><b>${rm0(k.ganjaran)}</b></div><div><span>GCR</span><b>${rm0(k.gcr)}</b></div><div><span>Sekali bayar</span><b>${rm0(k.ganjaran + k.gcr)}</b></div></div></div>
+<div class="card"><table class="tb">
+  <tr><td>Tarikh bersara (umur ${k.umurBersara})</td><td>${tarikh(k.bersara)}</td></tr>
+  <tr><td>Tempoh perkhidmatan</td><td>${Math.floor(k.bulan / 12)} thn ${k.bulan % 12} bln (${k.bulan} bulan)</td></tr>
+  <tr class="mu"><td>Bulan dikira (maks 360)</td><td>${k.kira}</td></tr>
+  <tr><td>Anggaran gaji akhir (${k.tahunLagi} tahun lagi)</td><td>${rm(k.gajiAkhir)}</td></tr>
+  <tr><td>Pencen bulanan (${k.kira} ÷ 600 × gaji akhir)</td><td>${rm(k.pencen)}</td></tr>
+  <tr><td>Ganjaran (7.5% × ${k.kira} × gaji akhir)</td><td>${rm(k.ganjaran)}</td></tr>
+  <tr><td>GCR ((gaji akhir + elaun) ÷ 30 × ${Math.min(Number(v.cuti) || 0, PC.maksCuti)} hari)</td><td>${rm(k.gcr)}</td></tr>
+  ${k.pilihan ? `<tr class="mu"><td>Ganjaran & GCR dibayar</td><td>${tarikh(k.bersara)}</td></tr><tr class="mu"><td>Pencen bulanan mula</td><td>${tarikh(k.mula)}</td></tr>` : ''}
+</table></div>
+<div class="card"><h3>Bandingkan umur bersara</h3><table class="tb pc-banding"><tr class="hd"><td>Umur</td><td>Bulan</td><td>Pencen</td><td>Ganjaran</td></tr>
+  ${banding.map(({ u, x }) => `<tr class="${u === k.umurBersara ? 'tot' : ''}"><td>${u}</td><td>${x.kira}</td><td>${x.layak && x.bolehPilihan ? rm0(x.pencen) : '-'}</td><td>${x.bolehPilihan ? rm0(x.ganjaran) : '-'}</td></tr>`).join('')}</table></div>
+${k.layak ? `<div class="card pc-jurang"><h3>Jurang pendapatan selepas bersara</h3>
+  <p>Pendapatan bulanan turun daripada <b>${rm0(k.gajiAkhir + k.elaun)}</b> kepada <b>${rm0(k.pencen)}</b>: kurang <b class="warn">${rm0(k.jurang)}</b> sebulan (${pct(k.jurang / (k.gajiAkhir + k.elaun) * 100)}).</p>
+  <div class="two"><a class="btn sm" href="#/rancang">📈 Rancang di Apps Kewangan</a>${wa ? `<a class="btn sm gold" id="pcfwd" href="${esc(wa)}" target="_blank" rel="noopener">🛡️ Bincang dengan kami</a>` : ''}</div></div>` : ''}`;
+}
+let pencenTimer = null;
+function simpanPencen(f) {
+  clearTimeout(pencenTimer);
+  pencenTimer = setTimeout(async () => {
+    const fd = new FormData(f), v = {};
+    MEDAN_P.forEach(k => { const x = fd.get(k) ?? ''; v[k] = ['skim', 'lantik'].includes(k) ? x : (x === '' ? '' : Number(x) || 0); });
+    const t = document.getElementById('pcsimpan');
+    try { await DB.pencenSimpan(me.id, v); if (t) t.textContent = '✓ Disimpan'; } catch (e) { console.warn(e); if (t) t.textContent = '⚠️ Gagal simpan'; }
+  }, 600);
+}
+['input', 'change'].forEach(ev => document.addEventListener(ev, e => { const f = e.target.closest?.('form[data-pencen]'); if (f) { lukisPencen(f); simpanPencen(f); } }));
+new MutationObserver(() => { const f = $app.querySelector('form[data-pencen]:not([data-siap])'); if (f) { f.dataset.siap = 1; lukisPencen(f); } }).observe($app, { childList: true });

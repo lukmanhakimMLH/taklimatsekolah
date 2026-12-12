@@ -74,6 +74,15 @@ Ebook Percuma → Polisi Takaful FWD → **⭐ Premium Akses** (status akses / p
 - **Admin → Mata**: senarai tebusan menunggu (dengan baki mata), butang ✅ Diserahkan (mata ditolak) / Batal, dan senarai Perujuk Terbanyak.
 - Rules baharu: `eb_mata`, `eb_tebus` – **publish semula `firestore.rules`**.
 
+## Pencen Saya (Fasa 3, premium – ANGGARAN)
+
+- `#/pencen`, untuk penjawat dalam skim pencen sahaja (jawab "Tidak" → mesej & pautan Apps Kewangan).
+- Input: tarikh lantikan berpencen, umur bersara (40–60), gaji pokok, kenaikan % setahun, elaun tetap, cuti terkumpul. Tarikh lahir diambil dari IC. Disimpan dalam `eb_pencen/{uid}` (pemilik sahaja).
+- Formula (Portal Pencen JPA): pencen = bulan ÷ 600 × gaji akhir (maks 360 bulan = 60%); ganjaran = 7.5% × bulan × gaji akhir (maks 360 bulan); GCR = (gaji akhir + elaun) ÷ 30 × hari cuti (maks 150).
+- Bawah 10 tahun: tiada pencen bulanan (ganjaran sahaja). Bersara pilihan: umur ≥ 40 & ≥ 10 tahun; pencen bulanan mula umur 55 (lantikan ≥ 12/4/1991), ganjaran & GCR pada tarikh bersara.
+- Perbandingan umur 55/58/60, jurang pendapatan → Apps Kewangan / WhatsApp. Label "ANGGARAN – rujuk JPA / KWAP" sentiasa dipapar.
+- Rules baharu: `eb_pencen` – **publish semula `firestore.rules`**.
+
 ## Perlindungan ebook
 
 - PDF **tidak disimpan** dalam repo (repo awam). Admin muat naik terus ke Firebase; setiap halaman disimpan sebagai gambar dan **hanya boleh dibaca** oleh yang layak (dikuatkuasa oleh peraturan Firestore, bukan sekadar sorok butang).

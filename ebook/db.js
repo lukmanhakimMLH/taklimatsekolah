@@ -234,3 +234,7 @@ export async function serahTebus(t, me) {
   await b.commit();
 }
 export const batalTebus = id => deleteDoc(d('eb_tebus', id));
+
+// ---------- Pencen Saya: maklumat kalkulator pencen (pemilik sahaja) ----------
+export const pencen = async uid => data(await getDoc(d('eb_pencen', uid)));
+export const pencenSimpan = (uid, v) => setDoc(d('eb_pencen', uid), { ...v, updatedAt: ts() });
