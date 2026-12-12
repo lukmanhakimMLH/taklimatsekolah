@@ -1,11 +1,11 @@
 {
-  "name": "Pelaburan Saya",
-  "short_name": "Pelaburan",
+  "name": "Bijak Kewangan",
+  "short_name": "Bijak Kewangan",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
   "background_color": "#f4f6f5",
-  "theme_color": "#0f6b44",
+  "theme_color": "#0b4431",
   "lang": "ms",
   "icons": [
     {"src": "icon-192.png", "sizes": "192x192", "type": "image/png"},

@@ -16,7 +16,7 @@ const SHOTS = process.env.SHOTS || '';
 let n = 0;
 const ok = m => console.log(`  ✓ ${++n}. ${m}`);
 
-const MIME = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.webmanifest': 'application/json', '.png': 'image/png' };
+const MIME = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.webmanifest': 'application/json', '.png': 'image/png', '.svg': 'image/svg+xml' };
 const server = http.createServer((req, res) => {
   const f = path.join(ROOT, decodeURIComponent(req.url.split('?')[0]).replace(/\/$/, '/index.html'));
   if (!f.startsWith(ROOT) || !fs.existsSync(f)) { res.writeHead(404); return res.end(); }
@@ -91,6 +91,8 @@ try {
   // 2. Klien daftar: telefon salah ditolak; betul berjaya
   const K = await halaman();
   await K.goto('/klien/?emu');
+  await K.waitForSelector('#aIc');
+  if (SHOTS) await K.screenshot({ path: path.join(SHOTS, 'klien-login.png') });
   await K.click('.tabs2 button[data-m="daftar"]');
   await K.fill('#aIc', '900101-01-1234'); await K.fill('#aTel', '0129999999'); await K.fill('#aPw', 'klien123'); await K.fill('#aPw2', 'klien123');
   await K.click('#aBtn');
@@ -111,11 +113,94 @@ try {
   await K.waitForSelector('text=NAV 1.6000 @ 11 Dis 2026', { timeout: 10000 });
   ok('Admin update harga NAV → apps klien dikemas kini automatik');
 
-  // 4. Menu
-  await K.click('nav.menu button[data-t="ebook"]'); await K.waitForSelector('text=Akan datang');
-  await K.click('nav.menu button[data-t="lain"]'); await K.waitForSelector('text=WhatsApp agent');
-  await K.click('nav.menu button[data-t="home"]'); await K.waitForSelector('.fund');
-  ok('Butang Home / Ebook / Tax / Lain berfungsi');
+  // 4. Menu: Home | Premium Akses
+  assert.deepEqual(await K.locator('nav.menu a').allTextContents(), ['🏠Home', '⭐Premium Akses']);
+  assert.equal(await K.locator('text=Agent anda').count(), 0);
+  await K.click('nav.menu a.pa'); await K.waitForSelector('.pv .bt-dsr');
+  const kad = await K.locator('.pv .bt b').allTextContents();
+  assert.deepEqual(kad, ['PREMIUM AKSES', 'Apps Kewangan Anda', 'Info Tax', 'Simpan Segala Resit Di Sini', 'Tax Saya', 'Perlindungan Saya', 'Kira DSR', 'Rancang Bebas Hutang']);
+  for (const t of ['Pencen', 'Ajak Rakan', 'Buku Digital']) assert.equal(await K.locator(`.pv :text("${t}")`).count(), 0, t);
+  assert.ok(!(await K.locator('header').isVisible()));
+  if (SHOTS) await K.screenshot({ path: path.join(SHOTS, 'klien-premium.png'), fullPage: true });
+  await K.click('.pv-top .bk'); await K.waitForSelector('.fund');
+  ok('Menu Home | Premium Akses; halaman Premium: 7 kad (tiada Pencen / Ajak Rakan / Buku Digital), butang kembali');
+
+  // 4b. Kira DSR
+  await K.goto('/klien/?emu#/dsr'); await K.waitForSelector('form[data-dsr]');
+  await K.fill('[name=gaji]', '5000'); await K.fill('[name=elaun]', '600'); await K.fill('[name=pcb]', '120');
+  const baris = K.locator('.krow').first();
+  await baris.locator('[name=nama]').fill('Bank Rakyat'); await baris.locator('[name=ansuran]').fill('900');
+  await baris.locator('[name=potongGaji]').check();
+  await K.click('[data-act=tambahDsr]');
+  const b2 = K.locator('.krow').nth(1);
+  await b2.locator('[name=jenis]').selectOption('kad');
+  await K.locator('.krow').nth(1).locator('[name=baki]').fill('4000');
+  // bersih = 5600 - 28 - 11.2 - 120 = 5440.80 ; komitmen = 900 + 200 = 1100 ; DSR 20.2%
+  await K.waitForSelector('.dsr-top b:text("20.2%")');
+  assert.match(await K.locator('.dsr-top').textContent(), /Sihat/i);
+  await K.fill('[name=b_amaun]', '50000'); await K.fill('[name=b_kadar]', '4'); await K.fill('[name=b_tahun]', '5');
+  // ansuran flat = (50000 + 50000×4%×5)/60 = 1000 → DSR 38.6%
+  await K.waitForSelector('.dsr-baru:has-text("38.6%")');
+  assert.match(await K.locator('.pgaji').textContent(), /Had potongan gaji/);
+  await K.waitForSelector('#dsimpan:text("Disimpan")');
+  const dsrDoc = (await get(`ut_premium/${IC}/data/dsr`)).body.fields;
+  assert.equal(dsrDoc.gaji.stringValue, '5000');
+  assert.equal(dsrDoc.komitmen.arrayValue.values.length, 2);
+  if (SHOTS) await K.screenshot({ path: path.join(SHOTS, 'klien-dsr.png'), fullPage: true });
+  ok('Kira DSR: gaji bersih, kad kredit 5%, DSR 20.2% (Sihat) → 38.6% selepas pinjaman baru; disimpan');
+
+  // 4c. Rancang Bebas Hutang (dari DSR)
+  await K.click('[data-act=keHutang]'); await K.waitForSelector('form[data-hutang]');
+  assert.equal(await K.locator('.hrow').count(), 2);
+  const h0 = K.locator('.hrow').nth(0), h1 = K.locator('.hrow').nth(1);
+  assert.equal(await h0.locator('[name=nama]').inputValue(), 'Bank Rakyat');
+  assert.equal(await h1.locator('[name=baki]').inputValue(), '4000');
+  await h0.locator('[name=baki]').fill('30000'); await h0.locator('[name=kadar]').fill('4.5');
+  await K.locator('.hrow').nth(0).locator('[name=tempoh]').fill('5');
+  await K.fill('[name=lebih]', '300');
+  await K.waitForSelector('.banding');
+  const ringkas = await K.locator('.banding').textContent();
+  assert.match(ringkas, /Snowball/); assert.match(ringkas, /Avalanche/);
+  const susun = await K.locator('.susun li .nm b').allTextContents();
+  assert.equal(susun[0], 'Kad kredit'); // avalanche: kadar 18% dahulu
+  await K.click('[data-act=kaedah][data-k=snowball]');
+  await K.waitForSelector('.seg.kaedah button.on:has-text("Snowball")');
+  await K.waitForSelector('#hsimpan:text("Disimpan")');
+  assert.equal((await get(`ut_premium/${IC}/data/hutang`)).body.fields.kaedah.stringValue, 'snowball');
+  if (SHOTS) await K.screenshot({ path: path.join(SHOTS, 'klien-hutang.png'), fullPage: true });
+  ok('Rancang Bebas Hutang: import dari DSR, banding Minimum / Snowball / Avalanche, susunan langsai; disimpan');
+
+  // 4d. Tax Saya, Perlindungan, Resit, Info Tax
+  await K.goto('/klien/?emu#/tax-saya'); await K.waitForSelector('form[data-kal]');
+  await K.fill('form[data-kal] [name=gaji]', '6000');
+  await K.waitForSelector('#kalhasil .kh-top b');
+  assert.match(await K.locator('#kalhasil').textContent(), /Cukai setahun/);
+  await K.waitForSelector('#kalsimpan:text("Disimpan")');
+  await K.goto('/klien/?emu#/perlindungan'); await K.waitForSelector('form[data-lindung]');
+  await K.fill('#l-gaji', '5000'); await K.fill('#l-anak', '2'); await K.fill('#l-bongsu', '5');
+  await K.waitForSelector('#lfwd');
+  await K.waitForSelector('#lsimpan:text("Disimpan")');
+  await K.goto('/klien/?emu#/resit/baru'); await K.waitForSelector('form[data-f=resit]');
+  const png = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAoAAAAKCAIAAAACUFjqAAAAEklEQVR4nGP4z8CAB+GTG8HSALfKY52fTcuYAAAAAElFTkSuQmCC', 'base64');
+  await K.setInputFiles('[name=fail]', { name: 'r.png', mimeType: 'image/png', buffer: png });
+  await K.waitForSelector('#pratonton img');
+  await K.selectOption('[name=kategori]', 'gayahidup'); await K.fill('[name=amaun]', '899');
+  await K.click('form[data-f=resit] button.btn');
+  await K.waitForSelector('.flash:has-text("Resit disimpan")');
+  assert.match(await K.locator('.rs-top').textContent(), /899/);
+  await K.goto('/klien/?emu#/tax'); await K.waitForSelector('.taxhero');
+  ok('Tax Saya, Perlindungan Saya, Simpan Resit (upload) & Info Tax berfungsi');
+
+  // 4e. Data premium: klien sahaja (agent / orang lain tidak boleh baca)
+  const tokAgent = (await signIn('agent@contoh.my', 'rahsia123')).idToken;
+  const tokK0 = (await signIn(`${IC}@klien-ut.app`, 'klien123')).idToken;
+  assert.equal((await get(`ut_premium/${IC}/data/dsr`, bearer(tokK0))).status, 200);
+  for (const p of [`ut_premium/${IC}/data/dsr`, `ut_premium/${IC}/data/hutang`, `ut_premium/${IC}/resit`]) assert.equal((await get(p, bearer(tokAgent))).status, 403, p);
+  const tokS = await signUp('orang2@luar.my');
+  assert.equal((await get(`ut_premium/${IC}/data/dsr`, bearer(tokS))).status, 403);
+  assert.equal((await j(`${FS}/ut_premium/${IC}/data/nota`, { method: 'PATCH', headers: bearer(tokK0), body: JSON.stringify({ fields: { a: { stringValue: 'x' } } }) })).status, 403);
+  ok('Data DSR / hutang / resit hanya boleh dibaca klien sendiri (agent & orang lain ditolak)');
+  await K.goto('/klien/?emu'); await K.waitForSelector('.fund');
 
   // 5. Keselamatan
   const tokK = (await signIn(`${IC}@klien-ut.app`, 'klien123')).idToken;
@@ -140,7 +225,8 @@ try {
   ok('Agent reset kata laluan → klien dikeluarkan & diminta daftar semula');
   await K.fill('#aIc', IC); await K.fill('#aTel', '0123456789'); await K.fill('#aPw', 'baru456'); await K.fill('#aPw2', 'baru456');
   await K.click('#aBtn'); await K.waitForSelector('.fund');
-  await K.click('nav.menu button[data-t="lain"]'); await K.click('#keluar');
+  K.once('dialog', dg => dg.accept());
+  await K.click('#keluarAtas');
   await K.waitForSelector('#aIc');
   await K.fill('#aIc', IC); await K.fill('#aPw', 'klien123'); await K.click('#aBtn');
   await K.waitForSelector('.err:has-text("salah")');

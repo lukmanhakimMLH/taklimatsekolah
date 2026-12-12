@@ -18,7 +18,7 @@ const S = { dikonfigur, user: null, admin: false, status: 'mula', mesej: '', ter
 const ubah = p => { Object.assign(S, p); window.dispatchEvent(new CustomEvent('utcloud')); };
 
 // ---------- bina dokumen setiap klien ----------
-export function binaDokumen(DB, agent) {
+export function binaDokumen(DB) {
   const out = {}, skip = [];
   for (const c of DB.clients) {
     const ic = normIc(c.ic);
@@ -35,7 +35,7 @@ export function binaDokumen(DB, agent) {
         navDate: f.navDate || '', history: (f.history || []).map(h => ({ d: h.date, v: +h.nav })) };
     }
     out[ic] = { ic, nama: c.name || '', tel: normTel(c.phone), telPapar: c.phone || '', epf: c.epf || '',
-      funds, tx, agent: { nama: agent.agentName || '', tel: agent.agentPhone || '' } };
+      funds, tx };
   }
   return { docs: out, skip };
 }
@@ -57,8 +57,7 @@ export async function hantar(paksa) {
   _jalan = true;
   try {
     ubah({ status: 'hantar' });
-    const DB = window.utGetDB(), agent = window.utAgent();
-    const { docs, skip } = binaDokumen(DB, agent);
+    const { docs, skip } = binaDokumen(window.utGetDB());
     const lama = paksa ? {} : muatHash(), baru = {};
     const tulis = [], padam = Object.keys(muatHash()).filter(ic => !docs[ic]);
     for (const [ic, d] of Object.entries(docs)) {

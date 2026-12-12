@@ -25,6 +25,13 @@
    kemudian di apps baru **⚙ Tetapan → Pulih dari fail backup**.
 5. Klien tanpa No. IC 12 digit tidak dihantar – senarai ditunjuk dalam dialog **☁**.
 
+## Premium Akses (klien)
+Menu klien: **Home | Premium Akses**. Halaman Premium mengandungi:
+Apps Kewangan Anda · Info Tax · Simpan Segala Resit · Tax Saya · Perlindungan Saya · **Kira DSR** · **Rancang Bebas Hutang (Snowball / Avalanche)**.
+- Data yang klien isi disimpan di `ut_premium/{IC}` – **hanya klien itu boleh baca** (agent / admin pun tidak).
+- Selepas kemas kini ini, **Publish semula `firestore.rules`** (ada blok `ut_premium` baru).
+- Gaya diambil dari apps Ebook: jika `ebook/style.css` berubah, jalankan `node alat/bina-premium-css.mjs`.
+
 ## Ujian
 ```bash
 cd test && npm install && npm run test:ut

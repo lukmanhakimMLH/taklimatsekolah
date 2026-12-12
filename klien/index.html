@@ -3,18 +3,18 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#0f6b44">
+<meta name="theme-color" content="#0b4431">
 <link rel="manifest" href="manifest.webmanifest">
-<link rel="icon" href="icon-192.png">
+<link rel="icon" href="logo.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-title" content="Pelaburan Saya">
-<title>Pelaburan Saya</title>
+<meta name="apple-mobile-web-app-title" content="Bijak Kewangan">
+<title>Bijak Kewangan · Urus | Kembang</title>
 <style>
 :root{
   --bg:#f4f6f5; --card:#fff; --ink:#15211b; --muted:#5d6b64; --line:#e3e8e5;
-  --brand:#0f6b44; --brand-soft:#e3f1ea; --pos:#0f7a3f; --neg:#c0392b;
+  --brand:#0b4431; --gold:#d9ae4f; --goldg:linear-gradient(135deg,#f8e7a8,#d9ae4f 40%,#b8862b 65%,#f1d585); --brand-soft:#e3f1ea; --pos:#0f7a3f; --neg:#c0392b;
   --shadow:0 1px 2px rgba(0,0,0,.05),0 4px 14px rgba(0,0,0,.05);
 }
 @media (prefers-color-scheme: dark){
@@ -22,10 +22,18 @@
 }
 *{box-sizing:border-box}
 html,body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;overflow-x:hidden}
-header{background:linear-gradient(135deg,#0f6b44,#159a63);color:#fff;padding:18px 16px 54px;padding-top:max(18px,env(safe-area-inset-top))}
-header .hi{font-size:13px;opacity:.85}
+header{position:relative;background:radial-gradient(120% 140% at 85% 0%,#14684a 0%,#0b4431 45%,#05261b 100%);color:#fff;padding:16px 18px 56px;padding-top:max(16px,env(safe-area-inset-top))}
+header::after{content:"";position:absolute;left:0;right:0;bottom:0;height:3px;background:var(--goldg);opacity:.9}
+.brand{display:flex;align-items:center;gap:12px}
+.brand img{width:52px;height:52px;border-radius:13px;box-shadow:0 4px 14px rgba(0,0,0,.35)}
+.bk{font-family:"Didot","Bodoni 72","Bodoni MT","Playfair Display",Georgia,"Times New Roman",serif;font-weight:700;font-size:22px;letter-spacing:.12em;line-height:1.05;background:var(--goldg);-webkit-background-clip:text;background-clip:text;color:transparent}
+.tg{font-size:11px;font-weight:700;letter-spacing:.42em;color:#e9d08b;margin-top:5px;opacity:.95}
+.tg i{font-style:normal;opacity:.6;margin:0 .1em}
+.welcome{margin-top:16px;padding-top:12px;border-top:1px solid rgba(233,208,139,.25)}
+.welcome[hidden]{display:none}
+header .hi{font-size:13px;opacity:.8}
 header h1{margin:2px 0 0;font-size:20px}
-main{max-width:640px;margin:-40px auto 0;padding:0 14px 32px}
+main{position:relative;z-index:1;max-width:640px;margin:-40px auto 0;padding:0 14px 32px}
 .card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px;box-shadow:var(--shadow);margin-bottom:12px}
 .profile{display:flex;gap:14px;align-items:center}
 .avatar{width:54px;height:54px;border-radius:50%;background:var(--brand-soft);color:var(--brand);display:grid;place-items:center;font-weight:800;font-size:20px;flex:none}
@@ -33,10 +41,16 @@ main{max-width:640px;margin:-40px auto 0;padding:0 14px 32px}
 .info{display:grid;grid-template-columns:auto 1fr;gap:6px 12px;margin-top:12px;padding-top:12px;border-top:1px solid var(--line);font-size:14px}
 .info span:nth-child(odd){color:var(--muted)}
 .info span:nth-child(even){font-weight:600;text-align:right;font-variant-numeric:tabular-nums}
-nav.menu{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-bottom:12px}
-nav.menu button{background:var(--card);border:1px solid var(--line);border-radius:14px;box-shadow:var(--shadow);font:inherit;font-size:12px;font-weight:700;color:var(--muted);padding:10px 0;display:flex;flex-direction:column;align-items:center;gap:4px;cursor:pointer}
-nav.menu button .ic{font-size:22px;line-height:1}
-nav.menu button.on{background:var(--brand);border-color:var(--brand);color:#fff}
+nav.menu{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:12px}
+nav.menu a{background:var(--card);border:1px solid var(--line);border-radius:14px;box-shadow:var(--shadow);font-size:13px;font-weight:800;color:var(--muted);padding:11px 0;display:flex;flex-direction:column;align-items:center;gap:4px;text-decoration:none}
+nav.menu a .ic{font-size:22px;line-height:1}
+nav.menu a.on{background:linear-gradient(160deg,#14684a,#0b4431);border-color:#b8862b;color:#f3dc95}
+nav.menu a.pa{background:linear-gradient(135deg,#b8862b,#f2c94c);border-color:#b8862b;color:#2b1d00}
+.welcome{display:flex;align-items:center;justify-content:space-between;gap:10px}
+#keluarAtas{flex:none;font:inherit;font-size:12px;font-weight:700;color:#f3dc95;background:rgba(0,0,0,.18);border:1px solid rgba(233,208,139,.45);border-radius:99px;padding:6px 12px;cursor:pointer}
+#keluarAtas[hidden]{display:none}
+body.premium header,body.premium #root{display:none}
+#pv[hidden]{display:none}
 .kpis{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:12px}
 .kpi{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:11px 12px;box-shadow:var(--shadow)}
 .kpi .l{font-size:12px;color:var(--muted)}
@@ -63,28 +77,32 @@ svg{display:block;width:100%;height:auto}
 .row:last-child{border-bottom:0}
 .row span:first-child{color:var(--muted)}
 /* log masuk */
-.auth{max-width:420px;margin:-40px auto 0;padding:0 14px 40px}
+.auth{position:relative;z-index:1;max-width:420px;margin:-40px auto 0;padding:0 14px 40px}
 .tabs2{display:grid;grid-template-columns:1fr 1fr;background:var(--bg);border-radius:12px;padding:4px;margin-bottom:10px}
 .tabs2 button{border:0;background:none;font:inherit;font-weight:700;color:var(--muted);padding:9px;border-radius:9px;cursor:pointer}
-.tabs2 button.on{background:var(--card);color:var(--brand);box-shadow:var(--shadow)}
+.tabs2 button.on{background:var(--card);color:var(--brand);border-bottom:2px solid var(--gold);box-shadow:var(--shadow)}
 label{display:block;font-size:12.5px;color:var(--muted);margin:10px 0 4px;font-weight:700}
 input{font:inherit;font-size:16px;width:100%;padding:11px 12px;border:1px solid var(--line);border-radius:12px;background:var(--bg);color:var(--ink)}
-.btn{font:inherit;font-weight:800;width:100%;padding:12px;border-radius:12px;border:0;background:var(--brand);color:#fff;margin-top:14px;cursor:pointer}
+.btn{font:inherit;font-weight:800;width:100%;padding:12px;border-radius:12px;border:0;background:linear-gradient(160deg,#14684a,#0b4431);color:#f3dc95;letter-spacing:.03em;margin-top:14px;cursor:pointer}
 .btn.alt{background:var(--card);color:var(--neg);border:1px solid var(--neg)}
-.btn.wa{background:#25D366}
+
 .btn:disabled{opacity:.6}
 .hint{font-size:12.5px;color:var(--muted);margin-top:8px}
 .err{background:#fdecea;color:#a12a1d;border-radius:10px;padding:9px 11px;font-size:13.5px;margin-top:10px}
 .loading{text-align:center;color:var(--muted);padding:60px 10px}
 </style>
+<link rel="stylesheet" href="premium.css">
+<link rel="stylesheet" href="premium-ui.css">
 <script src="../firebase-config.js"></script>
 </head>
 <body>
 <header>
-  <div class="hi" id="hi">Portfolio unit trust</div>
-  <h1 id="hello">Pelaburan Saya</h1>
+  <div class="brand"><img src="logo.svg" alt="Logo Bijak Kewangan">
+    <div><div class="bk">BIJAK KEWANGAN</div><div class="tg">URUS <i>|</i> KEMBANG</div></div></div>
+  <div class="welcome" id="welcome" hidden><div><div class="hi" id="hi"></div><h1 id="hello"></h1></div><button id="keluarAtas" hidden>Log keluar</button></div>
 </header>
 <div id="root"><div class="loading">Memuatkan…</div></div>
+<div id="pv" hidden></div>
 <script type="module" src="app.js"></script>
 <script>
 if('serviceWorker' in navigator && window.isSecureContext && location.protocol!=='file:') navigator.serviceWorker.register('sw.js').catch(()=>{});
