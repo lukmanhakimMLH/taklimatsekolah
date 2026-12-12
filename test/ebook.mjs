@@ -77,10 +77,13 @@ async function halaman() {
   const c = await browser.newContext({ ...devices['iPhone 13'], baseURL: BASE });
   await c.route(/gstatic\.com\/firebasejs\/10\.12\.2\/(.+)$/, r => r.fulfill({ path: path.join(VENDOR, r.request().url().split('/').pop()), contentType: 'text/javascript' }));
   await c.route(/cdnjs\.cloudflare\.com\/.*pdf\.worker\.min\.js/, r => r.fulfill({ path: path.join(VENDOR, 'pdf.worker.min.js'), contentType: 'text/javascript' }));
+  await c.route(/cdnjs\.cloudflare\.com\/.*pdf-lib\.min\.js/, r => r.fulfill({ path: path.join(VENDOR, 'pdf-lib.min.js'), contentType: 'text/javascript' }));
   await c.route(/cdnjs\.cloudflare\.com\/.*pdf\.min\.js/, r => r.fulfill({ path: path.join(VENDOR, 'pdf.min.js'), contentType: 'text/javascript' }));
+  await c.route(/cdnjs\.cloudflare\.com\/.*qrcode\.min\.js/, r => r.fulfill({ path: path.join(VENDOR, 'qrcode.min.js'), contentType: 'text/javascript' }));
   await c.route(/lukmanhakimmlh\.github\.io\/BIJAKKEWANGAN/, r => r.fulfill({ body: '<h1>Bijak Kewangan</h1>', contentType: 'text/html' }));
   const p = await c.newPage();
   p.on('pageerror', e => console.log('   [pageerror]', e.message));
+  p.on('console', m => { if (m.type() === 'error') console.log('   [console]', m.text().slice(0, 300)); });
   p.on('dialog', d => d.accept());
   return p;
 }
@@ -88,11 +91,55 @@ const shot = async (p, name, full = true) => { if (SHOTS) { await p.waitForTimeo
 const URL0 = `/ebook/?emu=${PROJ}`;
 const flash = p => p.locator('.flash').first().textContent({ timeout: 10000 });
 
-async function daftar(p, v) {
+// Admin pertama: daftar terus (bootstrap)
+async function daftarAdmin(p, v) {
   await p.goto(URL0 + '#/daftar');
   for (const k of ['nama', 'telefon', 'email', 'ic', 'jawatan', 'agensi']) await p.fill('#' + k, v[k]);
   await p.fill('#password', 'rahsia123'); await p.fill('#password2', 'rahsia123');
   await p.click('button:has-text("DAFTAR")');
+}
+// Peserta: borang QR → admin luluskan → pautan aktif
+let A = null, ICPNG = null;
+const digitT = s => String(s).replace(/\D/g, '');
+async function isiBorang(v, { semak = ['spekar'], slip, cbm, ref } = {}) {
+  const B = await halaman();
+  await B.goto(URL0 + '#/borang' + (ref ? '?ref=' + ref : '')); await B.waitForSelector('form[data-f=borang]');
+  await B.fill('#b-nama', v.nama); await B.fill('#b-ic', v.ic); await B.fill('#b-tel', v.telefon); await B.fill('#b-agensi', v.agensi);
+  for (const s of semak) await B.check(`[name=semak][value=${s}]`);
+  if (slip) { await B.setInputFiles('[name=slip]', slip); await B.waitForSelector('[data-pv=slip] img'); }
+  if (cbm) { await B.setInputFiles('[name=cbm]', cbm); await B.waitForSelector('#cbmBorang:has-text("dibaca")'); }
+  await B.setInputFiles('[name=icDepan]', ICPNG); await B.setInputFiles('[name=icBelakang]', ICPNG);
+  await B.waitForSelector('[data-pv=icDepan] img'); await B.waitForSelector('[data-pv=icBelakang] img');
+  await B.locator('#ttd').scrollIntoViewIfNeeded(); const bx = await B.locator('#ttd').boundingBox();
+  await B.mouse.move(bx.x + 20, bx.y + 30); await B.mouse.down(); await B.mouse.move(bx.x + 150, bx.y + 70, { steps: 8 }); await B.mouse.move(bx.x + 260, bx.y + 30, { steps: 8 }); await B.mouse.up();
+  await B.check('[name=setuju]');
+  if (v.ic.startsWith('900202')) await shot(B, 'eb-16-borang');
+  await B.click('button:has-text("HANTAR")');
+  return B;
+}
+async function luluskan(ic) {
+  await A.goto(URL0 + '#/admin'); await A.goto(URL0 + '#/admin/kelulusan/' + digitT(ic));
+  if (digitT(ic) === '900202031234') await shot(A, 'eb-17-kelulusan');
+  await A.click('button:has-text("LULUSKAN")'); await A.waitForSelector('#pautanAktif');
+  if (digitT(ic) === '900202031234') await shot(A, 'eb-18-lulus', false);
+  return A.inputValue('#pautanAktif');
+}
+async function daftar(p, v, opt = {}) {
+  const B = await isiBorang(v, opt);
+  await B.waitForSelector(':text("sedang disemak"), .flash.err', { timeout: 20000 }).catch(async e => { console.log('MAIN:', (await B.locator('main').textContent()).slice(0, 600)); throw e; });
+  if (await B.locator('.flash.err').count()) throw new Error('Borang gagal: ' + await B.locator('.flash.err').textContent());
+  await B.context().close();
+  const url = await luluskan(v.ic);
+  await p.goto(url); await p.waitForSelector('form[data-f=aktif]');
+  await p.fill('#a-jawatan', v.jawatan); await p.fill('#a-email', v.email); await p.fill('#a-pw', 'rahsia123'); await p.fill('#a-pw2', 'rahsia123');
+  await p.click('button:has-text("AKTIFKAN")');
+  return url;
+}
+// Sesi baharu (konteks berasingan) dengan jam palsu – clock Playwright terpakai pada seluruh konteks
+async function sesiJam(email, masa) {
+  const Q = await halaman(); await Q.clock.setFixedTime(new Date(masa));
+  await Q.goto(URL0 + '#/login'); await Q.fill('#email', email); await Q.fill('#password', 'rahsia123'); await Q.click('button:has-text("LOG MASUK")');
+  await Q.waitForSelector('.profil'); return Q;
 }
 const keluar = async p => { await p.click('button:has-text("Keluar")'); await p.waitForURL('**#/login'); };
 
@@ -102,8 +149,11 @@ try {
   assert(pdfA && pdfB, 'perlu PDF contoh');
 
   // 1. Admin daftar dahulu
-  const A = await halaman();
-  await daftar(A, { nama: 'Lukman Hakim', telefon: '0123456789', email: 'admin@x.my', ic: '880101-01-5555', jawatan: 'Penceramah', agensi: 'Qaizer Group' });
+  A = await halaman();
+  { const pg = await browser.newPage(); await pg.setViewportSize({ width: 640, height: 400 });
+    await pg.setContent('<div style="font:bold 28px sans-serif;padding:30px;background:#cfe3f7;height:340px">KAD PENGENALAN REKAAN<br>000000-00-0000</div>');
+    ICPNG = path.join(DIR, '.ic.png'); await pg.screenshot({ path: ICPNG }); await pg.close(); }
+  await daftarAdmin(A, { nama: 'Lukman Hakim', telefon: '0123456789', email: 'admin@x.my', ic: '880101-01-5555', jawatan: 'Penceramah', agensi: 'Qaizer Group' });
   assert.match(await flash(A), /ADMIN/);
   await A.waitForSelector('a.chip:has-text("Admin")');
   ok('Pendaftar pertama menjadi ADMIN');
@@ -125,21 +175,38 @@ try {
 
   // 3. Peserta daftar → dashboard
   const P = await halaman();
-  await daftar(P, { nama: 'Siti Aminah binti Ali', telefon: '019-876 5432', email: 'siti@x.my', ic: '900202-03-1234', jawatan: 'Guru DG44', agensi: 'SK Taman Merdeka' });
+  const urlP = await daftar(P, { nama: 'Siti Aminah binti Ali', telefon: '019-876 5432', email: 'siti@x.my', ic: '900202-03-1234', jawatan: 'Guru DG44', agensi: 'SK Taman Merdeka' }, { semak: ['gaji', 'spekar'], slip: ICPNG });
   await P.waitForSelector('.profil');
   const prof = await P.locator('.profil').textContent();
   for (const t of ['Siti Aminah binti Ali', '0198765432', 'siti@x.my', '900202-03-1234', 'Guru DG44', 'SK Taman Merdeka', 'AKSES PERCUMA']) assert(prof.includes(t), t);
   assert(await P.locator('.duo >> text=Belum disemak').count());
   assert(await P.locator('.ebk.lebar.kunci').count() === 1, 'ebook percuma dikunci sebelum semakan');
   await shot(P, 'eb-1-belum-semak');
-  ok('Peserta daftar: maklumat di atas, ebook percuma dikunci sehingga semakan');
+  ok('Peserta daftar (borang QR → lulus → aktif): maklumat di atas, ebook percuma dikunci sehingga semakan');
+
+  // 3b. Borang QR: data selamat, pautan sekali guna, daftar terbuka ditutup, butang pembiayaan
+  const mh = (await get('eb_mohon/900202031234')).body.fields;
+  assert.equal(mh.status.stringValue, 'lulus'); assert(!mh.icDepan && !mh.icBelakang, 'gambar IC dipadam selepas lulus');
+  assert(mh.slip && mh.ttd && mh.setuju.booleanValue, 'slip & tandatangan disimpan');
+  const tPx = await login('siti@x.my');
+  assert.equal((await get('eb_mohon/900202031234', bearer(tPx))).status, 403, 'peserta tidak boleh baca borang');
+  assert.equal((await j(`${FS}/eb_mohon/900202031234`)).status, 403, 'awam tidak boleh baca borang');
+  const uP = (await get(`eb_users/${tPx.localId}`)).body.fields;
+  assert.deepEqual(uP.semakPilih.arrayValue.values.map(x => x.stringValue), ['gaji', 'spekar']);
+  const Y = await halaman(); await Y.goto(urlP); await Y.waitForSelector('text=sudah diaktifkan');
+  await Y.goto(URL0 + '#/daftar'); await Y.waitForSelector('text=Pendaftaran melalui QR');
+  assert.equal(await Y.locator('form[data-f=daftar]').count(), 0);
+  await Y.context().close();
+  const biaya = await P.locator('.bt-biaya').getAttribute('href');
+  assert.match(decodeURIComponent(biaya), /wa\.me\/60197784918.*Siti Aminah binti Ali \(IC \*\*\*\*-1234, SK Taman Merdeka\)\. Saya ingin memohon pembiayaan peribadi/);
+  assert.equal(await P.locator('.bt-biaya.kunci').count(), 0);
+  ok('Borang QR: IC dipadam selepas lulus, hanya admin baca borang, pautan aktif sekali guna, daftar terbuka ditutup; butang Mohon Pembiayaan → WhatsApp');
 
   // 4. IC sama tidak boleh daftar dua kali
-  const X = await halaman();
-  await daftar(X, { nama: 'Orang Lain', telefon: '0111111111', email: 'lain@x.my', ic: '900202031234', jawatan: 'Kerani', agensi: 'JPN' });
-  assert.match(await flash(X), /No\. IC ini sudah didaftarkan/);
-  assert.match((await login('lain@x.my')).error?.message || '', /EMAIL_NOT_FOUND|INVALID_LOGIN/, 'akaun auth dibuang');
-  ok('No. IC yang sama ditolak (akaun Auth dibuang semula)');
+  const X = await isiBorang({ nama: 'Orang Lain', telefon: '0111111111', ic: '900202031234', agensi: 'JPN' });
+  assert.match(await flash(X), /sudah menghantar borang/);
+  await X.context().close();
+  ok('Borang QR dengan No. IC yang sama ditolak');
 
   // 5. Peraturan: tidak boleh baca halaman sebelum semakan; tidak boleh naikkan akses sendiri
   const tP = await login('siti@x.my');
@@ -154,8 +221,10 @@ try {
   assert.match(m, /belum subscribe mana-mana plan takaful/); assert.match(m, /RM999/); assert.match(m, /setahun/);
   await shot(P, 'eb-2-mesej-kunci', false);
   await P.click('.mbox button:has-text("Tutup")');
-  await P.click('.grid .ebk.kunci');
+  await P.click('.bt-buku.kunci');
   assert.match(await P.locator('.mbox').textContent(), /plan takaful/);
+  await P.click('.mbox button:has-text("Tutup")');
+  await P.click('.bt-pakses.kunci'); assert.match(await P.locator('.mbox').textContent(), /Premium Akses/);
   await P.click('.mbox button:has-text("Tutup")');
   await P.click('.bt-fwd'); assert.match(await P.locator('.mbox').textContent(), /FWD Takaful/);
   assert.equal(await P.locator('.bt-fwd.kunci').count(), 0);
@@ -168,6 +237,7 @@ try {
   await A.goto(URL0 + '#/admin/semakan');
   await A.fill('input[name=ic]', '900202-03-1234'); await A.click('button:has-text("TERUSKAN")');
   await A.waitForSelector('form[data-f=semakan]');
+  assert.equal(await A.locator('img[alt="Slip gaji"]').count(), 1, 'slip dari borang QR dipaparkan');
   await A.fill('input[name=pendapatan]', '4000'); await A.fill('input[name=bersihSlip]', '1700');
   await A.fill('input[name=kereta]', '650'); await A.fill('input[name=kadKredit]', '200'); await A.fill('input[name=payLater]', '150');
   await A.fill('textarea[name=catatan]', 'Langsaikan PayLater dahulu.');
@@ -176,6 +246,7 @@ try {
   await A.click('button:has-text("SIMPAN SEMAKAN")');
   assert.match(await flash(A), /Semakan gaji disimpan/);
   assert.match(await A.locator('.ulasan').first().textContent(), /sebenar 17\.5%/);
+  assert(!(await get('eb_mohon/900202031234')).body.fields.slip, 'slip dipadam selepas semakan disimpan');
   ok('Penceramah isi semakan ikut No. IC (kiraan langsung 42.5% slip / 17.5% sebenar)');
 
   // 8. Peserta nampak semakan & boleh baca ebook percuma
@@ -194,7 +265,7 @@ try {
 
   // 8b. SPEKAR (contoh penyata ANGKASA) – peserta lain, tanpa semakan gaji
   const K = await halaman();
-  await daftar(K, { nama: 'Nur Aina binti Ahmad', telefon: '0122222222', email: 'aina@x.my', ic: '800315-01-4322', jawatan: 'Guru', agensi: 'SMK Taman Contoh' });
+  await daftar(K, { nama: 'Nur Aina binti Ahmad', telefon: '0122222222', email: 'aina@x.my', ic: '800315-01-4322', jawatan: 'Guru', agensi: 'SMK Taman Contoh' }, { semak: ['spekar', 'cbm'], cbm: await pdfCbmRekaan() });
   await K.waitForSelector('.ebk.lebar.kunci');
   await A.goto(URL0 + '#/admin/semakan/800315014322'); await A.waitForSelector('form[data-f=spekar][data-ic="800315014322"]');
   const baris = [['D0222', 'Pinjaman', '456.90', '092011', '072031'], ['JL505', 'Yuran', '7', '122014', 'P'], ['W0011', 'Pinjaman', '179', '092012', '042013'], ['W0035', 'Pinjaman', '656', '022015', '042033']];
@@ -231,7 +302,7 @@ try {
   await A.goto(URL0 + '#/admin/semakan/800315014322'); await A.waitForSelector('form[data-f=cbm]');
   const fc = A.locator('form[data-f=cbm]');
   // Upload PDF CBM rekaan → borang diisi automatik (PDF tidak disimpan)
-  await fc.locator('[data-cbm-pdf]').setInputFiles(await pdfCbmRekaan());
+  await fc.locator('button:has-text("Isi dari borang QR")').click();
   await A.waitForSelector('.cbm-info.ok-box');
   assert.match(await A.locator('.cbm-info').textContent(), /skor 601.*2 pinjaman.*1 enquiry/s);
   assert.equal(await fc.locator('[name=tarikh]').inputValue(), '02/12/2026');
@@ -244,7 +315,7 @@ try {
   assert.equal(await b1.locator('[name=lgl]').inputValue(), 'Summons');
   assert.equal(await fc.locator('.bcbm').nth(1).locator('[name=kapasiti]').inputValue(), 'Joint');
   await shot(A, 'eb-admin-cbm-pdf');
-  ok('Upload PDF CBM: tarikh, skor, enquiry, 2 pinjaman (conduct ikut bulan, LGL, Joint) diisi automatik');
+  ok('PDF CBM dari borang QR peserta: tarikh, skor, enquiry, 2 pinjaman (conduct ikut bulan, LGL, Joint) diisi automatik');
   // Tukar kepada data kes contoh untuk laporan
   await fc.locator('.bcbm').nth(1).locator('button:has-text("Buang")').click();
   await fc.locator('.bcbm').first().locator('button:has-text("Buang")').click();
@@ -257,6 +328,7 @@ try {
   await bc.locator('[name=conduct]').fill('12 11 10 9 8 7 6 5 4 3 2 1'); await bc.locator('[name=lgl]').fill('Jdgmtord/ordsal');
   assert.equal(await bc.locator('.cpv .cc').count(), 12);
   await fc.locator('button:has-text("SIMPAN CBM")').click(); assert.match(await flash(A), /CBM disimpan/);
+  assert(!(await get('eb_mohon/800315014322')).body.fields.cbmData, 'data CBM borang dipadam selepas disimpan');
   await A.waitForSelector('a:has-text("Pratonton laporan CBM")');
   await K.goto(URL0 + '#/'); await K.waitForSelector('.cbmk .cbm-in');
   assert.match(await K.locator('.cbmk').textContent(), /Perlu Tindakan Segera/);
@@ -276,7 +348,12 @@ try {
   assert.match(await flash(A), /Akses dikemas kini/);
   await P.goto(URL0 + '#/'); await P.reload(); await P.waitForSelector('.profil');
   assert.match(await P.locator('.profil').textContent(), /AKSES PENUH · hingga/);
-  assert.equal(await P.locator('.grid .ebk.kunci').count(), 0);
+  assert.equal(await P.locator('.bt-buku.kunci, .bt-pakses.kunci').count(), 0);
+  assert.match(await P.locator('.bt-pakses').textContent(), /AKTIF hingga/);
+  await P.click('.bt-buku'); await P.waitForSelector('.pr-hero');
+  assert.equal(await P.locator('.grid .ebk:not(.kunci)').count(), 1);
+  await shot(P, 'eb-14-buku-premium');
+  await P.goto(URL0 + '#/');
   await P.click('.rancang'); await P.waitForSelector('iframe.rframe');
   assert.equal((await get(`eb_ebooks/${idB}/hal/1`, bearer(tP))).status, 200);
   ok('Bayaran RM999 direkod: semua ebook + Rancang Kewangan dibuka (sah 1 tahun)');
@@ -320,17 +397,217 @@ try {
   const L = await halaman();
   await L.goto(URL0 + '#/login');
   await L.fill('#email', 'lama@x.my'); await L.fill('#password', 'rahsia123'); await L.click('button:has-text("LOG MASUK")');
-  await L.waitForSelector('form[data-f=lengkap]');
-  for (const [k, v] of Object.entries({ nama: 'Akaun Lama', telefon: '0155555555', ic: '660606066666', jawatan: 'Kerani', agensi: 'JPN' })) await L.fill('#' + k, v);
-  await L.click('button:has-text("SIMPAN")');
+  await L.waitForSelector('text=Akaun belum didaftarkan');
+  assert.equal(await L.locator('form[data-f=lengkap]').count(), 0);
+  const BL = await isiBorang({ nama: 'Akaun Lama', telefon: '0155555555', ic: '660606066666', agensi: 'JPN' }); await BL.waitForSelector('text=sedang disemak'); await BL.context().close();
+  await L.goto(await luluskan('660606066666')); await L.waitForSelector('form[data-f=aktif]');
+  assert.equal(await L.locator('#a-email').count(), 0, 'akaun sedia ada: tiada ruang email/kata laluan');
+  await L.fill('#a-jawatan', 'Kerani'); await L.click('button:has-text("AKTIFKAN")');
   await L.waitForSelector('.profil');
   assert.match(await L.locator('.profil').textContent(), /lama@x\.my/);
-  ok('Akaun lama log masuk → Lengkapkan Maklumat → masuk dashboard');
+  ok('Akaun lama tanpa profil: tidak boleh daftar sendiri → borang QR → pautan aktif → masuk dashboard');
+
+  // 15b. Admin: QR pendaftaran + PWA
+  await A.goto(URL0 + '#/admin/qr'); await A.waitForSelector('.qrkad .qr svg');
+  assert.match(await A.inputValue('input[readonly]'), /#\/borang$/);
+  await shot(A, 'eb-15-qr');
+  const man = await (await fetch(BASE + '/ebook/manifest.json')).json();
+  assert.equal(man.name, 'Bijak Kewangan'); assert.equal(man.background_color, '#0a0a0f');
+  for (const f of ['icon-192.png', 'icon-512.png', 'icon-maskable-512.png', 'apple-touch-icon.png']) assert.equal((await fetch(BASE + '/ebook/' + f)).status, 200, f);
+  assert.equal(await P.locator('#splash').count(), 0, 'skrin pembuka ditutup');
+  ok('Admin: QR pendaftaran dijana; manifest "Bijak Kewangan" + ikon Perisai Emas');
+
+
+  // 15. Info Tax & Simpan Resit dikunci untuk akaun percuma
+  await E.goto(URL0 + '#/'); await E.reload(); await E.waitForSelector('.profil');
+  await E.goto(URL0 + '#/tax'); await E.waitForSelector('.mbox');
+  assert.match(await E.locator('.mbox').textContent(), /Info Tax/);
+  const tE = await login('ejen@x.my');
+  const resitDoc = { kategori: { stringValue: 'perubatan' }, tahun: { integerValue: 2026 }, amaun: { doubleValue: 10 } };
+  assert.equal((await patch(`eb_resit/${tE.localId}/item/x1`, resitDoc, bearer(tE))).status, 403);
+  ok('Info Tax & Simpan Resit dikunci untuk akaun percuma (UI & rules)');
+
+  // 16. Klien: Info Tax + kalkulator
+  await P.goto(URL0 + '#/'); await P.reload(); await P.waitForSelector('.bt-tax:not(.kunci)');
+  assert.equal(await P.locator('.bt-resit.kunci').count(), 0);
+  assert.equal(await P.locator('.bt-taxsaya:not(.kunci)').count(), 1);
+  await shot(P, 'eb-10a-dashboard-butang');
+  await P.click('.bt-tax'); await P.waitForSelector('.taxhero');
+  assert.match(await P.locator('#app').textContent(), /Gaya hidup/);
+  await shot(P, 'eb-10-tax');
+  await P.goto(URL0 + '#/tax-saya'); await P.waitForSelector('form[data-kal]');
+  await P.fill('form[data-kal] [name=gaji]', '5000'); await P.check('form[data-kal] [name=pencen]');
+  for (const [k] of [['insurans'], ['perubatan'], ['gayahidup'], ['zakat']]) await P.fill(`form[data-kal] [name=${k}]`, '');
+  await P.fill('form[data-kal] [name=bonus]', '');
+  const kh = await P.locator('#kalhasil').textContent();
+  assert.match(kh, /51,000/); assert.match(kh, /1,610/);
+  assert.match(await P.locator('#kalring').textContent(), /1,610/);
+  await P.waitForSelector('#kalsimpan:has-text("disimpan")');
+  assert.equal((await get(`eb_taxsaya/${tP.localId}`, bearer(tP))).body.fields.gaji.stringValue, '5000');
+  assert.equal((await get(`eb_taxsaya/${tP.localId}`, bearer(tC))).status, 403);
+  await shot(P, 'eb-11-kalkulator');
+  ok('Klien buka Info Tax; Tax Saya simpan maklumat; kalkulator: gaji RM5,000 (pencen) → bercukai RM51,000, cukai RM1,610');
+
+  // 17. Upload resit (gambar & PDF) + ringkasan kategori
+  const png = path.join(DIR, '.resit.png');
+  { const pg = await browser.newPage(); await pg.setViewportSize({ width: 400, height: 500 });
+    await pg.setContent('<div style="font:20px monospace;padding:20px">KLINIK REKAAN<br>Resit #001<br>Jumlah RM 350.00</div>'); await pg.screenshot({ path: png }); await pg.close(); }
+  const pdfR = await pdfKecil('Resit Rekaan', 2);
+  const upload = async (fail, kat, amaun) => {
+    await P.goto(URL0 + '#/resit/baru'); await P.waitForSelector('form[data-f=resit]');
+    await P.setInputFiles('input[name=fail]', fail); await P.waitForSelector('#pratonton img');
+    await P.selectOption('select[name=kategori]', kat); await P.fill('input[name=tarikh]', '2026-03-15'); await P.fill('input[name=amaun]', amaun);
+    await P.click('button:has-text("SIMPAN RESIT")');
+    assert.match(await flash(P), /Resit disimpan/);
+  };
+  await upload(png, 'perubatan', '350');
+  await upload(pdfR, 'gayahidup', '2800');
+  await P.waitForSelector('.li.rs >> nth=1');
+  const rs = await P.locator('#app').textContent();
+  assert.match(rs, /Melebihi had/);
+  const items = (await get(`eb_resit/${tP.localId}/item`, bearer(tP))).body.documents;
+  assert.equal(items.length, 2);
+  const jumMuka = items.reduce((a, d) => a + Number(d.fields.halaman.integerValue), 0);
+  assert(jumMuka >= 3, 'PDF resit berbilang muka'); assert.match(rs, new RegExp(`${jumMuka - 1} muka`));
+  assert.equal((await get(`eb_resit/${tP.localId}/item`, bearer(tC))).status, 403);
+  assert.equal((await get(`eb_resit/${tP.localId}/item`, bearer(await login('admin@x.my')))).status, 403);
+  await shot(P, 'eb-12-resit');
+  ok('Upload resit PNG & PDF (berbilang muka) dengan kategori → bar had; admin/penceramah tidak boleh baca');
+
+  // 18. Buku Resit PDF
+  await P.click('button[data-act=pdfResit]'); await P.waitForSelector('#dlPdf', { timeout: 60000 });
+  const [dl] = await Promise.all([P.waitForEvent('download'), P.click('#dlPdf')]);
+  const buf = fs.readFileSync(await dl.path());
+  assert.equal(buf.slice(0, 4).toString(), '%PDF');
+  const muka = await P.evaluate(async b64 => (await window.PDFLib.PDFDocument.load(Uint8Array.from(atob(b64), c => c.charCodeAt(0)))).getPageCount(), buf.toString('base64'));
+  assert.equal(muka, 1 + jumMuka, 'kulit + semua muka resit');
+  await P.keyboard.press('Escape').catch(() => {});
+  await P.goto(URL0 + '#/'); await P.goto(URL0 + '#/tax-saya'); await P.waitForSelector('form[data-kal]');
+  assert.equal(await P.inputValue('form[data-kal] [name=gaji]'), '5000');
+  assert.equal(await P.inputValue('form[data-kal] [name=perubatan]'), '350.00');
+  assert.equal(await P.inputValue('form[data-kal] [name=gayahidup]'), '2800.00');
+  assert.match(await P.locator('.import').textContent(), /2 resit/);
+  await shot(P, 'eb-13-taxsaya');
+  ok('Buku Resit TT2026 dijana (ringkasan + semua muka resit); Tax Saya import resit automatik & ingat gaji');
+
+
+  // 19. Langkah Seterusnya Anda (peraturan tetap, 3 teratas)
+  await P.goto(URL0 + '#/'); await P.reload(); await P.waitForSelector('.langkah');
+  const lkP = await P.locator('.langkah .lk').allTextContents();
+  assert.equal(lkP.length, 3);
+  assert.match(lkP[0], /SPEKAR anda sedang diproses/); assert.match(lkP[1], /zon merah.*Baca/s); assert.match(lkP[2], /pembiayaan.*Mohon/s);
+  assert(await P.locator('.profil + .langkah + .duo').count(), 'kad di atas Semakan Gaji');
+  await shot(P, 'eb-19-langkah');
+  await K.goto(URL0 + '#/'); await K.reload(); await K.waitForSelector('.langkah');
+  const lkK = await K.locator('.langkah').textContent();
+  assert.match(lkK, /tindakan undang-undang/); assert.match(lkK, /WhatsApp/); assert.match(lkK, /Premium Akses/);
+  ok('Kad Langkah Seterusnya: semakan belum siap, gaji merah → ebook, pembiayaan; CBM ada tindakan → WhatsApp; akaun percuma → Premium');
+
+  // 20. Perlindungan Saya (premium): kiraan jurang, simpan, FWD
+  await P.click('.bt-lindung'); await P.waitForSelector('form[data-lindung]');
+  assert.equal(await P.inputValue('#l-gaji'), '4000', 'gaji dari Semakan Gaji');
+  await P.selectOption('#l-status', 'kahwin'); await P.fill('#l-anak', '2'); await P.fill('#l-bongsu', '6');
+  await P.fill('#l-gaji', '5000'); await P.fill('#l-hutang', '80000'); await P.fill('#l-polisi', '100000'); await P.fill('#l-simpanan', '20000');
+  const lh = await P.locator('#lhasil').textContent();
+  assert.match(lh, /RM700,000/); assert.match(lh, /RM820,000/); assert.match(lh, /15 tahun/); assert.match(lh, /RM630,000/);
+  assert.match(decodeURIComponent(await P.locator('#lfwd').getAttribute('href')), /wa\.me.*RM700,000.*FWD Takaful/);
+  await P.waitForSelector('#lsimpan:has-text("Disimpan")');
+  assert.equal((await get(`eb_lindung/${tP.localId}`, bearer(tP))).body.fields.jurang.integerValue, '700000');
+  assert.equal((await get(`eb_lindung/${tP.localId}`, bearer(tC))).status, 403, 'orang lain tidak boleh baca');
+  await shot(P, 'eb-20-perlindungan');
+  await E.goto(URL0 + '#/'); await E.reload(); await E.waitForSelector('.bt-lindung.kunci'); await E.click('.bt-lindung');
+  assert.match(await E.locator('.mbox').textContent(), /Perlindungan Saya/);
+  assert.equal((await patch(`eb_lindung/${tE.localId}`, { jurang: { integerValue: 1 } }, bearer(tE))).status, 403, 'akaun percuma tidak boleh simpan');
+  // semua langkah awal selesai → jurang > RM100k → FWD
+  await patch(`eb_users/${tP.localId}`, { semakPilih: { arrayValue: {} } });
+  await patch('eb_semakan/900202031234', { bersihSlip: { integerValue: 3500 }, kereta: { integerValue: 0 }, kadKredit: { integerValue: 0 }, payLater: { integerValue: 0 } });
+  await P.goto(URL0 + '#/'); await P.reload(); await P.waitForSelector('.langkah');
+  const lkP2 = await P.locator('.langkah .lk').allTextContents();
+  assert.equal(lkP2.length, 1); assert.match(lkP2[0], /RM700,000.*FWD/s);
+  await P.click('.langkah [data-act=fwd]'); await P.waitForSelector('.mbox:has-text("FWD Takaful")'); await P.click('.mbox button:has-text("Tutup")');
+  ok('Perlindungan Saya: 2 anak (bongsu 6) gaji RM5,000 → keperluan RM820,000, jurang RM700,000 → FWD; disimpan (pemilik sahaja); dikunci untuk akaun percuma');
+
+  // 21. Banner: pengumuman admin, tutup untuk sesi, tamat ikut tarikh, akses hampir tamat
+  const esok = new Date(Date.now() + 86400000).toISOString().slice(0, 10), semalam = new Date(Date.now() - 86400000).toISOString().slice(0, 10);
+  await A.goto(URL0 + '#/admin/pengumuman'); await A.waitForSelector('form[data-f=pengumuman]');
+  await A.fill('#p-tajuk', 'Taklimat Kewangan Sabtu ini'); await A.fill('#p-teks', 'Dewan SK Taman Merdeka, 9 pagi.'); await A.fill('#p-pautan', 'javascript:alert(1)'); await A.fill('#p-tamat', esok);
+  await A.click('button:has-text("SIMPAN & PAPAR")'); assert.match(await A.locator('.flash.err').textContent(), /https/);
+  await A.fill('#p-pautan', '#/tax'); await A.click('button:has-text("SIMPAN & PAPAR")'); await A.waitForSelector('.flash:has-text("Pengumuman disimpan")');
+  await shot(A, 'eb-21-pengumuman');
+  assert.equal((await patch('eb_meta/pengumuman', { tajuk: { stringValue: 'Godam' } }, bearer(tP))).status, 403, 'peserta tidak boleh tulis pengumuman');
+  await P.goto(URL0 + '#/'); await P.reload(); await P.waitForSelector('.banner');
+  assert.match(await P.locator('.banner').textContent(), /Taklimat Kewangan Sabtu ini.*9 pagi/s);
+  assert(await P.locator('main > .banner:first-child').count(), 'banner paling atas');
+  await shot(P, 'eb-22-banner', false);
+  await P.click('.banner .x'); await P.waitForSelector('.banner', { state: 'detached' });
+  await P.reload(); await P.waitForSelector('.profil'); assert.equal(await P.locator('.banner').count(), 0, 'tutup kekal dalam sesi');
+  const P2 = await P.context().newPage(); await P2.goto(URL0 + '#/'); await P2.waitForSelector('.banner:has-text("Taklimat Kewangan")'); await P2.close();
+  await patch('eb_meta/pengumuman', { tamat: { stringValue: semalam } });
+  const P3 = await P.context().newPage(); await P3.goto(URL0 + '#/'); await P3.waitForSelector('.profil'); assert.equal(await P3.locator('.banner').count(), 0, 'pengumuman tamat');
+  await patch(`eb_users/${tP.localId}`, { akses: { stringValue: 'bayar' }, aksesHingga: { timestampValue: new Date(Date.now() + 10 * 86400000 - 3600000).toISOString() } });
+  await P3.reload(); await P3.waitForSelector('.banner');
+  assert.match(await P3.locator('.banner').textContent(), /tamat dalam 10 hari.*Sambung/s);
+  await P3.close();
+  await patch(`eb_users/${tP.localId}`, { akses: { stringValue: 'klien' } });
+  // ikut tarikh: e-Filing (Mac), tiada resit baharu 30 hari, arkib resit tahun lepas (Jul)
+  const P4 = await sesiJam('siti@x.my', '2027-03-10T10:00:00'); await P4.waitForSelector('.banner');
+  assert.match(await P4.locator('.banner').textContent(), /e-Filing TT2026/);
+  await P4.click('.banner .x'); await P4.waitForSelector('.banner:has-text("resit baharu")');
+  await P4.context().close();
+  const P5 = await sesiJam('siti@x.my', '2027-07-01T10:00:00'); await P5.waitForSelector('.banner:has-text("resit baharu")');
+  await P5.click('.banner .x'); await P5.waitForSelector('.banner:has-text("Arkib resit TT2026")');
+  await P5.context().close();
+  ok('Banner: pengumuman admin (pautan selamat) di atas, tutup untuk sesi, tamat ikut tarikh; akses tamat ≤30 hari; e-Filing, resit 30 hari, arkib resit');
+
+
+  // 22. Ajak Rakan & Mata Ganjaran
+  await P.goto(URL0 + '#/'); await P.click('.bt-ajak'); await P.waitForSelector('.gj-hero');
+  const kodP = tP.localId.slice(0, 10);
+  assert.match(await P.inputValue('#pautanRujuk'), new RegExp(`#/borang\\?ref=${kodP}$`));
+  assert.match(decodeURIComponent(await P.locator('#kongsiWa').getAttribute('href')), /wa\.me\/\?text=.*Daftar di sini/);
+  assert.equal((await P.locator('.gj-mata').textContent()).trim(), '0');
+  assert.equal(await P.locator('.gj-h button:disabled').count(), 4);
+  const F = await halaman();
+  await daftar(F, { nama: 'Rakan Siti', telefon: '0166666666', email: 'rakan@x.my', ic: '920909-09-9090', jawatan: 'Guru', agensi: 'SK Taman Merdeka' }, { ref: kodP });
+  await F.waitForSelector('.profil');
+  const tF = await login('rakan@x.my');
+  assert.equal((await get(`eb_users/${tF.localId}`)).body.fields.rujukOleh.stringValue, kodP);
+  await A.goto(URL0 + '#/admin'); await A.click('.li:has-text("Rakan Siti")'); await A.waitForSelector('dd:has-text("Siti Aminah")');
+  await A.click('button:has-text("Jadikan KLIEN TAKAFUL")'); await A.waitForSelector('.flash:has-text("+30 mata untuk perujuk Siti Aminah")');
+  await A.click('button:has-text("Rekod bayaran RM999")'); await A.waitForSelector('.flash:text-is("Akses dikemas kini.")');
+  assert.equal((await get(`eb_mata/${tP.localId}/log`)).body.documents.length, 1);
+  assert.equal((await patch(`eb_mata/${tP.localId}/log/rujuk_palsu`, { jenis: { stringValue: 'rujuk' }, mata: { integerValue: 30 }, tahun: { integerValue: 2026 } }, bearer(tP))).status, 403, 'peserta tidak boleh beri mata sendiri');
+  assert.equal((await get(`eb_mata/${tP.localId}/log`, bearer(tF))).status, 403, 'orang lain tidak boleh baca mata');
+  // banner mata hampir luput (Okt – Dis)
+  const thD = new Date().getFullYear() + 1;
+  await patch(`eb_mata/${tP.localId}/log/rujuk_ujian`, { jenis: { stringValue: 'rujuk' }, mata: { integerValue: 30 }, tahun: { integerValue: thD } });
+  const P6 = await sesiJam('siti@x.my', `${thD}-11-01T10:00:00`); await P6.waitForSelector('.banner:has-text("30 mata anda luput 31 Dis")'); await P6.context().close();
+  await j(`${FS}/eb_mata/${tP.localId}/log/rujuk_ujian`, { method: 'DELETE', headers: owner });
+  await P.goto(URL0 + '#/'); await P.reload(); await P.waitForSelector('.bt-ajak:has-text("30 mata")');
+  await P.click('.bt-ajak'); await P.waitForSelector('.gj-hero');
+  assert.equal((await P.locator('.gj-mata').textContent()).trim(), '30');
+  assert.match(await P.locator('.gj-hero').textContent(), /Rakan jadi Premium\s*1/);
+  assert.equal(await P.locator('.gj-h button:not(:disabled)').count(), 1, 'hanya tumbler boleh ditebus');
+  await shot(P, 'eb-23-ganjaran');
+  await P.click('button[data-h=tumbler]'); await P.waitForSelector('#waTebus');
+  assert.match(decodeURIComponent(await P.locator('#waTebus').getAttribute('href')), /tebus Tumbler \(30 mata\)/);
+  await P.click('.mbox button:has-text("Tutup")');
+  assert.match(await P.locator('.gj-hero').textContent(), /30 sedang ditebus/); assert.equal(await P.locator('.gj-h button:not(:disabled)').count(), 0);
+  assert.equal((await patch('eb_tebus/palsu', { uid: { stringValue: tP.localId }, nama: { stringValue: 'x' }, t: { stringValue: 'Gold' }, hadiah: { stringValue: 'emas05' }, mata: { integerValue: 30 }, tahun: { integerValue: 2026 }, status: { stringValue: 'minta' } }, bearer(tP))).status, 403, 'kos hadiah tidak boleh diubah');
+  await A.goto(URL0 + '#/admin/ganjaran'); await A.waitForSelector('.li:has-text("Tumbler")');
+  assert.match(await A.locator('main').textContent(), /1\. Siti Aminah binti Ali.*1 premium.*1 rakan daftar/s);
+  await shot(A, 'eb-24-admin-mata');
+  await A.click('button:has-text("Diserahkan")'); await A.waitForSelector('.flash:has-text("ditanda diserahkan")');
+  await P.reload(); await P.waitForSelector('.gj-hero');
+  assert.equal((await P.locator('.gj-mata').textContent()).trim(), '0');
+  assert.match(await P.locator('.gj-sj').textContent(), /Tumbler.*Diserahkan/s);
+  await F.context().close();
+  ok('Ajak Rakan: pautan rujuk → rakan daftar → jadi Premium → +30 mata (sekali sahaja); banner mata luput; tebus Tumbler → WhatsApp → admin serah → mata ditolak; rules selamat');
 
   console.log(`\nSEMUA ${n} UJIAN LULUS`);
 } catch (e) {
   console.error('\n✗ GAGAL:', e); process.exitCode = 1;
 } finally {
   await browser.close(); server.close();
-  for (const f of fs.readdirSync(DIR)) if (f.startsWith('.') && f.endsWith('.pdf')) fs.unlinkSync(path.join(DIR, f));
+  for (const f of fs.readdirSync(DIR)) if (f.startsWith('.') && /\.(pdf|png)$/.test(f)) fs.unlinkSync(path.join(DIR, f));
 }

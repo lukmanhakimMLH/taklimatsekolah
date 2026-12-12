@@ -32,6 +32,48 @@ Guna **projek Firebase yang sama** dengan apps Taklimat Agensi (`qaizer-taklimat
 - Laporan dibaca **dalam apps sahaja** (tiada fail PDF, tiada muat turun, tera air nama pembaca). Encik/Puan ditentukan dari digit akhir IC (ganjil = Encik, genap = Puan).
 - Butang **Pratonton laporan** di halaman semakan admin.
 
+## Pendaftaran melalui QR (daftar terbuka ditutup)
+1. Admin → **Kelulusan** → **📱 QR & pautan borang** → muat turun QR (PNG) dan cetak / tayang semasa taklimat.
+2. Peserta imbas QR → isi nama, IC, telefon, agensi → tanda semakan (Gaji / SPEKAR / CBM) → upload IC depan & belakang (+ slip gaji jika tanda Gaji, PDF CBM pilihan) → persetujuan + tandatangan jari.
+3. Admin → **Kelulusan** → buka borang → **LULUSKAN** → tekan **📲 Hantar melalui WhatsApp** (pautan pengaktifan, sekali guna).
+4. Peserta buka pautan → isi jawatan, email & kata laluan → terus masuk.
+- Gambar IC dipadam sebaik diluluskan. Slip gaji dipadam selepas Semakan Gaji disimpan; data CBM borang dipadam selepas borang CBM disimpan (butang "Isi dari borang QR peserta"). Tandatangan & persetujuan disimpan sebagai bukti.
+- Hanya **admin** boleh lihat borang (`eb_mohon`). Satu IC hanya boleh hantar sekali (Tolak = padam, peserta boleh hantar semula).
+- Akaun sedia ada tidak terjejas. Halaman `#/daftar` hanya dibuka jika belum ada admin.
+
+## Mohon Pembiayaan & Pasang Apps
+- Butang **💰 Mohon Pembiayaan Peribadi** (percuma) membuka WhatsApp `whatsapp` dalam `config.js` dengan nama, 4 digit akhir IC & agensi.
+- Logo **Perisai Emas** (`icon.svg`, `icon-192/512.png`, `icon-maskable-512.png`, `apple-touch-icon.png`), nama ikon "Bijak Kewangan", skrin pembuka hitam-emas. Peserta nampak kad "Pasang di telefon" (Android: satu tekan; iPhone: Kongsi → Add to Home Screen).
+
+## Susunan dashboard
+Ebook Percuma → Polisi Takaful FWD → **⭐ Premium Akses** (status akses / popup cara dapat akses) → Apps Kewangan Anda → Info Tax | Simpan Resit → Tax Saya → **📚 Buku Digital Premium** (`#/premium`, senarai semua ebook premium). Semua butang nampak; akaun percuma dapat popup kunci bila klik.
+
+## Info Tax, Kalkulator & Simpan Resit (akses penuh sahaja)
+- **Info Tax** (`#/tax`): cara kira cukai, jadual kadar, semua pelepasan TT2026 (had + dokumen), rebat, tarikh e-Filing. Data dalam `ebook/tax.js` – **semak & kemas kini setiap tahun selepas Bajet** (`TT`, `KADAR`, `PELEPASAN`).
+- **Tax Saya** (`#/tax-saya`): kalkulator cukai peribadi. Gaji, bonus, pencen, pasangan & anak **disimpan dalam akaun** (`eb_taxsaya/{uid}`, pemilik sahaja). Jumlah resit TT semasa **diimport automatik** ke ruang pelepasan (amaun melebihi had dikira ikut had). Anggaran sahaja.
+- **Simpan Resit** (`#/resit`): peserta upload JPEG/PNG/PDF + pilih kategori. Fail dimampatkan ke JPEG (~150–400 KB/muka) dan disimpan dalam Firestore `eb_resit/{uid}` – **hanya pemilik boleh baca** (admin/penceramah pun tidak).
+- **Buku Resit PDF**: dijana dalam telefon (ringkasan kategori + semua resit setahun dalam satu PDF) → muat turun / simpan ke Drive.
+- **Arkib**: selepas e-Filing, peserta muat turun PDF tahun lepas → "kosongkan" → gambar dipadam dari server, ringkasan kekal. Admin nampak meter ruang di `#/admin` (pelan percuma 1 GB; jika hampir penuh naik taraf ke Blaze).
+- Rules baharu: `eb_resit`, `eb_ruang`, `eb_taxsaya` – **publish semula `firestore.rules`** di Firebase Console.
+
+## Langkah Seterusnya, Perlindungan Saya & Banner (Fasa 2)
+
+- **🧭 Langkah Seterusnya Anda** (di atas Semakan Gaji): 3 tindakan teratas ikut peraturan tetap: semakan belum siap → gaji MERAH (baca ebook) → CBM ada tunggakan/tindakan (WhatsApp) → gaji MERAH/KUNING (mohon pembiayaan) → kira perlindungan → jurang > RM100k (FWD) → tiada resit tahun ini → belum isi Tax Saya → akaun percuma (Premium) → ebook percuma belum dibaca.
+- **🛡️ Perlindungan Saya** (premium, `#/perlindungan`): Keperluan = gaji setahun × 70% × tahun disara (sehingga anak bongsu 21 tahun, 5–20 tahun; 5 tahun jika ada tanggungan tanpa anak) + baki hutang (automatik dari CBM, tolak akaun penjamin) + RM50,000 × anak + RM10,000. Jurang = keperluan − perlindungan sedia ada − simpanan. Disimpan dalam `eb_lindung/{uid}` (pemilik sahaja). Butang FWD → WhatsApp dengan angka jurang.
+- **Banner** (satu pada satu masa, paling atas): pengumuman admin → Premium Akses tamat ≤ 30 hari → e-Filing (1 Mac – 15 Mei) → *(Fasa 3: mata hampir luput)* → tiada resit baharu 30 hari → arkib resit tahun lepas (Jun – Dis). Butang ✕ menyembunyikan untuk sesi itu sahaja; muncul semula bila apps dibuka lagi.
+- **Admin → Info**: tulis pengumuman (tajuk, teks, pautan `https://` atau `#/…`, tarikh tamat). Disimpan di `eb_meta/pengumuman`.
+- Rules baharu: `eb_lindung`, `eb_meta/pengumuman` – **publish semula `firestore.rules`**.
+
+## Ajak Rakan & Mata Ganjaran (Fasa 3)
+
+- Setiap peserta ada **pautan rujukan** (`#/borang?ref=KOD`, kod = 10 aksara awal uid) di `#/ganjaran`, dengan butang Kongsi WhatsApp / Salin.
+- Rakan daftar melalui pautan → profil rakan simpan `rujukOleh`. Admin nampak "Dirujuk oleh" pada profil.
+- Bila admin jadikan rakan itu **KLIEN TAKAFUL** atau **rekod bayaran RM999**, perujuk dapat **+30 mata** secara automatik (`eb_mata/{uid}/log/rujuk_{rakan}` – satu rakan sekali sahaja).
+- Mata ikut tahun kalendar, luput 31 Dis, tiada bawa ke hadapan. Banner "mata luput" muncul 1 Okt – 31 Dis.
+- Hadiah: Tumbler 30, Beg Luggage 100, Gold Bar 0.25 g 250, Gold Bar 0.5 g 500 (OroDesign). Peserta tekan Tebus → rekod `eb_tebus` + WhatsApp kepada anda.
+- **Admin → Mata**: senarai tebusan menunggu (dengan baki mata), butang ✅ Diserahkan (mata ditolak) / Batal, dan senarai Perujuk Terbanyak.
+- Rules baharu: `eb_mata`, `eb_tebus` – **publish semula `firestore.rules`**.
+
 ## Perlindungan ebook
 
 - PDF **tidak disimpan** dalam repo (repo awam). Admin muat naik terus ke Firebase; setiap halaman disimpan sebagai gambar dan **hanya boleh dibaca** oleh yang layak (dikuatkuasa oleh peraturan Firestore, bukan sekadar sorok butang).
