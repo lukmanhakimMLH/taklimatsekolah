@@ -344,3 +344,48 @@
 .pv .kz-hasil.lulus{background:linear-gradient(135deg,#e7f5ee,#d3efdf);color:#0b5a3a;animation:vPop .5s ease both}
 .pv .kz-hasil.gagal{background:#fff6dc;color:#6b4500}
 @keyframes vPop{from{transform:scale(.6);opacity:0}}
+
+/* ---- Player YouTube terkunci (FCPO) ---- */
+.pv .yt{margin-bottom:12px;border-radius:18px;overflow:hidden;background:#000;box-shadow:0 8px 22px rgba(0,0,0,.2);display:flex;flex-direction:column}
+.pv .yt-skrin{position:relative;aspect-ratio:16/9;background:#000}
+.pv .yt-frame,.pv .yt-skrin iframe{position:absolute;inset:0;width:100%;height:100%;border:0}
+.pv .yt-tudung{position:absolute;left:0;right:0;z-index:2}
+.pv .yt-tudung.atas{top:0;height:24%}
+.pv .yt-tudung.bawah{bottom:0;height:22%}
+.pv .yt.mula .yt-tudung{display:none}
+.pv .yt-tutup{position:absolute;inset:0;z-index:3;display:grid;place-items:center;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.pv .yt-tutup[hidden]{display:none}
+.pv .yt.jeda .yt-tutup,.pv .yt.tamat .yt-tutup{background:rgba(6,20,14,.86)}
+.pv .yt-ikon{width:64px;height:64px;border-radius:50%;background:rgba(255,255,255,.92);color:#0b4431;display:none;place-items:center;font-size:24px;box-shadow:0 6px 18px rgba(0,0,0,.35)}
+.pv .yt.jeda .yt-ikon,.pv .yt.tamat .yt-ikon{display:grid}
+.pv .yt.jeda .yt-ikon::before{content:"▶";margin-left:4px}
+.pv .yt.tamat .yt-ikon::before{content:"↻"}
+.pv .yt-kawal{display:flex;align-items:center;gap:10px;padding:8px 12px;background:linear-gradient(90deg,#062a1d,#0b4431);color:#fff}
+.pv .yt-kawal button{flex:none;width:38px;height:38px;border-radius:50%;border:0;background:rgba(255,255,255,.14);color:#fff;font-size:16px;font-weight:800;display:grid;place-items:center;padding:0;cursor:pointer}
+.pv .yt-bar{flex:1;height:22px;display:flex;align-items:center;cursor:pointer;position:relative}
+.pv .yt-bar::before{content:"";position:absolute;left:0;right:0;height:6px;border-radius:99px;background:rgba(255,255,255,.2)}
+.pv .yt-bar i{position:relative;display:block;height:6px;width:0;border-radius:99px;background:linear-gradient(90deg,#f8e7a8,#d9ae4f)}
+.pv .yt-masa{font-size:12px;font-variant-numeric:tabular-nums;opacity:.9;white-space:nowrap}
+.pv .yt-sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+.pv .yt-keluar{position:absolute;top:10px;right:10px;z-index:5;width:40px;height:40px;border-radius:50%;border:0;background:rgba(0,0,0,.55);color:#fff;font-size:18px}
+.pv .yt-keluar[hidden]{display:none}
+/* skrin penuh (API – Android/iPad/komputer) */
+.pv .yt.penuh-api{border-radius:0;width:100%;height:100%}
+.pv .yt.penuh-api .yt-skrin{flex:1;aspect-ratio:auto}
+/* skrin penuh gantian (iPhone) – putar ke landskap bila telefon menegak */
+.pv .yt.penuh{position:fixed;z-index:9999;top:0;left:0;width:var(--pw);height:var(--ph);border-radius:0;margin:0;box-shadow:none}
+.pv .yt.penuh .yt-skrin{flex:1;aspect-ratio:auto}
+.pv .yt.penuh.putar{left:100vw;transform-origin:top left;transform:rotate(90deg)}
+html.yt-kunci,html.yt-kunci body{overflow:hidden;touch-action:none}
+
+/* ---- Banner buka akaun FCPO (Telegram) ---- */
+.pv .fc-akaun{display:flex;align-items:center;gap:14px;margin:18px 0 8px;padding:20px 18px;border-radius:20px;text-decoration:none;color:#fff;
+  background:linear-gradient(135deg,#229ED9 0%,#1b7fc0 55%,#0b4431 140%);box-shadow:0 10px 26px rgba(34,158,217,.35);border:2px solid #f3dc95;position:relative;overflow:hidden}
+.pv .fc-akaun::after{content:"";position:absolute;inset:0;background:linear-gradient(110deg,transparent 30%,rgba(255,255,255,.28) 45%,transparent 60%);transform:translateX(-100%);animation:fcKilat 3.2s ease-in-out infinite}
+@keyframes fcKilat{60%,100%{transform:translateX(100%)}}
+.pv .fc-akaun .tg{flex:none;width:56px;height:56px;border-radius:50%;box-shadow:0 4px 12px rgba(0,0,0,.2)}
+.pv .fc-akaun .tg svg{width:56px;height:56px;display:block}
+.pv .fc-akaun .tx{flex:1;display:flex;flex-direction:column;gap:3px}
+.pv .fc-akaun b{font-size:20px;font-weight:900;letter-spacing:.02em;line-height:1.15}
+.pv .fc-akaun small{font-size:13px;opacity:.95}
+.pv .fc-akaun em{font-style:normal;font-size:30px;font-weight:300;color:#f3dc95}

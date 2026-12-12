@@ -8,6 +8,7 @@ import * as TAX from '../ebook/tax.js';
 import * as K from './kira-hutang.js';
 import { EBOOK_HUTANG } from './ebook-hutang.js';
 import { videoHtml, pasangVideo } from './video-hutang.js';
+import { ytHtml, pasangYT } from './yt-player.js';
 
 // Apps klien untuk pekerja SWASTA (mencarum KWSP): teks pelepasan penjawat awam ditukar.
 const UBAH_PEL = {
@@ -786,6 +787,7 @@ const FCPO_VIDEO = [
   { v: 'EzQuP2__hg0', t: 'Volume Profile', d: 'Lihat di paras harga mana dagangan paling banyak berlaku.', c: ['Point of Control (POC)', 'Value area tinggi & rendah', 'Guna volume profile untuk sasaran & entry'] },
   { v: 'ceV3nJA71Wo', t: 'ORB – Opening Range Breakout', d: 'Strategi intraday berdasarkan julat harga awal sesi pagi.', c: ['Cara tanda opening range', 'Syarat entry breakout', 'Stop loss, sasaran & bila elak trade'] },
 ];
+const FCPO_TELEGRAM = 'https://t.me/+Bkfrl7Z3GvZhMGM9';
 r('/fcpo', async (_, q) => {
   const d = await muat('fcpo') || {}, siap = new Set(d.selesai || []);
   const N = FCPO_VIDEO.length, done = FCPO_VIDEO.filter(x => siap.has(x.v)).length;
@@ -804,7 +806,7 @@ r('/fcpo', async (_, q) => {
 <h3 class="fc-h">📚 Ebook FCPO</h3>
 <div class="fc-ebook">${FCPO_EBOOK.map(e => `<a href="#/fcpo/baca/${e.id}"><img src="fcpo/kulit-${e.id}.jpg" alt="${esc(e.t)}" loading="lazy"><b>${esc(e.t)}</b><small>${esc(e.s)}</small></a>`).join('')}</div>
 <h3 class="fc-h">🎬 Starter Kit FCPO · ${N} tutorial</h3>
-<div class="fc-video"><iframe src="https://www.youtube-nocookie.com/embed/${V.v}?rel=0&modestbranding=1&playsinline=1" title="${esc(V.t)}" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" allowfullscreen></iframe></div>
+${ytHtml(V.v, esc(V.t))}
 <div class="card fc-tut">
   <span class="fc-no">TUTORIAL ${String(i + 1).padStart(2, '0')}</span>
   <h2>${esc(V.t)}</h2><p class="muted">${esc(V.d)}</p>
@@ -817,7 +819,11 @@ r('/fcpo', async (_, q) => {
 <div class="card"><h3>Semua tutorial</h3>${FCPO_VIDEO.map((x, j) => j > hadBuka
   ? `<div class="fc-li kunci"><span>🔒</span><b>${esc(x.t)}</b><em></em></div>`
   : `<a class="fc-li ${j === i ? 'on' : ''} ${siap.has(x.v) ? 'ok' : ''}" href="#/fcpo?v=${j + 1}"><span>${siap.has(x.v) ? '✓' : j + 1}</span><b>${esc(x.t)}</b><em>›</em></a>`).join('')}</div>
-<p class="tiny muted center">Untuk tujuan pendidikan sahaja, bukan nasihat pelaburan. Trading futures berisiko tinggi.</p>` };
+<p class="tiny muted center">Untuk tujuan pendidikan sahaja, bukan nasihat pelaburan. Trading futures berisiko tinggi.</p>
+<a class="fc-akaun" href="${FCPO_TELEGRAM}" target="_blank" rel="noopener">
+  <span class="tg"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="12" fill="#fff"/><path fill="#229ED9" d="M5.4 11.7l11.1-4.3c.5-.2 1 .1.8.9l-1.9 8.9c-.1.6-.5.8-1 .5l-2.9-2.1-1.4 1.3c-.2.2-.3.3-.6.3l.2-2.9 5.4-4.9c.2-.2 0-.3-.3-.1l-6.7 4.2-2.9-.9c-.6-.2-.6-.6.2-.9z"/></svg></span>
+  <span class="tx"><b>BUKA AKAUN FCPO SINI</b><small>Hubungi saya terus di Telegram ✈️</small></span><em>›</em>
+</a>`, after: () => pasangYT(C.root) };
 });
 ACTS.fcpoSiap = async ({ v, i }) => {
   const d = await muat('fcpo') || {}, s0 = new Set(d.selesai || []);
