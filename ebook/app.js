@@ -1,8 +1,11 @@
 // Financial Apps – ebook & semakan untuk peserta taklimat penjawat awam (hash router, tanpa server)
-import * as DB from './db.js?v=10';
+import * as DB from './db.js?v=11';
 import { KOD } from './kod-organisasi.js?v=1';
 import * as TAX from './tax.js?v=1';
 import { CSS as LAP_CSS, CSS_SP, laporanCbm, laporanSpekar, meter, analisis as analisisCbm, TAHAP as TAHAP_CBM, SEBAB, BAND } from './laporan.js?v=3';
+import * as KH from './hutang.js?v=1';
+import { EBOOK_HUTANG } from './ebook-hutang.js?v=1';
+import { VIDEO_HUTANG } from './video-hutang.js?v=1';
 
 const CFG = window.EB_CONFIG || {};
 const HARGA = CFG.harga || 999;
@@ -15,6 +18,9 @@ const BUTANG = [
   { id: 'lindung', ikon: '🛡️', tajuk: 'Perlindungan Saya', sub: 'Jurang perlindungan keluarga', href: '#/perlindungan', kunci: true },
   { id: 'pencen', ikon: '🏛️', tajuk: 'Pencen Saya', sub: 'Anggaran pencen, ganjaran & GCR', href: '#/pencen', kunci: true },
   { id: 'buku', ikon: '📚', tajuk: 'Buku Digital Premium', sub: 'Banyak buku digital untuk anda akses', href: '#/premium', kunci: true, lebar: true },
+  { id: 'snowball', ikon: '❄️', tajuk: 'Bola Salji Hutang', sub: 'Ebook kaedah Snowball', href: '#/ebook-hutang/snowball', kunci: true },
+  { id: 'avalanche', ikon: '⛰️', tajuk: 'Runtuhan Faedah', sub: 'Ebook kaedah Avalanche', href: '#/ebook-hutang/avalanche', kunci: true },
+  { id: 'bebashutang', ikon: '🧮', tajuk: 'Rancang Bebas Hutang', sub: 'Kalkulator Snowball vs Avalanche · ada video cara guna', href: '#/hutang', kunci: true, lebar: true },
   ...(CFG.butang || []),
 ];
 const $app = document.getElementById('app');
@@ -152,6 +158,7 @@ ${body}
 </main>`;
   window.scrollTo(0, 0);
   pasang();
+  if (kunciTunda) { const apa = kunciTunda; kunciTunda = null; ACTS.kunci({ apa }); }
 }
 
 // ---------- router ----------
@@ -234,7 +241,7 @@ ACTS.kunci = ({ apa }) => {
   <p>Maaf, anda belum subscribe mana-mana <b>plan takaful</b> lagi.</p>
   <p>Jika nak, sila <b>subscribe sekali sahaja</b> atau <b>bayar RM${HARGA}</b> untuk akses selama <b>setahun</b>.</p>
   <ul class="ul">
-    <li>Buku Digital Premium (semua ebook premium)</li><li>Apps Kewangan Anda</li><li>Info Tax</li><li>Tax Saya (kalkulator cukai)</li><li>Simpan resit cukai</li><li>Perlindungan Saya (jurang perlindungan keluarga)</li><li>Pencen Saya (anggaran pencen & ganjaran)</li>
+    <li>Buku Digital Premium (semua ebook premium)</li><li>Apps Kewangan Anda</li><li>Info Tax</li><li>Tax Saya (kalkulator cukai)</li><li>Simpan resit cukai</li><li>Perlindungan Saya (jurang perlindungan keluarga)</li><li>Pencen Saya (anggaran pencen & ganjaran)</li><li>Ebook Snowball & Avalanche + kalkulator Rancang Bebas Hutang</li>
   </ul>
   ${waTakaful ? `<a class="btn" href="${esc(waTakaful)}" target="_blank" rel="noopener">Saya nak subscribe plan takaful</a>` : ''}
   ${CFG.pautanBayar ? `<a class="btn gold" href="${esc(CFG.pautanBayar)}" target="_blank" rel="noopener">Bayar RM${HARGA} (akses 1 tahun)</a>`
@@ -420,7 +427,7 @@ ${langkahHtml({ sm, k, cb, cbA, penuh, percuma, lind, resit: resit || [], txs })
 </a>
 
 <a class="bt bt-pakses satu${penuh ? '' : ' kunci'}" href="#" data-act="premiumAkses">
-  <span class="ri">⭐</span><span class="tx"><b>PREMIUM AKSES</b><span class="s">${penuh ? (me.akses === 'klien' ? '✅ Klien Takaful – akses tanpa had' : bayarAktif(me) ? `✅ AKTIF hingga ${tarikh(me.aksesHingga)}` : '✅ Akses penuh (staf)') : 'Buka semua kemudahan di bawah'}</span></span><span class="ra">${penuh ? '✓' : '🔒'}</span>
+  <span class="ri">⭐</span><span class="tx"><b>PREMIUM AKSES</b><span class="s">Khas untuk client takaful saya</span><span class="s s2">${penuh ? (me.akses === 'klien' ? '✅ Klien Takaful – akses tanpa had' : bayarAktif(me) ? `✅ AKTIF hingga ${tarikh(me.aksesHingga)}` : '✅ Akses penuh (staf)') : 'Buka semua kemudahan di bawah'}</span></span><span class="ra">${penuh ? '✓' : '🔒'}</span>
 </a>
 
 ${susunButang(BUTANG, penuh)}
@@ -436,7 +443,7 @@ ACTS.premiumAkses = () => {
   if (!aksesPenuh(me)) return ACTS.kunci({ apa: 'Premium Akses' });
   modal(`<div class="mic">⭐</div><h3>Premium Akses anda aktif</h3>
   <p>${me.akses === 'klien' ? 'Anda <b>klien takaful</b> – akses penuh <b>tanpa had masa</b>.' : bayarAktif(me) ? `Akses penuh sah sehingga <b>${tarikh(me.aksesHingga)}</b>.` : 'Akaun staf – akses penuh.'}</p>
-  <ul class="ul"><li>Apps Kewangan Anda</li><li>Info Tax</li><li>Simpan resit cukai</li><li>Tax Saya (kalkulator cukai)</li><li>Perlindungan Saya</li><li>Pencen Saya</li><li>Buku Digital Premium</li></ul>`);
+  <ul class="ul"><li>Apps Kewangan Anda</li><li>Info Tax</li><li>Simpan resit cukai</li><li>Tax Saya (kalkulator cukai)</li><li>Perlindungan Saya</li><li>Pencen Saya</li><li>Buku Digital Premium</li><li>Ebook Snowball & Avalanche</li><li>Rancang Bebas Hutang</li></ul>`);
 };
 r('/premium', async () => {
   if (kunciPenuh('Buku Digital Premium')) return;
@@ -614,7 +621,8 @@ function mulaPembaca(e) {
 }
 
 // ================= INFO TAX, KALKULATOR & SIMPAN RESIT (dikunci: klien / bayar) =================
-const kunciPenuh = apa => { if (aksesPenuh(me)) return false; go('#/'); setTimeout(() => ACTS.kunci({ apa }), 50); return true; };
+let kunciTunda = null; // modal kunci dipapar selepas papan utama siap dilukis
+const kunciPenuh = apa => { if (aksesPenuh(me)) return false; kunciTunda = apa; go('#/'); return true; };
 const rm0 = n => 'RM' + Math.round(Number(n) || 0).toLocaleString('en-MY');
 
 r('/tax', () => {
@@ -1936,3 +1944,276 @@ function simpanPencen(f) {
 }
 ['input', 'change'].forEach(ev => document.addEventListener(ev, e => { const f = e.target.closest?.('form[data-pencen]'); if (f) { lukisPencen(f); simpanPencen(f); } }));
 new MutationObserver(() => { const f = $app.querySelector('form[data-pencen]:not([data-siap])'); if (f) { f.dataset.siap = 1; lukisPencen(f); } }).observe($app, { childList: true });
+
+// ================= BEBAS HUTANG: EBOOK SNOWBALL / AVALANCHE + KALKULATOR + VIDEO KARTUN =================
+// Data pemilik sahaja: eb_hutang/{uid} = { baca: {snowball, avalanche}, hutang: [...], lebih, sekali, bulanSekali, kaedah }.
+const sudahBacaH = d => !!(d?.baca?.snowball && d?.baca?.avalanche);
+r('/ebook-hutang/:id', async ({ id }, q) => {
+  const e = EBOOK_HUTANG[id]; if (!e) return go('#/');
+  if (kunciPenuh(e.tajuk)) return;
+  const n = e.muka.length, m = Math.min(n, Math.max(1, Number(q.m) || 1)), mk = e.muka[m - 1];
+  const d = m === n ? await DB.hutang(me.id).catch(() => null) : null, siap = !!d?.baca?.[id];
+  return { title: e.tajuk, back: '#/', body: `<div class="hb">
+<div class="eb" style="--eb:${e.warna};--eb2:${e.warna2}">
+  <div class="eb-atas"><span>${e.ikon} ${esc(e.tajuk)}</span><span>${m} / ${n}</span></div>
+  <div class="eb-prog"><i style="width:${m / n * 100}%"></i></div>
+  ${m === 1 ? `<div class="eb-kulit"><span class="ik">${e.ikon}</span><small>EBOOK ${id === 'snowball' ? '1' : '2'} · EDISI PENJAWAT AWAM</small><h1>${esc(e.tajuk)}</h1><p>${esc(e.sub)}</p></div>` : ''}
+  <article class="eb-muka"><div class="eb-no">${String(m).padStart(2, '0')}</div><h2>${esc(mk.t)}</h2>${mk.h}</article>
+  <div class="eb-nav">
+    ${m > 1 ? `<a class="btn o" href="#/ebook-hutang/${id}?m=${m - 1}">← Sebelum</a>` : '<span></span>'}
+    ${m < n ? `<a class="btn" href="#/ebook-hutang/${id}?m=${m + 1}">Seterusnya →</a>`
+      : `<button class="btn gold" data-act="habisBacaH" data-id="${id}">${siap ? '✅ Sudah dibaca – teruskan' : 'Saya dah habis baca ✓'}</button>`}
+  </div>
+</div></div>` };
+});
+ACTS.kuiz = (_, el) => el.querySelector('span')?.classList.add('buka');
+ACTS.habisBacaH = async ({ id }) => {
+  const lama = await DB.hutang(me.id).catch(() => null) || {};
+  const baca = { ...(lama.baca || {}), [id]: true };
+  await DB.hutangSimpan(me.id, { baca });
+  if (sudahBacaH({ baca })) { setFlash('🔓 Tahniah! Rancang Bebas Hutang kini terbuka.'); go('#/hutang'); }
+  else { const lain = id === 'snowball' ? 'avalanche' : 'snowball'; setFlash(`✅ Selesai. Satu lagi: ${EBOOK_HUTANG[lain].tajuk}.`); go(`#/ebook-hutang/${lain}`); }
+};
+
+let pilihKaedah = 'avalanche';
+const SUMBER_H = {
+  spekar: 'Dari SPEKAR: baki = ansuran × bulan berbaki (termasuk keuntungan), jadi kadar 0%. Langsai awal biasanya dapat rebat.',
+  cbm: 'Dari laporan CBM. Semak & lengkapkan kadar dan bayaran minimum.',
+  gaji: 'Dari Semakan Gaji. Isi baki semasa dari penyata.',
+};
+function barisHutang(h = {}) {
+  const flat = h.jenisKadar === 'flat', v = k => esc(h[k] ?? '');
+  return `<div class="hrow">
+    <div class="row1"><input name="nama" placeholder="Nama hutang (cth Koperasi / Kad Maybank)" value="${v('nama')}" aria-label="Nama hutang"><button type="button" class="x" data-act="buangHutang" aria-label="Buang">✕</button></div>
+    <input type="hidden" name="sumber" value="${v('sumber')}">
+    <div class="two"><div><label>Baki semasa (RM)</label><input name="baki" type="number" step="0.01" min="0" inputmode="decimal" value="${v('baki')}"></div>
+      <div><label>Bayaran minimum / potongan sebulan (RM)</label><input name="minimum" type="number" step="0.01" min="0" inputmode="decimal" value="${v('minimum')}"></div></div>
+    <div class="two"><div><label>Kadar setahun (%)</label><input name="kadar" type="number" step="0.01" min="0" inputmode="decimal" value="${v('kadar')}"></div>
+      <div><label>Jenis kadar</label><select name="jenisKadar"><option value="berkurang" ${!flat ? 'selected' : ''}>Baki berkurang (kad, PTPTN)</option><option value="flat" ${flat ? 'selected' : ''}>Flat (koperasi, peribadi, kereta)</option></select></div></div>
+    ${flat ? `<label>Tempoh asal pinjaman (tahun) – untuk tukar kadar flat kepada kadar sebenar</label><input name="tempoh" type="number" step="1" min="1" inputmode="numeric" value="${v('tempoh')}">
+      <p class="tiny muted kef"></p>` : ''}
+    ${SUMBER_H[h.sumber] ? `<p class="sumber">ℹ️ ${SUMBER_H[h.sumber]}</p>` : ''}
+  </div>`;
+}
+function bacaHutang(f) {
+  const g = nm => f.querySelector(`[name=${nm}]`)?.value ?? '';
+  const hutang = [...f.querySelectorAll('.hrow')].map(r0 => {
+    const q = nm => r0.querySelector(`[name=${nm}]`)?.value ?? '';
+    return { nama: q('nama').trim().slice(0, 60), baki: q('baki'), minimum: q('minimum'), kadar: q('kadar'), jenisKadar: q('jenisKadar'), tempoh: q('tempoh'), sumber: q('sumber') };
+  });
+  return { hutang, lebih: g('lebih'), sekali: g('sekali'), bulanSekali: g('bulanSekali'), kaedah: pilihKaedah };
+}
+const FAS_H = { OTLNFNCE: 'Pinjaman peribadi', PELNFNCE: 'Pinjaman peribadi', HPCARLN: 'Pinjaman kereta', PCPASCAR: 'Pinjaman kereta', CRDTCARD: 'Kad kredit', OVRDRAFT: 'Overdraf', STLNFNCE: 'PTPTN / pinjaman pelajaran' };
+// Senarai hutang daripada semakan (SPEKAR, CBM, Semakan Gaji). Pinjaman rumah tidak dimasukkan.
+function hutangDariSemakan(sm) {
+  const out = [], unik = n => { let x = n, i = 2; while (out.some(h => h.nama === x)) x = `${n} ${i++}`; return x; };
+  const sp = adaSpekar(sm);
+  if (sp) kiraSpekar(sm.spekar, me.ic).pinjaman.filter(r0 => r0.baki).forEach(r0 => out.push({
+    nama: unik(`${r0.nama} (ANGKASA)`.slice(0, 60)), baki: Math.round(r0.anggaran), minimum: Number(r0.jumlah) || '', kadar: 0, jenisKadar: 'berkurang', tempoh: '', sumber: 'spekar' }));
+  if (adaCbm(sm)) {
+    const p = analisisCbm(sm.cbm).p.filter(x => x.kapasiti !== 'Guarantor' && Number(x.baki) > 0 && x.fasiliti !== 'HSLNFNCE'
+      && !(sp && x.pemberi === 'OTH' && ['OTLNFNCE', 'PELNFNCE'].includes(x.fasiliti))); // koperasi sudah dari SPEKAR
+    const kad = p.filter(x => x.fasiliti === 'CRDTCARD'), kereta = p.filter(x => ['HPCARLN', 'PCPASCAR'].includes(x.fasiliti));
+    p.forEach(x => {
+      const b = Math.round(Number(x.baki)), isKad = x.fasiliti === 'CRDTCARD', isKereta = kereta.includes(x), ptptn = x.fasiliti === 'STLNFNCE';
+      const min = isKad ? (kad.length === 1 && Number(sm.kadKredit) ? Number(sm.kadKredit) : Math.round(Math.min(b, Math.max(50, b * 0.05))))
+        : isKereta && kereta.length === 1 && Number(sm.kereta) ? Number(sm.kereta) : '';
+      out.push({ nama: unik(FAS_H[x.fasiliti] || x.fasiliti || 'Pinjaman'), baki: b, minimum: min, kadar: isKad ? 18 : ptptn ? 1 : '', jenisKadar: isKad || ptptn ? 'berkurang' : 'flat', tempoh: '', sumber: 'cbm' });
+    });
+  }
+  if (adaGaji(sm)) {
+    const ada = re => out.some(h => re.test(h.nama));
+    if (Number(sm.kadKredit) > 0 && !ada(/^Kad kredit/)) out.push({ nama: 'Kad kredit', baki: '', minimum: Number(sm.kadKredit), kadar: 18, jenisKadar: 'berkurang', tempoh: '', sumber: 'gaji' });
+    if (Number(sm.payLater) > 0) out.push({ nama: 'PayLater', baki: '', minimum: Number(sm.payLater), kadar: 0, jenisKadar: 'berkurang', tempoh: '', sumber: 'gaji' });
+    if (Number(sm.kereta) > 0 && !ada(/^Pinjaman kereta/)) out.push({ nama: 'Pinjaman kereta', baki: '', minimum: Number(sm.kereta), kadar: '', jenisKadar: 'flat', tempoh: '', sumber: 'gaji' });
+  }
+  return out;
+}
+let semakanH = null;
+r('/hutang', async () => {
+  if (kunciPenuh('Rancang Bebas Hutang')) return;
+  const [d, sm] = await Promise.all([DB.hutang(me.id).catch(() => null), me.ic ? (semakan || DB.getSemakan(me.ic).catch(() => null)) : null]);
+  const p = d || {};
+  if (!sudahBacaH(p)) return { title: 'Rancang Bebas Hutang', back: '#/', body: `<div class="hb">
+<div class="card kunci-h"><div class="gembok">🔒</div><h2>Baca 2 ebook dahulu</h2>
+  <p class="small">Sebelum merancang, faham dahulu dua kaedah langsai hutang. Setiap ebook ± 5 minit.</p>
+  ${Object.values(EBOOK_HUTANG).map(e => `<a class="eb-pil ${p.baca?.[e.id] ? 'siap' : ''}" href="#/ebook-hutang/${e.id}" style="--c:${e.warna}"><span>${e.ikon}</span><b>${esc(e.tajuk)}<small>${esc(e.sub)}</small></b><em>${p.baca?.[e.id] ? '✅' : 'Baca ›'}</em></a>`).join('')}
+</div></div>` };
+  semakanH = sm;
+  pilihKaedah = p.kaedah === 'snowball' ? 'snowball' : 'avalanche';
+  const hs = p.hutang?.length ? p.hutang : [{}, {}];
+  const bolehIsi = hutangDariSemakan(sm || null).length > 0;
+  return { title: 'Rancang Bebas Hutang', back: '#/', body: `<div class="hb">
+${videoHtml()}
+<div class="card hutang-hero"><span class="pill">❄️ SNOWBALL & ⛰️ AVALANCHE</span><h2>Bila saya bebas hutang?</h2>
+  <p class="small">Bayar <b>minimum</b> untuk semua hutang, kemudian serang satu hutang dengan duit lebih. Bila hutang itu selesai, bayarannya <b>bergolek</b> ke hutang seterusnya.</p>
+  <div class="two kaedah2"><div><b>❄️ Snowball</b><span>Baki paling kecil dahulu. Cepat nampak hasil, lebih semangat.</span></div>
+    <div><b>⛰️ Avalanche</b><span>Kadar faedah paling tinggi dahulu. Jumlah faedah paling rendah.</span></div></div></div>
+<form data-hutang class="card" onsubmit="return false">
+  <p class="tiny muted">Disimpan dalam akaun anda sahaja. <span id="hsimpan" class="ok"></span></p>
+  ${bolehIsi ? `<div class="isi-sm"><p><b>Ada semakan dengan kami?</b><br>Masukkan pinjaman SPEKAR, CBM & Semakan Gaji anda secara automatik.</p><button type="button" class="btn sm gold" data-act="isiHutangSemakan">📥 Isi dari semakan saya</button></div>` : ''}
+  <h2>1 · Senarai hutang</h2>
+  <div id="hrows">${hs.map(barisHutang).join('')}</div>
+  <button type="button" class="btn o sm" data-act="tambahHutang">＋ Tambah hutang</button>
+  <h2>2 · Duit untuk serang hutang</h2>
+  <label for="h-lebih">Duit lebih setiap bulan, selain bayaran minimum (RM)</label><input id="h-lebih" name="lebih" type="number" step="0.01" min="0" inputmode="decimal" value="${esc(p.lebih ?? '')}">
+  <div class="two"><div><label for="h-sekali">Duit sekali gus – bonus / BKK / duit raya (RM)</label><input id="h-sekali" name="sekali" type="number" step="0.01" min="0" inputmode="decimal" value="${esc(p.sekali ?? '')}"></div>
+    <div><label for="h-bln">Masuk pada bulan ke-</label><input id="h-bln" name="bulanSekali" type="number" min="1" step="1" inputmode="numeric" value="${esc(p.bulanSekali || 1)}"></div></div>
+</form>
+<div id="huthasil"></div>
+<p class="tiny muted center">Anggaran panduan sahaja. Faedah dikira bulanan atas baki. Pinjaman kadar flat ditukar kepada kadar sebenar anggaran; jumlah sebenar untuk langsai awal ikut penyata penyelesaian koperasi / bank (rebat / ibra').</p>
+</div>` };
+});
+const formH = () => $app.querySelector('form[data-hutang]');
+ACTS.tambahHutang = () => { formH().querySelector('#hrows').insertAdjacentHTML('beforeend', barisHutang({})); };
+ACTS.buangHutang = (_, el) => { const f = formH(); el.closest('.hrow').remove(); lukisHutang(f); simpanHutang(f); };
+ACTS.kaedah = ({ k }) => { pilihKaedah = k; const f = formH(); lukisHutang(f); simpanHutang(f); };
+ACTS.isiHutangSemakan = () => {
+  const f = formH(), d = bacaHutang(f), baru = hutangDariSemakan(semakanH);
+  const kekal = d.hutang.filter(h => h.nama || Number(h.baki) > 0);
+  const tambah = baru.filter(h => !kekal.some(x => x.nama === h.nama));
+  if (kekal.length + tambah.length > 30) tambah.length = Math.max(0, 30 - kekal.length);
+  f.querySelector('#hrows').innerHTML = [...kekal, ...tambah].map(barisHutang).join('') || barisHutang({});
+  f.querySelector('.isi-sm')?.remove();
+  lukisHutang(f); simpanHutang(f);
+  const fl = document.createElement('div'); fl.className = 'flash';
+  fl.textContent = tambah.length ? `${tambah.length} hutang dimasukkan dari semakan anda. Semak & lengkapkan ruang yang kosong.` : 'Semua hutang dari semakan sudah ada dalam senarai.';
+  $app.querySelector('main .flash')?.remove(); $app.querySelector('main').prepend(fl); fl.scrollIntoView({ block: 'center' });
+};
+const WARNA_K = { minimum: '#9aa3ad', snowball: '#2563eb', avalanche: '#b8862b' };
+function grafHutang(R) {
+  const siri = ['minimum', 'snowball', 'avalanche'].map(k => ({ k, d: R[k].baki }));
+  const maxN = Math.max(...siri.map(s => s.d.length - 1), 1), maxV = Math.max(...siri.map(s => s.d[0] || 0), 1);
+  const W = 340, H = 190, L = 44, Rr = 10, T = 10, B = 24, pw = W - L - Rr, ph = H - T - B;
+  const X = i => L + i / maxN * pw, Y = v => T + (1 - v / maxV) * ph;
+  const grid = [0, 0.5, 1].map(f0 => `<line x1="${L}" x2="${W - Rr}" y1="${Y(maxV * f0)}" y2="${Y(maxV * f0)}" stroke="#e2ddd2"/><text x="${L - 5}" y="${Y(maxV * f0) + 4}" text-anchor="end" font-size="9" fill="#6b7385">${maxV * f0 >= 1000 ? Math.round(maxV * f0 / 1000) + 'k' : Math.round(maxV * f0)}</text>`).join('');
+  const xl = [0, Math.round(maxN / 2), maxN].map((i, j) => `<text x="${X(i)}" y="${H - 6}" text-anchor="${['start', 'middle', 'end'][j]}" font-size="9" fill="#6b7385">${KH.labelBulan(i)}</text>`).join('');
+  const lines = siri.map(s => `<path d="${s.d.map((v, i) => `${i ? 'L' : 'M'}${X(i).toFixed(1)},${Y(v).toFixed(1)}`).join('')}" fill="none" stroke="${WARNA_K[s.k]}" stroke-width="${s.k === 'minimum' ? 1.8 : 2.6}" ${s.k === 'minimum' ? 'stroke-dasharray="4 3"' : ''} stroke-linejoin="round"/>`).join('');
+  return `<div class="legend2"><span><i style="background:${WARNA_K.minimum}"></i>Minimum sahaja</span><span><i style="background:${WARNA_K.snowball}"></i>Snowball</span><span><i style="background:${WARNA_K.avalanche}"></i>Avalanche</span></div>
+    <svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Graf baki hutang">${grid}${xl}${lines}</svg>`;
+}
+function lukisHutang(f) {
+  const el = document.getElementById('huthasil'); if (!el || !f) return;
+  f.querySelectorAll('.hrow').forEach(r0 => { const t = r0.querySelector('.kef'); if (t) { const k = r0.querySelector('[name=kadar]').value, tm = r0.querySelector('[name=tempoh]').value; t.textContent = k && tm ? `≈ kadar sebenar ${KH.kadarEfektif(k, tm).toFixed(2)}% setahun` : ''; } });
+  const v = bacaHutang(f), sah = v.hutang.filter(h => Number(h.baki) > 0);
+  if (!sah.length) { el.innerHTML = '<div class="card"><p class="muted center">Isi baki, kadar & bayaran minimum sekurang-kurangnya satu hutang.</p></div>'; return; }
+  const kurang = sah.filter(h => !(Number(h.minimum) > 0));
+  if (kurang.length) { el.innerHTML = `<div class="card"><p class="warn center">Isi bayaran minimum untuk: ${kurang.map(h => esc(h.nama || 'hutang')).join(', ')}.</p></div>`; return; }
+  const R = KH.bandingHutang(sah, v), S = R.snowball, A = R.avalanche, M = R.minimum;
+  const tkh = x => x.bulan == null ? '—' : KH.labelBulan(x.bulan);
+  const kolum = k => `<td class="${k === pilihKaedah ? 'on' : ''}">`;
+  const jimat = x => M.bulan == null || x.bulan == null ? '' : `${rm0(M.faedah - x.faedah)}<small>${M.bulan - x.bulan} bulan lebih awal</small>`;
+  let cadang = '';
+  if (S.bulan != null && A.bulan != null) {
+    const beza = S.faedah - A.faedah, awalS = S.susunan[0]?.bulan, awalA = A.susunan[0]?.bulan;
+    cadang = beza > 1 ? `⛰️ <b>Avalanche</b> jimat <b>${rm0(beza)}</b> faedah berbanding Snowball.${awalS < awalA ? ` ❄️ Snowball pula langsaikan hutang pertama <b>${awalA - awalS} bulan lebih awal</b>, sesuai jika anda perlukan semangat.` : ''}`
+      : 'Kedua-dua kaedah hampir sama untuk hutang anda. Pilih ❄️ <b>Snowball</b> untuk kemenangan awal.';
+  }
+  const X = R[pilihKaedah], nmK = pilihKaedah === 'snowball' ? 'Snowball' : 'Avalanche';
+  el.innerHTML = `
+  ${R.amaran.length ? `<div class="card amaran">⚠️ Bayaran minimum <b>${R.amaran.map(esc).join(', ')}</b> tidak cukup menampung faedah bulanan – hutang ini tidak akan habis dengan minimum sahaja.</div>` : ''}
+  <div class="card hut-top"><span>Bebas hutang dengan ${pilihKaedah === 'snowball' ? '❄️' : '⛰️'} ${nmK}</span><b>${tkh(X)}</b><span>${X.bulan == null ? 'Bayaran tidak mencukupi – tambah duit lebih' : `${KH.tempohTeks(X.bulan)} lagi · faedah ${rm0(X.faedah)}`}</span></div>
+  <div class="card"><h3>Perbandingan</h3><div class="scroll"><table class="tb banding">
+    <tr class="hd"><td></td><td>Minimum</td>${kolum('snowball')}❄️ Snowball</td>${kolum('avalanche')}⛰️ Avalanche</td></tr>
+    <tr><td>Bebas hutang</td><td>${tkh(M)}</td>${kolum('snowball')}${tkh(S)}</td>${kolum('avalanche')}${tkh(A)}</td></tr>
+    <tr><td>Tempoh</td><td>${KH.tempohTeks(M.bulan)}</td>${kolum('snowball')}${KH.tempohTeks(S.bulan)}</td>${kolum('avalanche')}${KH.tempohTeks(A.bulan)}</td></tr>
+    <tr><td>Jumlah faedah</td><td>${rm0(M.faedah)}</td>${kolum('snowball')}${rm0(S.faedah)}</td>${kolum('avalanche')}${rm0(A.faedah)}</td></tr>
+    <tr><td>Jumlah dibayar</td><td>${rm0(M.bayar)}</td>${kolum('snowball')}${rm0(S.bayar)}</td>${kolum('avalanche')}${rm0(A.bayar)}</td></tr>
+    <tr class="tot"><td>Jimat vs minimum</td><td>–</td>${kolum('snowball')}${jimat(S)}</td>${kolum('avalanche')}${jimat(A)}</td></tr>
+  </table></div>${cadang ? `<div class="tip">${cadang}</div>` : ''}</div>
+  <div class="seg kaedah"><button type="button" class="${pilihKaedah === 'snowball' ? 'on' : ''}" data-act="kaedah" data-k="snowball">❄️ Snowball</button><button type="button" class="${pilihKaedah === 'avalanche' ? 'on' : ''}" data-act="kaedah" data-k="avalanche">⛰️ Avalanche</button></div>
+  <div class="card"><h3>Susunan langsai (${nmK})</h3>
+    <ol class="susun">${X.susunan.map((s, i) => `<li><span class="no">${i + 1}</span><span class="nm"><b>${esc(s.nama)}</b><small>faedah ${rm0(s.faedah)}</small></span><span class="bl">${KH.labelBulan(s.bulan)}<small>bulan ke-${s.bulan}</small></span></li>`).join('') || '<li class="muted">Tiada hutang selesai dalam 50 tahun.</li>'}</ol></div>
+  <div class="card"><h3>Baki hutang dari bulan ke bulan</h3>${grafHutang(R)}</div>
+  <details class="card jadual"><summary>📅 Jadual bayaran bulanan (${nmK})</summary>
+    <div class="scroll"><table class="tb jd"><tr class="hd"><td>Bulan</td>${X.hutang.map(h => `<td>${esc(h.nama)}</td>`).join('')}<td>Baki</td></tr>
+    ${X.jadual.slice(0, 120).map(b => `<tr><td>${KH.labelBulan(b.bulan)}</td>${X.hutang.map(h => `<td>${b.bayar[h.i] ? rm0(b.bayar[h.i]) : '–'}</td>`).join('')}<td>${rm0(Object.values(b.baki).reduce((a, x) => a + x, 0))}</td></tr>`).join('')}
+    </table></div>${X.jadual.length > 120 ? '<p class="tiny muted">10 tahun pertama ditunjukkan.</p>' : ''}</details>`;
+}
+let hutangTimer = null;
+function simpanHutang(f) {
+  clearTimeout(hutangTimer);
+  hutangTimer = setTimeout(async () => {
+    const v = bacaHutang(f), t = document.getElementById('hsimpan');
+    try { await DB.hutangSimpan(me.id, { ...v, hutang: v.hutang.slice(0, 30) }); if (t) t.textContent = '✓ Disimpan'; } catch (e) { console.warn(e); if (t) t.textContent = '⚠️ Gagal simpan'; }
+  }, 700);
+}
+['input', 'change'].forEach(ev => document.addEventListener(ev, e => {
+  const f = e.target.closest?.('form[data-hutang]'); if (!f) return;
+  if (e.type === 'change' && e.target.tagName !== 'SELECT') return; // elak lukis semula semasa blur (butang hilang bawah jari)
+  if (e.type === 'change' && e.target.name === 'jenisKadar') { const r0 = e.target.closest('.hrow'), d = bacaHutang(f), i = [...f.querySelectorAll('.hrow')].indexOf(r0); r0.outerHTML = barisHutang(d.hutang[i]); }
+  lukisHutang(f); simpanHutang(f);
+}));
+
+// ---------- video kartun cara guna ----------
+const vid = { i: 0, main: false, tamat: false, t: [], tok: 0, suara: localStorage.getItem('vidSuara') !== '0' };
+const adaTTS = () => 'speechSynthesis' in window;
+const suaraMs = () => { if (!adaTTS()) return null; const v = speechSynthesis.getVoices(); return v.find(x => /^ms/i.test(x.lang)) || v.find(x => /^id/i.test(x.lang)) || null; };
+if (adaTTS()) { speechSynthesis.getVoices(); speechSynthesis.addEventListener?.('voiceschanged', () => {}); }
+function videoHtml() {
+  return `<div class="vid" id="vid">
+  <div class="vid-stage">${VIDEO_HUTANG.map((v, i) => `<div class="sc${i ? '' : ' on'}">${v.s}</div>`).join('')}
+    <button type="button" class="vid-play" data-act="vidMain" aria-label="Main video">▶</button><span class="vid-tag">🎬 Video cara guna · ± 1 minit</span></div>
+  <div class="vid-prog">${VIDEO_HUTANG.map(() => '<i><b></b></i>').join('')}</div>
+  <p class="vid-cap" aria-live="polite">${esc(VIDEO_HUTANG[0].c)}</p>
+  <div class="vid-ctl"><button type="button" data-act="vidLangkah" data-d="-1" aria-label="Babak sebelum">⏮</button><button type="button" class="pp" data-act="vidMain">▶ Tonton dahulu</button>
+    <button type="button" data-act="vidLangkah" data-d="1" aria-label="Babak seterusnya">⏭</button>${adaTTS() ? `<button type="button" class="sv${vid.suara ? '' : ' off'}" data-act="vidSuara">🔊 Suara</button>` : ''}</div>
+  <p class="vid-nota" hidden></p>
+</div>`;
+}
+function vidHenti() { vid.tok++; vid.t.forEach(clearTimeout); vid.t = []; vid.main = false; if (adaTTS()) speechSynthesis.cancel(); }
+function vidTunjuk(i) {
+  const el = document.getElementById('vid'); if (!el) return false;
+  vid.i = i;
+  el.querySelectorAll('.sc').forEach((s, j) => { s.classList.remove('on'); if (j === i) { void s.getBoundingClientRect(); s.classList.add('on'); } });
+  el.querySelectorAll('.vid-prog i').forEach((p, j) => { p.classList.toggle('done', j < i); const b = p.firstChild; b.style.transition = 'none'; b.style.width = j < i ? '100%' : '0'; });
+  el.querySelector('.vid-cap').textContent = VIDEO_HUTANG[i].c;
+  return true;
+}
+function vidUI() {
+  const el = document.getElementById('vid'); if (!el) return;
+  el.classList.toggle('main', vid.main);
+  el.querySelector('.pp').textContent = vid.main ? '❚❚ Jeda' : vid.tamat ? '↻ Tonton semula' : vid.i ? '▶ Sambung' : '▶ Tonton dahulu';
+}
+function vidBabak() {
+  vid.tok++; const tok = vid.tok; vid.t.forEach(clearTimeout); vid.t = []; if (adaTTS()) speechSynthesis.cancel();
+  if (!vidTunjuk(vid.i)) return vidHenti();
+  const el = document.getElementById('vid'), teks = VIDEO_HUTANG[vid.i].c, dur = Math.max(5500, teks.split(/\s+/).length * 420);
+  const b = el.querySelectorAll('.vid-prog b')[vid.i];
+  requestAnimationFrame(() => requestAnimationFrame(() => { b.style.transition = `width ${dur}ms linear`; b.style.width = '100%'; }));
+  const seterus = () => {
+    if (tok !== vid.tok || !vid.main) return;
+    if (!document.getElementById('vid')) return vidHenti();
+    if (vid.i < VIDEO_HUTANG.length - 1) { vid.i++; vidBabak(); }
+    else { vid.main = false; vid.tamat = true; vidUI(); }
+  };
+  const sv = vid.suara ? suaraMs() : null;
+  if (vid.suara && !sv && adaTTS()) { const n = el.querySelector('.vid-nota'); n.hidden = false; n.textContent = 'Suara Bahasa Melayu tiada pada peranti ini – sila baca kapsyen.'; }
+  if (sv) {
+    let cakap = false, masa = false; const cuba = () => { if (cakap && masa) seterus(); };
+    const u = new SpeechSynthesisUtterance(teks); u.voice = sv; u.lang = sv.lang; u.rate = 1;
+    u.onend = u.onerror = () => { cakap = true; vid.t.push(setTimeout(cuba, 500)); };
+    vid.t.push(setTimeout(() => { masa = true; cuba(); }, dur), setTimeout(() => { cakap = true; cuba(); }, dur + 15000));
+    speechSynthesis.speak(u);
+  } else vid.t.push(setTimeout(seterus, dur));
+}
+ACTS.vidMain = () => {
+  if (vid.main) { vidHenti(); vidTunjuk(vid.i); return vidUI(); }
+  if (vid.tamat) { vid.tamat = false; vid.i = 0; }
+  vid.main = true; vidUI(); vidBabak();
+};
+ACTS.vidLangkah = ({ d }) => {
+  vid.tamat = false; vid.i = Math.min(VIDEO_HUTANG.length - 1, Math.max(0, vid.i + Number(d)));
+  if (vid.main) vidBabak(); else vidTunjuk(vid.i);
+  vidUI();
+};
+ACTS.vidSuara = (_, el) => {
+  vid.suara = !vid.suara; localStorage.setItem('vidSuara', vid.suara ? '1' : '0'); el.classList.toggle('off', !vid.suara);
+  if (!vid.suara && adaTTS()) speechSynthesis.cancel();
+  else if (vid.main) vidBabak();
+};
+new MutationObserver(() => {
+  const f = $app.querySelector('form[data-hutang]:not([data-siap])'); if (f) { f.dataset.siap = 1; lukisHutang(f); }
+  const v = document.getElementById('vid');
+  if (v && !v.dataset.siap) { v.dataset.siap = 1; vidHenti(); vid.i = 0; vid.tamat = false; bersih = vidHenti; }
+}).observe($app, { childList: true });

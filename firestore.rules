@@ -246,6 +246,13 @@ service cloud.firestore {
       allow create, update: if signedIn() && request.auth.uid == uid && ebHas()
         && (ebPenuh() || ebMe().role in ['admin', 'penceramah']) && request.resource.data.keys().size() < 20;
     }
+    // Bebas Hutang: ebook Snowball/Avalanche dibaca + pelan kalkulator (pemilik sahaja)
+    match /eb_hutang/{uid} {
+      allow read, delete: if signedIn() && request.auth.uid == uid;
+      allow create, update: if signedIn() && request.auth.uid == uid && ebHas()
+        && (ebPenuh() || ebMe().role in ['admin', 'penceramah']) && request.resource.data.keys().size() < 20
+        && (!('hutang' in request.resource.data) || request.resource.data.hutang.size() <= 30);
+    }
     // Mata ganjaran (Ajak Rakan): admin rekod (+30 bila rakan jadi Premium, − bila hadiah diserahkan); pemilik baca
     match /eb_mata/{uid}/log/{id} {
       allow read: if signedIn() && (request.auth.uid == uid || ebAdmin());
