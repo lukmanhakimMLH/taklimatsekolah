@@ -604,6 +604,29 @@ try {
   await F.context().close();
   ok('Ajak Rakan: pautan rujuk → rakan daftar → jadi Premium → +30 mata (sekali sahaja); banner mata luput; tebus Tumbler → WhatsApp → admin serah → mata ditolak; rules selamat');
 
+
+  // 23. Pencen Saya (premium, berpencen sahaja) – ANGGARAN
+  await P.goto(URL0 + '#/'); await P.reload(); await P.waitForSelector('.btg:has(.bt-lindung):has(.bt-pencen)');
+  await P.click('.bt-pencen'); await P.waitForSelector('form[data-pencen]');
+  await P.fill('#pc-lantik', '2025-01-01'); await P.fill('#pc-gaji', '4000'); await P.fill('#pc-naik', '0'); await P.fill('#pc-elaun', '500'); await P.fill('#pc-cuti', '150');
+  let ph = await P.locator('#pchasil').textContent();
+  assert.match(ph, /RM2,007/); assert.match(ph, /RM90,300/); assert.match(ph, /RM22,500/); assert.match(ph, /301 bulan/); assert.match(ph, /02\/02\/2050/);
+  assert.match(ph, /55\s*241\s*RM1,607/); assert.match(ph, /ANGGARAN/);
+  await shot(P, 'eb-25-pencen');
+  await P.selectOption('#pc-umur', '50'); ph = await P.locator('#pchasil').textContent();
+  assert.match(ph, /mula umur 55/); assert.match(ph, /RM1,207/);
+  await P.selectOption('#pc-umur', '40'); ph = await P.locator('#pchasil').textContent();
+  assert.match(ph, /Bersara pilihan memerlukan/); assert.match(ph, /Tidak layak/);
+  await P.check('[name=skim][value=tidak]'); assert.match(await P.locator('#pchasil').textContent(), /skim pencen sahaja/);
+  await P.check('[name=skim][value=ya]'); await P.selectOption('#pc-umur', '60');
+  await P.waitForSelector('#pcsimpan:has-text("Disimpan")'); await P.waitForTimeout(800);
+  const pcDoc = (await get(`eb_pencen/${tP.localId}`, bearer(tP))).body.fields;
+  assert.equal(pcDoc.lantik.stringValue, '2025-01-01'); assert.equal(pcDoc.umur.integerValue, '60');
+  assert.equal((await get(`eb_pencen/${tP.localId}`, bearer(tC))).status, 403);
+  await E.goto(URL0 + '#/'); await E.reload(); await E.waitForSelector('.bt-pencen.kunci'); await E.click('.bt-pencen');
+  assert.match(await E.locator('.mbox').textContent(), /Pencen Saya/);
+  ok('Pencen Saya: lantik 2025, gaji RM4,000 → 301 bulan, pencen RM2,007, ganjaran RM90,300, GCR RM22,500; banding 55/58/60; bersara pilihan (mula 55, syarat 10 tahun); bukan skim pencen; dikunci akaun percuma');
+
   console.log(`\nSEMUA ${n} UJIAN LULUS`);
 } catch (e) {
   console.error('\n✗ GAGAL:', e); process.exitCode = 1;
