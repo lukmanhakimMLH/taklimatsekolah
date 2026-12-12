@@ -181,11 +181,15 @@ try {
   await K.click('.vh-main', { force: true });
   await K.waitForSelector('.vh.jalan .vh-cap:has-text("Kak Aina")');
   await K.waitForTimeout(1200);
-  assert.notEqual(await K.locator('.vh-masa').textContent(), '0:00 / 1:20');
+  assert.notEqual(await K.locator('.vh-masa').textContent(), '0:00 / 1:35');
+  // suara Kak Aina betul-betul dimainkan & video ikut masa audio
+  const au = await K.locator('.vh').evaluate(e => ({ main: !e.vhAudio.paused, t: e.vhAudio.currentTime, err: e.vhAudio.error?.code || 0, src: e.vhAudio.src }));
+  assert.ok(au.main && au.t > 0.5 && !au.err, 'suara dimainkan: ' + JSON.stringify(au));
+  await K.click('.vh-suara'); assert.equal(await K.locator('.vh-suara').textContent(), '🔇'); await K.click('.vh-suara');
   await K.click('[data-vh-act=togol]'); await K.waitForSelector('.vh.jeda');
   const ebDoc = (await get(`ut_premium/${IC}/data/ebook`)).body.fields;
   assert.ok(ebDoc.snowball.booleanValue && ebDoc.avalanche.booleanValue);
-  ok('Rancang Bebas Hutang dikunci → baca Ebook Snowball (9 muka) & Avalanche (9 muka) + lulus kuiz (markah, jawapan salah ditanda) → dibuka; video kartun cara guna di atas borang boleh main / jeda');
+  ok('Rancang Bebas Hutang dikunci → baca Ebook Snowball (9 muka) & Avalanche (9 muka) + lulus kuiz (markah, jawapan salah ditanda) → dibuka; video kartun bersuara di atas borang boleh main / jeda');
 
   // 4c2. Rancang Bebas Hutang (dari DSR)
   await K.goto('/klien/?emu#/dsr'); await K.waitForSelector('form[data-dsr]');
