@@ -653,6 +653,9 @@ try {
   assert.match(await P.locator('.vid-cap').textContent(), /Langkah satu: sediakan dokumen/);
   assert.equal(await P.locator('#vid .sc.on').count(), 1);
   await shot(P, 'eb-27-video');
+  assert.match(await P.locator('.vid-masa').textContent(), /^0:1[0-9] \/ 1:3[0-9]/);
+  assert.equal((await P.request.get(URL0.split('#')[0].replace(/\?.*$/, '') + 'suara/video-hutang.mp3?v=1')).status(), 200, 'trek suara ada');
+  assert.ok(await P.evaluate(() => [...document.querySelectorAll('audio')].length === 0), 'audio tidak ditambah ke DOM');
   await P.click('#vid .pp'); assert.match(await P.locator('#vid .pp').textContent(), /Sambung/);
   // kalkulator: contoh Cikgu Aina
   const H = [['PayLater', 600, 100, 0], ['Kad kredit', 3000, 150, 18], ['PTPTN', 9000, 150, 1], ['Koperasi', 12000, 300, 8]];

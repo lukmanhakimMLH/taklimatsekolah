@@ -470,8 +470,8 @@ body.tertutup .lapor{filter:blur(30px)}
 .vid-ctl{display:flex;gap:6px}
 .vid-ctl button{flex:1;font:inherit;font-size:13px;font-weight:700;padding:8px 4px;border-radius:10px;border:1px solid rgba(255,255,255,.25);background:rgba(255,255,255,.08);color:#fff;cursor:pointer}
 .vid-ctl .pp{flex:2;background:#f2c94c;color:#2b1d00;border:0}
-.vid-ctl .sv.off{opacity:.5;text-decoration:line-through}
-.vid-nota{font-size:11px;opacity:.7;margin:6px 4px 0}
+
+.vid-masa{font-size:11px;opacity:.7;margin:6px 4px 0}
 .vid g,.vid rect,.vid circle,.vid text{transform-box:fill-box}
 .vid .v-pop,.vid .v-terbang,.vid .v-masuk,.vid .v-taip,.vid .v-jatuh,.vid .v-bar,.vid .v-tumbang{opacity:0}
 .vid .sc.on .v-pop{animation:vPop .5s cubic-bezier(.3,1.6,.6,1) both;transform-origin:center}

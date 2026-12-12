@@ -104,7 +104,7 @@ cd test && npm install && npm run test:ebook
 ## Bebas Hutang: Ebook Snowball & Avalanche + Rancang Bebas Hutang (premium)
 - Papan utama: selepas **Buku Digital Premium** ada 2 kotak ebook: ❄️ **Bola Salji Hutang** (Snowball) dan ⛰️ **Runtuhan Faedah** (Avalanche). Kandungan disesuaikan untuk penjawat awam: koperasi melalui potongan ANGKASA, gaji bersih 40%, rebat (ibra') bila langsai awal, pinjaman overlap, BKK / bonus.
 - Di bawahnya ada **Rancang Bebas Hutang**. Kalkulator ini terbuka selepas KEDUA-DUA ebook ditanda "Saya dah habis baca".
-- Dalam kalkulator ada **video kartun cara guna** (7 babak, kapsyen, suara Bahasa Melayu jika peranti ada suara ms/id). Video ini animasi dalam apps, tanpa fail video.
+- Dalam kalkulator ada **video kartun cara guna bersuara** (7 babak, ± 1:32, kapsyen sentiasa dipapar). Suara Cikgu Aina datang daripada fail `ebook/suara/video-hutang.mp3`, jadi berfungsi di semua telefon termasuk iPhone (pastikan telefon tidak dalam mod senyap). Kalau ubah ayat kapsyen dalam `video-hutang.js`, trek suara perlu dijana semula dan tempoh `d` setiap babak dikemas kini.
 - Butang **📥 Isi dari semakan saya** memasukkan:
   - pinjaman SPEKAR (baki = ansuran × bulan berbaki, kadar 0%);
   - pinjaman CBM, kecuali pinjaman rumah, akaun penjamin, dan koperasi yang sudah ada dalam SPEKAR;

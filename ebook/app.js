@@ -5,7 +5,7 @@ import * as TAX from './tax.js?v=1';
 import { CSS as LAP_CSS, CSS_SP, laporanCbm, laporanSpekar, meter, analisis as analisisCbm, TAHAP as TAHAP_CBM, SEBAB, BAND } from './laporan.js?v=3';
 import * as KH from './hutang.js?v=1';
 import { EBOOK_HUTANG } from './ebook-hutang.js?v=1';
-import { VIDEO_HUTANG } from './video-hutang.js?v=1';
+import { VIDEO_HUTANG } from './video-hutang.js?v=2';
 
 const CFG = window.EB_CONFIG || {};
 const HARGA = CFG.harga || 999;
@@ -2145,75 +2145,78 @@ function simpanHutang(f) {
   lukisHutang(f); simpanHutang(f);
 }));
 
-// ---------- video kartun cara guna ----------
-const vid = { i: 0, main: false, tamat: false, t: [], tok: 0, suara: localStorage.getItem('vidSuara') !== '0' };
-const adaTTS = () => 'speechSynthesis' in window;
-const suaraMs = () => { if (!adaTTS()) return null; const v = speechSynthesis.getVoices(); return v.find(x => /^ms/i.test(x.lang)) || v.find(x => /^id/i.test(x.lang)) || null; };
-if (adaTTS()) { speechSynthesis.getVoices(); speechSynthesis.addEventListener?.('voiceschanged', () => {}); }
+// ---------- video kartun cara guna (bersuara) ----------
+// Satu trek audio; jam video ikut audio.currentTime supaya babak & suara sentiasa selari. play() dipanggil terus dalam tekanan butang (syarat iPhone).
+const V_MULA = VIDEO_HUTANG.reduce((a, v, i) => (a.push(i ? a[i - 1] + VIDEO_HUTANG[i - 1].d : 0), a), []);
+const V_JUMLAH = VIDEO_HUTANG.reduce((a, v) => a + v.d, 0);
+const mmss = ms => { const x = Math.round(ms / 1000); return `${Math.floor(x / 60)}:${String(x % 60).padStart(2, '0')}`; };
+const vid = { t: 0, i: -1, main: false, tamat: false, raf: 0, last: 0, audio: null };
 function videoHtml() {
   return `<div class="vid" id="vid">
   <div class="vid-stage">${VIDEO_HUTANG.map((v, i) => `<div class="sc${i ? '' : ' on'}">${v.s}</div>`).join('')}
-    <button type="button" class="vid-play" data-act="vidMain" aria-label="Main video">▶</button><span class="vid-tag">🎬 Video cara guna · ± 1 minit</span></div>
+    <button type="button" class="vid-play" data-act="vidMain" aria-label="Main video">▶</button><span class="vid-tag">🎬 Video bersuara 🔊 · ${mmss(V_JUMLAH)}</span></div>
   <div class="vid-prog">${VIDEO_HUTANG.map(() => '<i><b></b></i>').join('')}</div>
   <p class="vid-cap" aria-live="polite">${esc(VIDEO_HUTANG[0].c)}</p>
   <div class="vid-ctl"><button type="button" data-act="vidLangkah" data-d="-1" aria-label="Babak sebelum">⏮</button><button type="button" class="pp" data-act="vidMain">▶ Tonton dahulu</button>
-    <button type="button" data-act="vidLangkah" data-d="1" aria-label="Babak seterusnya">⏭</button>${adaTTS() ? `<button type="button" class="sv${vid.suara ? '' : ' off'}" data-act="vidSuara">🔊 Suara</button>` : ''}</div>
-  <p class="vid-nota" hidden></p>
+    <button type="button" data-act="vidLangkah" data-d="1" aria-label="Babak seterusnya">⏭</button><button type="button" class="sv" data-act="vidSuara" aria-label="Senyap / buka suara">🔊</button></div>
+  <p class="vid-masa">0:00 / ${mmss(V_JUMLAH)} · Pastikan telefon tidak dalam mod senyap</p>
 </div>`;
 }
-function vidHenti() { vid.tok++; vid.t.forEach(clearTimeout); vid.t = []; vid.main = false; if (adaTTS()) speechSynthesis.cancel(); }
-function vidTunjuk(i) {
+const vidAudio = () => {
+  if (!vid.audio) { const a = new Audio('suara/video-hutang.mp3?v=1'); a.preload = 'auto'; a.playsInline = true; vid.audio = a; }
+  return vid.audio;
+};
+const babakPada = t => { let i = V_MULA.length - 1; while (i > 0 && t < V_MULA[i]) i--; return i; };
+function vidLukis() {
   const el = document.getElementById('vid'); if (!el) return false;
-  vid.i = i;
-  el.querySelectorAll('.sc').forEach((s, j) => { s.classList.remove('on'); if (j === i) { void s.getBoundingClientRect(); s.classList.add('on'); } });
-  el.querySelectorAll('.vid-prog i').forEach((p, j) => { p.classList.toggle('done', j < i); const b = p.firstChild; b.style.transition = 'none'; b.style.width = j < i ? '100%' : '0'; });
-  el.querySelector('.vid-cap').textContent = VIDEO_HUTANG[i].c;
+  const i = babakPada(Math.min(vid.t, V_JUMLAH - 1));
+  if (i !== vid.i) {
+    vid.i = i;
+    el.querySelectorAll('.sc').forEach((sc, j) => { sc.classList.remove('on'); if (j === i) { void sc.getBoundingClientRect(); sc.classList.add('on'); } });
+    el.querySelector('.vid-cap').textContent = VIDEO_HUTANG[i].c;
+  }
+  el.querySelectorAll('.vid-prog b').forEach((b, j) => { b.style.width = `${Math.max(0, Math.min(1, (vid.t - V_MULA[j]) / VIDEO_HUTANG[j].d)) * 100}%`; });
+  el.querySelector('.vid-masa').firstChild.textContent = `${mmss(vid.t)} / ${mmss(V_JUMLAH)} · Pastikan telefon tidak dalam mod senyap`;
   return true;
 }
 function vidUI() {
   const el = document.getElementById('vid'); if (!el) return;
   el.classList.toggle('main', vid.main);
-  el.querySelector('.pp').textContent = vid.main ? '❚❚ Jeda' : vid.tamat ? '↻ Tonton semula' : vid.i ? '▶ Sambung' : '▶ Tonton dahulu';
+  el.querySelector('.pp').textContent = vid.main ? '❚❚ Jeda' : vid.tamat ? '↻ Tonton semula' : vid.t > 0 ? '▶ Sambung' : '▶ Tonton dahulu';
+  el.querySelector('.sv').textContent = vid.audio?.muted ? '🔇' : '🔊';
 }
-function vidBabak() {
-  vid.tok++; const tok = vid.tok; vid.t.forEach(clearTimeout); vid.t = []; if (adaTTS()) speechSynthesis.cancel();
-  if (!vidTunjuk(vid.i)) return vidHenti();
-  const el = document.getElementById('vid'), teks = VIDEO_HUTANG[vid.i].c, dur = Math.max(5500, teks.split(/\s+/).length * 420);
-  const b = el.querySelectorAll('.vid-prog b')[vid.i];
-  requestAnimationFrame(() => requestAnimationFrame(() => { b.style.transition = `width ${dur}ms linear`; b.style.width = '100%'; }));
-  const seterus = () => {
-    if (tok !== vid.tok || !vid.main) return;
-    if (!document.getElementById('vid')) return vidHenti();
-    if (vid.i < VIDEO_HUTANG.length - 1) { vid.i++; vidBabak(); }
-    else { vid.main = false; vid.tamat = true; vidUI(); }
-  };
-  const sv = vid.suara ? suaraMs() : null;
-  if (vid.suara && !sv && adaTTS()) { const n = el.querySelector('.vid-nota'); n.hidden = false; n.textContent = 'Suara Bahasa Melayu tiada pada peranti ini – sila baca kapsyen.'; }
-  if (sv) {
-    let cakap = false, masa = false; const cuba = () => { if (cakap && masa) seterus(); };
-    const u = new SpeechSynthesisUtterance(teks); u.voice = sv; u.lang = sv.lang; u.rate = 1;
-    u.onend = u.onerror = () => { cakap = true; vid.t.push(setTimeout(cuba, 500)); };
-    vid.t.push(setTimeout(() => { masa = true; cuba(); }, dur), setTimeout(() => { cakap = true; cuba(); }, dur + 15000));
-    speechSynthesis.speak(u);
-  } else vid.t.push(setTimeout(seterus, dur));
+function vidJalan(now) {
+  if (!vid.main) return;
+  const a = vid.audio;
+  const at = a && !a.paused && a.readyState >= 2 ? a.currentTime * 1000 : null;
+  if (at != null && Math.abs(at - vid.t) < 1200) vid.t = at; // audio selari → jam ikut audio
+  else { vid.t += now - vid.last; if (a && a.readyState >= 1 && at != null) try { a.currentTime = vid.t / 1000; } catch { /* cuba lagi */ } } // audio belum sedia / belum selari
+  vid.last = now;
+  if (vid.t >= V_JUMLAH) { vid.t = V_JUMLAH; vidLukis(); vidHenti(true); return; }
+  if (!vidLukis()) return vidHenti();
+  vid.raf = requestAnimationFrame(vidJalan);
+}
+function vidMainAudio() { const a = vidAudio(); try { a.currentTime = vid.t / 1000; } catch { /* belum dimuat */ } a.play()?.catch?.(e => console.warn('audio', e)); }
+function vidHenti(tamat = false) {
+  vid.main = false; cancelAnimationFrame(vid.raf); vid.audio?.pause();
+  if (tamat) vid.tamat = true;
+  vidUI();
 }
 ACTS.vidMain = () => {
-  if (vid.main) { vidHenti(); vidTunjuk(vid.i); return vidUI(); }
-  if (vid.tamat) { vid.tamat = false; vid.i = 0; }
-  vid.main = true; vidUI(); vidBabak();
+  if (vid.main) return vidHenti();
+  if (vid.tamat || vid.t >= V_JUMLAH) { vid.tamat = false; vid.t = 0; vid.i = -1; }
+  vid.main = true; vidUI(); vidMainAudio();
+  vid.last = performance.now(); vid.raf = requestAnimationFrame(vidJalan);
 };
 ACTS.vidLangkah = ({ d }) => {
-  vid.tamat = false; vid.i = Math.min(VIDEO_HUTANG.length - 1, Math.max(0, vid.i + Number(d)));
-  if (vid.main) vidBabak(); else vidTunjuk(vid.i);
+  const i = Math.min(VIDEO_HUTANG.length - 1, Math.max(0, babakPada(Math.min(vid.t, V_JUMLAH - 1)) + Number(d)));
+  vid.tamat = false; vid.t = V_MULA[i]; vid.i = -1; vidLukis();
+  if (vid.main) vidMainAudio();
   vidUI();
 };
-ACTS.vidSuara = (_, el) => {
-  vid.suara = !vid.suara; localStorage.setItem('vidSuara', vid.suara ? '1' : '0'); el.classList.toggle('off', !vid.suara);
-  if (!vid.suara && adaTTS()) speechSynthesis.cancel();
-  else if (vid.main) vidBabak();
-};
+ACTS.vidSuara = () => { const a = vidAudio(); a.muted = !a.muted; vidUI(); };
 new MutationObserver(() => {
   const f = $app.querySelector('form[data-hutang]:not([data-siap])'); if (f) { f.dataset.siap = 1; lukisHutang(f); }
   const v = document.getElementById('vid');
-  if (v && !v.dataset.siap) { v.dataset.siap = 1; vidHenti(); vid.i = 0; vid.tamat = false; bersih = vidHenti; }
+  if (v && !v.dataset.siap) { v.dataset.siap = 1; vidHenti(); vid.t = 0; vid.i = 0; vid.tamat = false; bersih = () => vidHenti(); }
 }).observe($app, { childList: true });
