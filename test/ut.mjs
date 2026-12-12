@@ -158,8 +158,19 @@ try {
   for (const [id, n] of [['snowball', 9], ['avalanche', 9]]) {
     await K.click(`.eb-pil[href="#/ebook/${id}"]`); await K.waitForSelector('.eb-muka');
     for (let m = 1; m < n; m++) { await K.click('.eb-nav a.btn:not(.o)'); await K.waitForSelector(`.eb-atas:has-text("${m + 1} / ${n}")`); }
+    // kuiz: butang habis baca dikunci sehingga semua jawapan betul
+    assert.ok(await K.locator('#btnHabis').isDisabled());
+    const JAWAPAN = { snowball: [1, 1, 3, 1], avalanche: [1, 2, 2, 1] }[id];
+    await K.click('[data-act=hantarKuiz]'); await K.waitForSelector('.kz-hasil:has-text("Sila jawab soalan 1")');
+    for (const [k, v] of JAWAPAN.entries()) await K.check(`input[name=s${k}][value="${k === 0 ? 0 : v}"]`);
+    await K.click('[data-act=hantarKuiz]'); await K.waitForSelector('.kz-hasil.gagal:has-text("3/4")');
+    assert.equal(await K.locator('.eb-kz label.salah').count(), 1);
+    assert.ok(await K.locator('#btnHabis').isDisabled());
+    await K.check(`input[name=s0][value="${JAWAPAN[0]}"]`);
+    await K.click('[data-act=hantarKuiz]'); await K.waitForSelector('.kz-hasil.lulus:has-text("4/4")');
+    assert.match(await K.locator('.kz-hasil').textContent(), /Tahniah! Anda dah faham/);
     if (SHOTS && id === 'snowball') await K.screenshot({ path: path.join(SHOTS, 'klien-ebook-akhir.png'), fullPage: true });
-    await K.click('[data-act=habisBaca]');
+    await K.click('#btnHabis');
     if (id === 'snowball') { await K.waitForSelector('.flash:has-text("Satu lagi")'); await K.goto('/klien/?emu#/hutang'); await K.waitForSelector('.eb-pil.siap'); }
   }
   await K.waitForSelector('.flash:has-text("Rancang Bebas Hutang kini terbuka")');
@@ -174,7 +185,7 @@ try {
   await K.click('[data-vh-act=togol]'); await K.waitForSelector('.vh.jeda');
   const ebDoc = (await get(`ut_premium/${IC}/data/ebook`)).body.fields;
   assert.ok(ebDoc.snowball.booleanValue && ebDoc.avalanche.booleanValue);
-  ok('Rancang Bebas Hutang dikunci → baca Ebook Snowball (9 muka) & Avalanche (9 muka) → dibuka; video kartun cara guna di atas borang boleh main / jeda');
+  ok('Rancang Bebas Hutang dikunci → baca Ebook Snowball (9 muka) & Avalanche (9 muka) + lulus kuiz (markah, jawapan salah ditanda) → dibuka; video kartun cara guna di atas borang boleh main / jeda');
 
   // 4c2. Rancang Bebas Hutang (dari DSR)
   await K.goto('/klien/?emu#/dsr'); await K.waitForSelector('form[data-dsr]');
