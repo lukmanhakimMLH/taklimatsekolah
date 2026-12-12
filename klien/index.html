@@ -41,10 +41,16 @@ main{position:relative;z-index:1;max-width:640px;margin:-40px auto 0;padding:0 1
 .info{display:grid;grid-template-columns:auto 1fr;gap:6px 12px;margin-top:12px;padding-top:12px;border-top:1px solid var(--line);font-size:14px}
 .info span:nth-child(odd){color:var(--muted)}
 .info span:nth-child(even){font-weight:600;text-align:right;font-variant-numeric:tabular-nums}
-nav.menu{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-bottom:12px}
-nav.menu button{background:var(--card);border:1px solid var(--line);border-radius:14px;box-shadow:var(--shadow);font:inherit;font-size:12px;font-weight:700;color:var(--muted);padding:10px 0;display:flex;flex-direction:column;align-items:center;gap:4px;cursor:pointer}
-nav.menu button .ic{font-size:22px;line-height:1}
-nav.menu button.on{background:linear-gradient(160deg,#14684a,#0b4431);border-color:#b8862b;color:#f3dc95}
+nav.menu{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:12px}
+nav.menu a{background:var(--card);border:1px solid var(--line);border-radius:14px;box-shadow:var(--shadow);font-size:13px;font-weight:800;color:var(--muted);padding:11px 0;display:flex;flex-direction:column;align-items:center;gap:4px;text-decoration:none}
+nav.menu a .ic{font-size:22px;line-height:1}
+nav.menu a.on{background:linear-gradient(160deg,#14684a,#0b4431);border-color:#b8862b;color:#f3dc95}
+nav.menu a.pa{background:linear-gradient(135deg,#b8862b,#f2c94c);border-color:#b8862b;color:#2b1d00}
+.welcome{display:flex;align-items:center;justify-content:space-between;gap:10px}
+#keluarAtas{flex:none;font:inherit;font-size:12px;font-weight:700;color:#f3dc95;background:rgba(0,0,0,.18);border:1px solid rgba(233,208,139,.45);border-radius:99px;padding:6px 12px;cursor:pointer}
+#keluarAtas[hidden]{display:none}
+body.premium header,body.premium #root{display:none}
+#pv[hidden]{display:none}
 .kpis{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:12px}
 .kpi{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:11px 12px;box-shadow:var(--shadow)}
 .kpi .l{font-size:12px;color:var(--muted)}
@@ -85,15 +91,18 @@ input{font:inherit;font-size:16px;width:100%;padding:11px 12px;border:1px solid 
 .err{background:#fdecea;color:#a12a1d;border-radius:10px;padding:9px 11px;font-size:13.5px;margin-top:10px}
 .loading{text-align:center;color:var(--muted);padding:60px 10px}
 </style>
+<link rel="stylesheet" href="premium.css">
+<link rel="stylesheet" href="premium-ui.css">
 <script src="../firebase-config.js"></script>
 </head>
 <body>
 <header>
   <div class="brand"><img src="logo.svg" alt="Logo Bijak Kewangan">
     <div><div class="bk">BIJAK KEWANGAN</div><div class="tg">URUS <i>|</i> KEMBANG</div></div></div>
-  <div class="welcome" id="welcome" hidden><div class="hi" id="hi"></div><h1 id="hello"></h1></div>
+  <div class="welcome" id="welcome" hidden><div><div class="hi" id="hi"></div><h1 id="hello"></h1></div><button id="keluarAtas" hidden>Log keluar</button></div>
 </header>
 <div id="root"><div class="loading">Memuatkan…</div></div>
+<div id="pv" hidden></div>
 <script type="module" src="app.js"></script>
 <script>
 if('serviceWorker' in navigator && window.isSecureContext && location.protocol!=='file:') navigator.serviceWorker.register('sw.js').catch(()=>{});

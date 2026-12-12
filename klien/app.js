@@ -4,6 +4,7 @@ import {
 } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js';
 import { doc, getDoc, setDoc, onSnapshot, serverTimestamp } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
 import { sambungFirebase, normIc, normTel, emelKlien, DOMAIN, mesejRalat } from './ut-common.js';
+import * as Premium from './premium.js';
 
 const { auth, fs, dikonfigur } = sambungFirebase('klien');
 const $ = id => document.getElementById(id);
@@ -151,7 +152,20 @@ function graf(h, c, idx) {
 }
 
 /* ================= HOME & MENU ================= */
-let D = null, tab = 'home', henti = null;
+let D = null, henti = null, icSesi = '';
+const pvBox = $('pv');
+
+// Laluan: '' / '#/' = Home; '#/premium' dan seterusnya = halaman Premium Akses (premium.js)
+function laluan() {
+  const dlmPremium = !!icSesi && /^#\/./.test(location.hash);
+  document.body.classList.toggle('premium', dlmPremium);
+  pvBox.hidden = !dlmPremium;
+  if (dlmPremium) {
+    Premium.mula({ fs, ic: icSesi, nama: D?.nama || '', root: pvBox });
+    Premium.papar();
+  } else { pvBox.innerHTML = ''; if (D) lukisApp(); }
+}
+window.addEventListener('hashchange', laluan);
 
 function lukisApp() {
   const nama = D.nama || '';
@@ -164,12 +178,11 @@ function lukisApp() {
       <div class="info"><span>No. IC</span><span>${icP}</span><span>No. Tel</span><span>${esc(D.telPapar || D.tel || '–')}</span><span>No. EPF</span><span>${esc(D.epf || '–')}</span></div>
     </div>
     <nav class="menu">
-      ${[['home', '🏠', 'Home'], ['ebook', '📚', 'Ebook'], ['tax', '🧾', 'Tax'], ['lain', '☰', 'Lain']].map(([k, i, t]) => `<button data-t="${k}" class="${tab === k ? 'on' : ''}"><span class="ic">${i}</span>${t}</button>`).join('')}
+      <a href="#/" class="on"><span class="ic">🏠</span>Home</a>
+      <a href="#/premium" class="pa"><span class="ic">⭐</span>Premium Akses</a>
     </nav>
-    <section>${tab === 'home' ? home() : tab === 'lain' ? lain() : `<div class="soon"><div style="font-size:40px">🚧</div><b>${tab === 'ebook' ? 'Ebook' : 'Tax'}</b><br>Akan datang</div>`}</section>
+    <section>${home()}</section>
   </main>`;
-  root.querySelectorAll('nav.menu button').forEach(b => b.onclick = () => { tab = b.dataset.t; lukisApp(); });
-  const k = $('keluar'); if (k) k.onclick = () => signOut(auth);
 }
 
 function home() {
@@ -203,21 +216,20 @@ function home() {
     <div class="hint" style="text-align:center">Dikemas kini oleh agent: ${D.updatedAt?.toDate ? D.updatedAt.toDate().toLocaleString('ms-MY', { dateStyle: 'medium', timeStyle: 'short' }) : '–'}</div>`;
 }
 
-function lain() {
-  return `<div class="card"><button class="btn alt" id="keluar" style="margin-top:0">Log keluar</button></div>`;
-}
-
 /* ================= SESI ================= */
 if (!dikonfigur) root.innerHTML = '<div class="auth"><div class="card">Firebase belum ditetapkan.</div></div>';
 else onAuthStateChanged(auth, user => { if (!tahan) mulaSesi(user); });
+$('keluarAtas').onclick = () => { if (confirm('Log keluar?')) signOut(auth); };
 
 function mulaSesi(user) {
   if (henti) { henti(); henti = null; }
-  D = null;
-  if (!user) { lukisAuth(); return; }
+  D = null; icSesi = '';
+  $('keluarAtas').hidden = true;
+  if (!user) { if (location.hash) history.replaceState(null, '', location.pathname + location.search); laluan(); lukisAuth(); return; }
   const ic = (user.email || '').split('@')[0].split('.')[0];
   if (!user.email?.endsWith('@' + DOMAIN) || !normIc(ic)) { signOut(auth); return; }
-  tab = 'home'; modAuth = 'masuk'; ralatAuth = ''; // selepas log keluar, kembali ke skrin Log masuk
+  modAuth = 'masuk'; ralatAuth = ''; // selepas log keluar, kembali ke skrin Log masuk
+  icSesi = ic; $('keluarAtas').hidden = false;
   root.innerHTML = '<div class="loading">Memuatkan portfolio…</div>';
   const direset = () => {
     ralatAuth = 'Akaun anda telah direset oleh agent. Sila daftar semula dengan kata laluan baru.'; modAuth = 'daftar';
@@ -227,7 +239,8 @@ function mulaSesi(user) {
   const h1 = onSnapshot(doc(fs, 'ut_akaun', ic), s => { if (!s.exists() || s.data().uid !== user.uid) direset(); }, direset);
   const h2 = onSnapshot(doc(fs, 'ut_klien', ic), snap => {
     if (!snap.exists()) { root.innerHTML = '<main><div class="card empty">Portfolio belum dihantar oleh agent.<br><br><button class="btn alt" id="keluar">Log keluar</button></div></main>'; $('keluar').onclick = () => signOut(auth); return; }
-    D = snap.data(); lukisApp();
+    const pertama = !D; D = snap.data();
+    if (pertama) laluan(); else if (!document.body.classList.contains('premium')) lukisApp();
   }, direset);
   henti = () => { h1(); h2(); };
 }

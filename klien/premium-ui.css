@@ -1,0 +1,89 @@
+/* Gaya tambahan halaman Premium Akses (apps klien) – bar atas, kad menu baru, Kira DSR & Rancang Bebas Hutang. */
+.pv{min-height:100vh;background:var(--bg);color:var(--ink);font-size:15px;line-height:1.45;color-scheme:light}
+.pv .pvb{max-width:620px;margin:0 auto;padding:14px 14px 48px}
+.pv svg{display:block;width:100%;height:auto}
+.pv-top{position:sticky;top:0;z-index:10;height:calc(48px + env(safe-area-inset-top));padding:env(safe-area-inset-top) 14px 0;display:flex;align-items:center;gap:8px;
+  background:radial-gradient(120% 220% at 85% 0%,#14684a 0%,#0b4431 50%,#05261b 100%);color:#fff;font-weight:700;font-size:17px;box-shadow:inset 0 -2px 0 #d9ae4f}
+.pv-top .bk{color:#f3dc95;text-decoration:none;font-size:30px;line-height:1;padding:0 8px 4px 0}
+.pv-top .tt{flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;letter-spacing:.02em}
+.pv.penuh .pvb{padding:0}
+/* kad menu baru */
+.pv .bt-rancang{background:linear-gradient(135deg,#0b4431,#1f8a5b)}
+.pv .bt-dsr{background:linear-gradient(135deg,#7a1f5c,#d1477a)}
+.pv .bt-hutang{background:linear-gradient(135deg,#0b3c6e,#2f80c9)}
+.pv .two{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.pv .two label{margin-top:8px}
+.pv h2{margin-top:14px}.pv form h2:first-of-type,.pv .card>h2:first-child{margin-top:0}
+.pv .ok{color:var(--g);font-weight:600}
+/* hero */
+.pv .dsr-hero{background:linear-gradient(135deg,#4a0f37,#a3305f);color:#fff}
+.pv .hutang-hero{background:linear-gradient(135deg,#0b2a4a,#1f5f9e);color:#fff}
+.pv .dsr-hero h2,.pv .hutang-hero h2{color:#fff;margin:8px 0 4px}
+.pv .dsr-hero p,.pv .hutang-hero p{color:#f1e6ee}
+.pv .dsr-hero .pill,.pv .hutang-hero .pill{background:#f3dc95;color:#2b1d00;border:0}
+.pv .dsr-zon{display:grid;grid-template-columns:repeat(4,1fr);gap:4px;margin-top:10px}
+.pv .dsr-zon span{border-radius:8px;padding:6px 4px;text-align:center;font-size:12px;font-weight:800;color:#fff}
+.pv .dsr-zon small{display:block;font-weight:600;font-size:10.5px;opacity:.95}
+.pv .kaedah2{margin-top:10px}
+.pv .kaedah2>div{background:rgba(255,255,255,.12);border-radius:12px;padding:10px;font-size:12.5px}
+.pv .kaedah2 b{display:block;font-size:14px;margin-bottom:2px}
+/* baris komitmen / hutang */
+.pv .krow,.pv .hrow{border:1px solid var(--line);border-radius:12px;padding:10px;margin-bottom:10px;background:#fbfaf6}
+.pv .krow .row1 select{flex:1}
+.pv .hrow .row1 input{flex:1;font-weight:700}
+.pv .x{flex:none;width:38px;height:38px;border-radius:10px;border:1px solid var(--line);background:#fff;color:var(--r);font-size:15px;cursor:pointer}
+.pv .krow .two{margin-top:8px}
+/* keputusan DSR */
+.pv .dsr-top,.pv .dsr-baru{border-radius:14px;padding:14px;text-align:center;display:flex;flex-direction:column;gap:2px}
+.pv .dsr-top{background:color-mix(in srgb,var(--z) 12%,#fff);border:1.5px solid var(--z)}
+.pv .dsr-top b{font-size:40px;line-height:1.1;color:var(--z)}
+.pv .dsr-top .zt{font-weight:800;color:var(--z);text-transform:uppercase;letter-spacing:.08em;font-size:13px}
+.pv .dsr-top>span:first-child,.pv .dsr-baru>span:first-child{font-size:12.5px;color:var(--mute)}
+.pv .dsr-baru{margin-top:10px;border:1px dashed var(--z)}
+.pv .dsr-baru b{color:var(--z);font-size:20px}
+.pv .dsr-meter{margin-top:10px}
+.pv .dsr-meter i{position:relative;display:block;height:12px;border-radius:99px;background:#ebe7de;overflow:hidden}
+.pv .dsr-meter em{display:block;height:100%;border-radius:99px;transition:width .3s}
+.pv .dsr-meter s{position:absolute;top:0;bottom:0;width:2px;background:#fff}
+.pv .dsr-skala{position:relative;height:14px;font-size:10.5px;color:var(--mute)}
+.pv .dsr-skala span{position:absolute;transform:translateX(-50%)}
+.pv .ruang2{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px}
+.pv .ruang2>div{background:var(--pri2);border-radius:12px;padding:10px;display:flex;flex-direction:column}
+.pv .ruang2 span{font-size:11.5px;color:var(--mute)}
+.pv .ruang2 b{font-size:17px;color:var(--pri)}
+.pv .ruang2 small{font-size:11.5px;color:var(--ink)}
+.pv .pgaji{margin-top:10px;border-radius:12px;padding:10px 12px;background:var(--g2);display:flex;flex-direction:column;gap:3px;font-size:13px}
+.pv .pgaji.lebih{background:var(--r2)}
+.pv .tip{margin-top:10px;background:var(--gold2);border-radius:12px;padding:10px 12px;font-size:13.5px}
+.pv .tb td:last-child{text-align:right;white-space:nowrap}
+/* keputusan hutang */
+.pv .hut-top{background:linear-gradient(135deg,#0b4431,#1f8a5b);color:#fff;text-align:center;display:flex;flex-direction:column;gap:2px;border:0}
+.pv .hut-top b{font-size:30px;color:#f3dc95}
+.pv .hut-top span{font-size:12.5px;opacity:.92}
+.pv .amaran{background:var(--y2);color:#6b4500;border-color:#f0d7a0;font-size:13.5px}
+.pv .scroll{overflow-x:auto;-webkit-overflow-scrolling:touch}
+.pv .banding{font-size:12px;table-layout:fixed}
+.pv .banding td,.pv .banding td:last-child{padding:7px 3px;white-space:normal}
+.pv .banding tr.hd td{font-size:11px;letter-spacing:0;text-transform:none}
+.pv .banding td:first-child{width:27%}
+.pv .banding td{text-align:right}
+.pv .banding td:first-child{text-align:left;color:var(--mute)}
+.pv .banding tr.hd td{font-weight:800;color:var(--ink);font-size:12px}
+.pv .banding td.on{background:var(--gold2);font-weight:800}
+.pv .banding small{display:block;font-size:10.5px;color:var(--g);font-weight:600}
+.pv .seg.kaedah{margin:0 0 12px}
+.pv .seg.kaedah button{text-transform:none;font-size:14px;padding:11px}
+.pv .susun{list-style:none;margin:0;padding:0}
+.pv .susun li{display:flex;align-items:center;gap:10px;padding:9px 0;border-bottom:1px solid var(--line)}
+.pv .susun li:last-child{border-bottom:0}
+.pv .susun .no{flex:none;width:28px;height:28px;border-radius:50%;background:var(--pri);color:#f3dc95;display:grid;place-items:center;font-weight:800;font-size:13px}
+.pv .susun .nm{flex:1;display:flex;flex-direction:column}
+.pv .susun .bl{text-align:right;font-weight:800;color:var(--pri);display:flex;flex-direction:column}
+.pv .susun small{font-size:11.5px;color:var(--mute);font-weight:500}
+.pv .legend2{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:12px;color:var(--mute);margin-bottom:6px}
+.pv .legend2 i{display:inline-block;width:14px;height:3px;border-radius:2px;vertical-align:middle;margin-right:5px}
+.pv .jadual summary{cursor:pointer;font-weight:700}
+.pv .jd{font-size:12px;min-width:360px}
+.pv .jd td{text-align:right;padding:5px 4px}
+.pv .jd td:first-child{text-align:left;white-space:nowrap}
+.pv .jd tr.hd td{font-weight:800}
