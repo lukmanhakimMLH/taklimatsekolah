@@ -292,5 +292,50 @@ service cloud.firestore {
         allow write: if ebAdmin();
       }
     }
+
+    // =================================================================
+    //  APPS UNIT TRUST (ut-admin/ & klien/) – koleksi ut_*
+    //  Admin hantar ut_klien/{IC} dari apps admin. Klien daftar dengan No. IC + No. telefon
+    //  (mesti sama dengan rekod admin) → ut_akaun/{IC}; klien hanya boleh baca portfolio sendiri.
+    // =================================================================
+    function utAdmin() {
+      return signedIn() && exists(/databases/$(db)/documents/ut_meta/admin)
+        && get(/databases/$(db)/documents/ut_meta/admin).data.uid == request.auth.uid;
+    }
+    function utIcOk(ic) { return ic.matches('^[0-9]{12}$'); }
+    // bilangan reset kata laluan oleh admin → email akaun klien: IC@klien-ut.app, IC.1@klien-ut.app, ...
+    function utN(ic) {
+      return exists(/databases/$(db)/documents/ut_login/$(ic)) ? get(/databases/$(db)/documents/ut_login/$(ic)).data.n : 0;
+    }
+    function utEmel(ic) { return utN(ic) == 0 ? ic + '@klien-ut.app' : ic + '.' + string(utN(ic)) + '@klien-ut.app'; }
+    function utPemilik(ic) {
+      return signedIn() && utIcOk(ic) && exists(/databases/$(db)/documents/ut_akaun/$(ic))
+        && get(/databases/$(db)/documents/ut_akaun/$(ic)).data.uid == request.auth.uid;
+    }
+
+    match /ut_meta/admin {
+      allow read: if signedIn();
+      // orang pertama yang log masuk apps admin menjadi admin
+      allow create: if signedIn() && request.resource.data.uid == request.auth.uid;
+    }
+    match /ut_klien/{ic} {
+      allow read: if utAdmin() || utPemilik(ic);
+      allow write: if utAdmin() && utIcOk(ic);
+    }
+    match /ut_akaun/{ic} {
+      allow read: if utAdmin() || utPemilik(ic);
+      allow create: if signedIn() && utIcOk(ic)
+        && request.auth.token.email == utEmel(ic)
+        && request.resource.data.keys().hasOnly(['uid', 'tel', 'at'])
+        && request.resource.data.uid == request.auth.uid
+        && request.resource.data.tel is string && request.resource.data.tel.size() > 8
+        && exists(/databases/$(db)/documents/ut_klien/$(ic))
+        && get(/databases/$(db)/documents/ut_klien/$(ic)).data.tel == request.resource.data.tel;
+      allow delete: if utAdmin();
+    }
+    match /ut_login/{ic} {
+      allow get: if utIcOk(ic);
+      allow write: if utAdmin() && utIcOk(ic);
+    }
   }
 }

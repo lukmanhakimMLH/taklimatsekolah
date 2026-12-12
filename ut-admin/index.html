@@ -1,0 +1,1105 @@
+<!doctype html>
+<html lang="ms">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0f6b44">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Admin UT">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<title>Klien Unit Trust</title>
+<style>
+:root{
+  --bg:#f4f6f5; --card:#ffffff; --ink:#15211b; --muted:#5d6b64; --line:#dfe5e2;
+  --brand:#0f6b44; --brand-ink:#ffffff; --brand-soft:#e3f1ea;
+  --pos:#0f7a3f; --neg:#c0392b; --warn:#b26a00; --chip:#eef2f0;
+  --shadow:0 1px 2px rgba(0,0,0,.06),0 2px 8px rgba(0,0,0,.04);
+  --s-nav:#0f6b44; --s-buy:#2563c9; --s-red:#b5490f;
+}
+@media (prefers-color-scheme: dark){
+  :root{
+    --bg:#0e1411; --card:#172019; --ink:#e7efe9; --muted:#9aaba2; --line:#26332c;
+    --brand:#3fbf7f; --brand-ink:#08130d; --brand-soft:#1b3326;
+    --pos:#4fd18b; --neg:#ff7b6b; --warn:#f0b04a; --chip:#1f2a24;
+    --shadow:none;
+    --s-nav:#2fa36a; --s-buy:#5590e6; --s-red:#d9733a;
+  }
+}
+*{box-sizing:border-box}
+html,body{overflow-x:hidden;margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+header{position:sticky;top:0;z-index:5;background:var(--brand);color:var(--brand-ink);padding:12px 16px;padding-top:max(12px,env(safe-area-inset-top));display:flex;align-items:center;gap:10px}
+header h1{font-size:17px;margin:0;flex:1}
+header button{background:transparent;color:inherit;border:1px solid currentColor;opacity:.9}
+nav.tabs{display:flex;gap:4px;padding:8px 16px;background:var(--card);border-bottom:1px solid var(--line);position:sticky;top:calc(50px + env(safe-area-inset-top));z-index:4;overflow-x:auto}
+nav.tabs button{background:transparent;border:0;color:var(--muted);padding:8px 12px;border-radius:8px;font-weight:600;white-space:nowrap}
+nav.tabs button.on{background:var(--brand-soft);color:var(--brand)}
+main{max-width:980px;margin:0 auto;padding:16px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px;box-shadow:var(--shadow);margin-bottom:12px}
+.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.spacer{flex:1}
+button,.btn{font:inherit;font-weight:600;padding:9px 14px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--ink);cursor:pointer}
+button.pri{background:var(--brand);border-color:var(--brand);color:var(--brand-ink)}
+button.danger{color:var(--neg);border-color:var(--neg);background:transparent}
+button.sm{padding:5px 10px;font-size:13px}
+input,select,textarea{font:inherit;font-size:16px;width:100%;padding:9px 10px;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink)}
+label{display:block;font-size:12px;color:var(--muted);margin:8px 0 3px;font-weight:600}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:0 10px}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:10px;margin-bottom:12px}
+.kpi{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px 12px}
+.kpi .l{font-size:12px;color:var(--muted)}
+.kpi .v{font-size:18px;font-weight:700;margin-top:2px;font-variant-numeric:tabular-nums}
+.pos{color:var(--pos)} .neg{color:var(--neg)} .muted{color:var(--muted)}
+.num{font-variant-numeric:tabular-nums;text-align:right;white-space:nowrap}
+.client{display:flex;align-items:center;gap:12px;cursor:pointer}
+.client:hover{border-color:var(--brand)}
+.avatar{width:40px;height:40px;border-radius:50%;background:var(--brand-soft);color:var(--brand);display:grid;place-items:center;font-weight:700;flex:none}
+.client .nm{font-weight:700}
+.client .sub{font-size:12px;color:var(--muted)}
+.tbl{width:100%;border-collapse:collapse;font-size:13.5px}
+.tbl th{font-size:11.5px;text-transform:uppercase;letter-spacing:.03em;color:var(--muted);text-align:left;font-weight:700;padding:6px 6px;border-bottom:1px solid var(--line)}
+.tbl td{padding:7px 6px;border-bottom:1px solid var(--line);vertical-align:top}
+.tbl th.num{text-align:right}
+.tbl.lot{font-size:12.5px}.tbl.lot td,.tbl.lot th{padding:6px 3px}
+.scroll{overflow-x:auto}
+.chip{display:inline-block;font-size:11.5px;font-weight:700;padding:2px 8px;border-radius:999px;background:var(--chip)}
+.chip.buy{color:var(--pos)} .chip.red{color:var(--neg)} .chip.dist{color:var(--warn)}
+.bar{height:8px;border-radius:99px;background:var(--chip);overflow:hidden}
+.bar > i{display:block;height:100%;background:var(--brand)}
+.bar.red > i{background:var(--neg)}
+h2{font-size:16px;margin:0 0 8px} h3{font-size:14px;margin:14px 0 6px;color:var(--muted);text-transform:uppercase;letter-spacing:.04em}
+.fundcard .t{font-weight:700}
+.metric{display:flex;justify-content:space-between;font-size:13.5px;padding:3px 0}
+.metric span:first-child{color:var(--muted)}
+dialog{border:0;border-radius:16px;padding:0;width:min(560px,94vw);background:var(--card);color:var(--ink)}
+dialog::backdrop{background:rgba(0,0,0,.45)}
+dialog .hd{padding:14px 16px;border-bottom:1px solid var(--line);font-weight:700;display:flex;align-items:center}
+dialog .bd{padding:6px 16px 14px;max-height:70vh;overflow:auto}
+dialog .ft{padding:12px 16px;border-top:1px solid var(--line);display:flex;gap:8px;justify-content:flex-end}
+.hint{font-size:12px;color:var(--muted);margin-top:4px}
+.empty{text-align:center;color:var(--muted);padding:28px 10px}
+.back{background:transparent;border:0;color:var(--brand);padding:4px 0;margin-bottom:6px}
+.toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:10px;font-weight:600;z-index:99;opacity:0;transition:opacity .2s;pointer-events:none}
+.toast.on{opacity:1}
+.chart{position:relative}
+.chart svg{display:block;touch-action:pan-y}
+.legend{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:12.5px;color:var(--muted);margin:2px 0 6px}
+.legend i{display:inline-block;vertical-align:middle;margin-right:5px}
+.ctip{position:fixed;z-index:100;pointer-events:none;background:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:10px;padding:8px 10px;font-size:12.5px;box-shadow:0 4px 16px rgba(0,0,0,.15);display:none;min-width:150px}
+.ctip .r{display:flex;justify-content:space-between;gap:12px}
+.chips{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px}
+.chips button{padding:5px 10px;font-size:12.5px;border-radius:999px}
+.chips button.on{background:var(--brand-soft);color:var(--brand);border-color:var(--brand)}
+.calc{background:var(--brand-soft);border-radius:10px;padding:10px 12px;font-size:13px;margin-top:10px}
+.calc b{font-variant-numeric:tabular-nums}
+@media (max-width:560px){ .grid2{grid-template-columns:1fr} .hide-sm{display:none} main{padding:12px} }
+.cloud{font-size:12.5px;padding:5px 10px;border-radius:99px;border:1px solid currentColor;background:transparent;color:inherit;white-space:nowrap}
+.cloud.ok{background:rgba(255,255,255,.18)} .cloud.bad{background:#c0392b;border-color:#c0392b;color:#fff}
+.akaun{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:10px;padding:8px 10px;border-radius:10px;background:var(--brand-soft);font-size:13px}
+</style>
+<script src="../firebase-config.js"></script>
+</head>
+<body>
+<header>
+  <h1>📊 Klien Unit Trust</h1>
+  <button class="cloud" id="cloudChip" onclick="openCloud()">☁ …</button>
+  <button class="sm" onclick="openBackup()">⚙ Tetapan</button>
+</header>
+<nav class="tabs">
+  <button data-tab="dash" class="on">Ringkasan</button>
+  <button data-tab="clients">Klien</button>
+  <button data-tab="funds">Dana &amp; Harga</button>
+</nav>
+<main id="app"></main>
+
+<dialog id="dlg"><form method="dialog" id="dlgForm"><div class="hd"><span id="dlgTitle"></span></div><div class="bd" id="dlgBody"></div><div class="ft" id="dlgFt"></div></form></dialog>
+<div class="toast" id="toast"></div>
+<div class="ctip" id="ctip"></div>
+
+<script>
+/* ============ STORAGE ============ */
+const KEY = 'ut-client-app-v1';
+let DB = load();
+function load(){
+  try{ const s = localStorage.getItem(KEY); if(s) return JSON.parse(s); }catch(e){}
+  return {clients:[], funds:[], tx:[]};
+}
+function save(){ try{ localStorage.setItem(KEY, JSON.stringify(DB)); }catch(e){ toast('Gagal simpan: '+e.message); } window.utCloud?.jadual(); }
+// untuk cloud.js (sync ke apps klien)
+window.utGetDB=()=>DB; window.utAgent=()=>agentInfo();
+const uid = () => Date.now().toString(36)+Math.random().toString(36).slice(2,7);
+const today = () => new Date().toISOString().slice(0,10);
+
+/* ============ FORMAT ============ */
+const rm  = n => 'RM ' + (n||0).toLocaleString('en-MY',{minimumFractionDigits:2,maximumFractionDigits:2});
+const u4  = n => (n||0).toLocaleString('en-MY',{minimumFractionDigits:2,maximumFractionDigits:4});
+const nav4= n => (n||0).toLocaleString('en-MY',{minimumFractionDigits:4,maximumFractionDigits:4});
+const pct = n => (isFinite(n)? (n>=0?'+':'') + (n*100).toFixed(2)+'%' : '–');
+const pctPlain = n => (isFinite(n)? (n*100).toFixed(1)+'%' : '–');
+const cls = n => n>0.00001?'pos':(n<-0.00001?'neg':'muted');
+const esc = s => String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const fdate = d => d ? new Date(d+'T00:00:00').toLocaleDateString('ms-MY',{day:'2-digit',month:'short',year:'numeric'}) : '–';
+const fund = id => DB.funds.find(f=>f.id===id);
+const client = id => DB.clients.find(c=>c.id===id);
+function toast(m){ const t=document.getElementById('toast'); t.textContent=m; t.classList.add('on'); clearTimeout(t._h); t._h=setTimeout(()=>t.classList.remove('on'),2200); }
+
+/* ============ CALC ============ */
+// Kira pegangan bagi satu klien + satu dana (kaedah kos purata)
+const srcOf=t=>t.source||'';
+const posLabel=h=>(fund(h.fundId)?.name||'?')+(h.source?' · '+h.source:'');
+// Pegangan = klien + fund + sumber (KWSP / Tunai diasingkan). source undefined = gabung semua.
+function holding(clientId, fundId, excludeId, source){
+  const list = DB.tx.filter(t=>t.clientId===clientId && t.fundId===fundId && t.id!==excludeId && (source===undefined||srcOf(t)===source))
+    .sort((a,b)=> a.date.localeCompare(b.date) || (a.created||0)-(b.created||0));
+  let units=0, cost=0, invested=0, unitsIn=0, unitsOut=0, proceeds=0, realised=0, distUnits=0, distValue=0, firstDate=null, lastDate=null;
+  // "Kitaran" semasa: bermula semula selepas klien redeem habis
+  let curStart=null, curInvested=0, curIn=0, curOut=0, curIds=[], exits=[];
+  for(const t of list){
+    if(!firstDate) firstDate=t.date; lastDate=t.date;
+    if(t.type!=='redeem' && curStart==null) curStart=t.date;
+    curIds.push(t.id);
+    if(t.type==='buy'){ units+=t.units; cost+=t.amount; invested+=t.amount; unitsIn+=t.units; curInvested+=t.amount; curIn+=t.units; }
+    else if(t.type==='dist'){ units+=t.units; unitsIn+=t.units; distUnits+=t.units; distValue+=t.units*t.price; curIn+=t.units; }
+    else if(t.type==='redeem'){
+      const avg = units>0 ? cost/units : 0;
+      const costOut = avg*t.units;
+      cost-=costOut; units-=t.units; unitsOut+=t.units; curOut+=t.units;
+      proceeds+=t.amount; realised+=t.amount-costOut;
+      if(units<1e-6){ units=0; cost=0; exits.push(t.date); curStart=null; curInvested=0; curIn=0; curOut=0; curIds=[]; }
+    }
+  }
+  if(Math.abs(units)<1e-6){ units=0; cost=0; }
+  const f = fund(fundId); const nav = f? f.nav : 0;
+  const value = units*nav;
+  const unreal = value-cost;
+  const totalRet = realised+unreal;
+  return { clientId, fundId, source, key:fundId+'|'+(source||''), units, cost, avgCost: units>0?cost/units:0, invested, unitsIn, unitsOut, proceeds, realised,
+    distUnits, distValue, value, unreal, unrealPct: cost>0?unreal/cost:NaN, totalRet, totalRetPct: invested>0?totalRet/invested:NaN,
+    redeemPct: curIn>0?curOut/curIn:(unitsIn>0?unitsOut/unitsIn:0), unitsInCur:curIn, unitsOutCur:curOut,
+    curStart, curInvested, curIds, exits, nav, firstDate, lastDate, count:list.length };
+}
+function clientSummary(clientId){
+  const keys=[...new Set(DB.tx.filter(t=>t.clientId===clientId).map(t=>t.fundId+'|'+srcOf(t)))];
+  const hs=keys.map(k=>{ const [fid,src]=k.split('|'); return holding(clientId,fid,undefined,src); });
+  const s={hs, invested:0, value:0, cost:0, proceeds:0, realised:0, unreal:0, unitsIn:0, unitsOut:0, distValue:0};
+  hs.forEach(h=>{ s.invested+=h.invested; s.value+=h.value; s.cost+=h.cost; s.proceeds+=h.proceeds; s.realised+=h.realised; s.unreal+=h.unreal; s.distValue+=h.distValue; });
+  s.totalRet=s.realised+s.unreal;
+  s.totalRetPct = s.invested>0 ? s.totalRet/s.invested : NaN;
+  s.redeemPct = s.invested>0 ? (s.invested - s.cost)/s.invested : 0; // % modal yang telah dikeluarkan
+  return s;
+}
+function unitsAvailable(clientId,fundId,excludeTxId,source){
+  let u=0; DB.tx.filter(t=>t.clientId===clientId&&t.fundId===fundId&&t.id!==excludeTxId&&(source===undefined||srcOf(t)===source)).forEach(t=>{ u += t.type==='redeem' ? -t.units : t.units; });
+  return u;
+}
+
+/* ============ ROUTER ============ */
+let view={tab:'dash'};
+document.querySelectorAll('nav.tabs button').forEach(b=>b.onclick=()=>go({tab:b.dataset.tab}));
+function go(v){ view=v; document.querySelectorAll('nav.tabs button').forEach(b=>b.classList.toggle('on',b.dataset.tab===v.tab)); render(); window.scrollTo(0,0); }
+function render(){
+  const tip=document.getElementById('ctip'); if(tip) tip.style.display='none';
+  const app=document.getElementById('app');
+  if(view.tab==='dash') app.innerHTML=viewDash();
+  else if(view.tab==='clients') app.innerHTML = view.clientId ? viewClient(view.clientId) : viewClients();
+  else if(view.tab==='funds') app.innerHTML=viewFunds();
+  if(view.tab==='clients'&&view.clientId) isiAkaun(view.clientId);
+}
+
+/* ============ VIEWS ============ */
+function viewClients(){
+  const q=(view.q||'').toLowerCase();
+  const list=DB.clients.filter(c=>!q||c.name.toLowerCase().includes(q)||(c.ic||'').includes(q)||(c.phone||'').includes(q))
+    .sort((a,b)=>a.name.localeCompare(b.name));
+  return `
+  <div class="row" style="margin-bottom:12px">
+    <input placeholder="Cari nama / IC / telefon…" value="${esc(view.q||'')}" oninput="view.q=this.value;document.getElementById('clist').innerHTML=clientListHTML()" style="flex:1;min-width:180px">
+    <button onclick="document.getElementById('impFile').click()">⬆ Import</button>
+    <button class="pri" onclick="editClient()">+ Klien</button>
+    <input type="file" id="impFile" style="display:none" onchange="mergeFile(this)">
+  </div>
+  <div id="clist">${clientListHTML(list)}</div>`;
+}
+function clientListHTML(list){
+  if(!list){ const q=(view.q||'').toLowerCase(); list=DB.clients.filter(c=>!q||c.name.toLowerCase().includes(q)||(c.ic||'').includes(q)||(c.phone||'').includes(q)).sort((a,b)=>a.name.localeCompare(b.name)); }
+  if(!list.length) return `<div class="card empty">Tiada klien${view.q?' dijumpai':''}.</div>`;
+  return list.map(c=>{ const s=clientSummary(c.id); const n=s.hs.filter(h=>h.units>0).length;
+    return `<div class="card client" onclick="openClient('${c.id}')">
+      <div class="avatar">${esc(c.name.trim().split(/\s+/).slice(0,2).map(w=>w[0]).join('').toUpperCase())}</div>
+      <div style="flex:1;min-width:0"><div class="nm">${esc(c.name)}</div><div class="sub">${n} dana · ${esc(c.phone||'')}</div></div>
+      <div class="num"><div><b>${rm(s.value)}</b></div><div class="${cls(s.totalRet)}" style="font-size:12.5px">${pct(s.totalRetPct)}</div></div>
+      ${c.phone?`<button class="sm" title="WhatsApp" style="background:#25D366;border-color:#25D366;color:#fff;padding:6px 9px" onclick="event.stopPropagation();openWA('${c.id}',false)">💬</button>`:''}
+    </div>`; }).join('');
+}
+
+// Tekan nama klien -> buka profil + terus minta update harga pasaran
+function openClient(id){
+  view={tab:'clients', clientId:id};
+  document.querySelectorAll('nav.tabs button').forEach(b=>b.classList.toggle('on',b.dataset.tab==='clients'));
+  render(); window.scrollTo(0,0);
+  const fids=[...new Set(clientSummary(id).hs.filter(h=>h.units>0).map(h=>h.fundId))];
+  if(fids.length) updatePrices(fids, client(id).name);
+}
+
+function viewClient(id){
+  const c=client(id); if(!c){ view={tab:'clients'}; return viewClients(); }
+  const s=clientSummary(id);
+  const active=s.hs.filter(h=>h.units>0).sort((a,b)=>b.value-a.value);
+  const closed=s.hs.filter(h=>h.units<=0);
+  const txs=DB.tx.filter(t=>t.clientId===id).sort((a,b)=>b.date.localeCompare(a.date)||(b.created||0)-(a.created||0));
+  return `
+  <button class="back" onclick="go({tab:'clients'})">‹ Semua klien</button>
+  <div class="card">
+    <div class="row"><div class="avatar">${esc(c.name.trim().split(/\s+/).slice(0,2).map(w=>w[0]).join('').toUpperCase())}</div>
+      <div style="flex:1"><h2 style="margin:0">${esc(c.name)}</h2><div class="muted" style="font-size:13px">${[c.ic&&('IC: '+esc(c.ic)), c.phone&&('☎ '+esc(c.phone)), c.email&&esc(c.email)].filter(Boolean).join(' · ')}</div></div>
+      <button class="sm" onclick="editClient('${id}')">Edit</button></div>
+    <div class="row" style="margin-top:10px">
+      <button class="sm" style="background:#25D366;border-color:#25D366;color:#fff" onclick="openWA('${id}',false)">💬 WhatsApp</button>
+      <button class="sm" onclick="waMenu('${id}')">📈 Hantar portfolio</button>
+      <button class="sm" onclick="makePDF('${id}')">📄 PDF portfolio</button>
+    </div>
+    <div class="akaun" id="akaun_${id}">📱 Apps klien: <span class="muted">…</span></div>
+    ${c.risk||c.dob?`<div style="margin-top:8px;font-size:13px">${c.risk?`<span class="chip">Risiko: ${esc(c.risk)}</span> `:''}${c.dob?`<span class="chip">Lahir: ${fdate(c.dob)}</span> `:''}</div>`:''}
+    <details style="margin-top:10px"><summary style="cursor:pointer;font-weight:700;color:var(--brand)">Detail Kenanga</summary>
+      <div style="margin-top:6px">${CFIELDS.map(([k,l],i)=>{ const v=k==='salary'?salaryText(c[k]):c[k];
+        return `<div class="metric" style="gap:12px;border-bottom:1px solid var(--line);padding:6px 0"><span>${i+1}. ${l}</span><span style="text-align:right;white-space:pre-wrap">${v?esc(v):'<span class="muted">–</span>'}</span></div>`; }).join('')}
+      ${c.icFront||c.icBack?`<div class="row" style="margin-top:8px">${[c.icFront,c.icBack].filter(Boolean).map(s=>`<img src="${s}" onclick="viewImage(this.src)" style="width:140px;border-radius:8px;cursor:zoom-in;border:1px solid var(--line)">`).join('')}</div>`:''}
+      ${c.notes?`<div class="muted" style="margin-top:8px;white-space:pre-wrap;font-size:13px">${esc(c.notes)}</div>`:''}
+      <div class="row" style="margin-top:10px"><button class="sm" onclick="copyDetail('${id}')">📋 Salin detail (WhatsApp)</button>
+        ${(()=>{ const miss=CFIELDS.filter(([k])=>!c[k]&&k!=='addr2').length+(!c.icFront?1:0); return miss?`<span class="muted" style="font-size:12.5px">${miss} maklumat belum lengkap</span>`:'<span class="pos" style="font-size:12.5px">✓ Lengkap</span>'; })()}</div>
+      </div></details>
+  </div>
+  <div class="row" style="margin-bottom:12px">
+    <button class="pri" onclick="editTx(null,'${id}','buy')">+ Pelaburan</button>
+    <button onclick="editTx(null,'${id}','redeem')">− Redeem</button>
+    <button onclick="editTx(null,'${id}','dist')">+ Agihan</button>
+    <span class="spacer"></span>
+    ${active.length?`<button onclick="updatePrices(${esc(JSON.stringify([...new Set(active.map(h=>h.fundId))]))}, '${esc(c.name).replace(/'/g,"\\'")}')">↻ Update harga</button>`:''}
+  </div>
+
+  <h3>Prestasi keseluruhan</h3>
+  <div class="kpis">
+    <div class="kpi"><div class="l">Nilai pasaran semasa</div><div class="v">${rm(s.value)}</div></div>
+    <div class="kpi"><div class="l">Jumlah dilabur</div><div class="v">${rm(s.invested)}</div></div>
+    <div class="kpi"><div class="l">Untung/rugi belum realis</div><div class="v ${cls(s.unreal)}">${rm(s.unreal)}</div></div>
+    <div class="kpi"><div class="l">Untung/rugi realis (redeem)</div><div class="v ${cls(s.realised)}">${rm(s.realised)}</div></div>
+    <div class="kpi"><div class="l">Jumlah pulangan</div><div class="v ${cls(s.totalRet)}">${rm(s.totalRet)}<div style="font-size:13px">${pct(s.totalRetPct)}</div></div></div>
+    <div class="kpi"><div class="l">Telah redeem</div><div class="v">${rm(s.proceeds)}<div style="font-size:13px" class="muted">${pctPlain(s.redeemPct)} modal dikeluarkan</div></div></div>
+  </div>
+
+  <h3>Pegangan semasa <span style="text-transform:none;letter-spacing:0;font-weight:400">· setiap fund dengan graf harga beli vs harga dana</span></h3>
+  ${active.length? active.map(h=>holdingCard(h,s.value)).join('') : `<div class="card empty">Tiada pegangan aktif. Tekan <b>+ Pelaburan</b>.</div>`}
+  ${closed.length?`<h3>Dana yang telah dijual habis</h3>${closed.map(h=>holdingCard(h,s.value)).join('')}`:''}
+
+  <h3>Sejarah transaksi</h3>
+  <div class="card scroll">${txs.length?`<table class="tbl">
+    <tr><th>Tarikh</th><th>Jenis</th><th>Dana</th><th class="num">Harga (NAV)</th><th class="num">Unit</th><th class="num">Amaun</th><th></th></tr>
+    ${txs.map(t=>`<tr>
+      <td style="white-space:nowrap">${fdate(t.date)}</td>
+      <td>${t.type==='buy'?'<span class="chip buy">Labur</span>':t.type==='redeem'?'<span class="chip red">Redeem</span>':'<span class="chip dist">Agihan</span>'}</td>
+      <td>${esc(fund(t.fundId)?.name||'?')}${t.charge?`<div class="muted" style="font-size:11.5px">${t.source?esc(t.source)+' · ':''}Caj jualan ${t.charge}% (${rm(t.amount*t.charge/100)})</div>`:''}${t.note?`<div class="muted" style="font-size:11.5px">${esc(t.note)}</div>`:''}</td>
+      <td class="num">${nav4(t.price)}</td>
+      <td class="num">${t.type==='redeem'?'−':''}${u4(t.units)}</td>
+      <td class="num">${t.type==='dist'?'<span class="muted">'+rm(t.units*t.price)+'</span>':rm(t.amount)}</td>
+      <td><button class="sm" onclick="editTx('${t.id}')">✎</button></td></tr>`).join('')}
+  </table>`:`<div class="empty">Belum ada transaksi.</div>`}</div>
+  <div class="row"><span class="spacer"></span><button class="sm" onclick="exportClientCSV('${id}')">Export CSV klien</button></div>`;
+}
+
+function holdingCard(h,total){
+  const f=fund(h.fundId)||{name:'?'};
+  return `<div class="card fundcard">
+    <div class="row"><div style="flex:1;min-width:0"><div class="t">${esc(f.name)} ${h.source?`<span class="chip" style="${h.source==='KWSP'?'color:var(--s-buy)':'color:var(--warn)'}">${esc(h.source)}</span>`:''}</div>
+      <div class="muted" style="font-size:12px">${esc(f.house||'')}${f.house?' · ':''}NAV ${nav4(f.nav)} @ ${fdate(f.navDate)}</div></div>
+      <div class="num"><b>${rm(h.value)}</b><div class="${cls(h.unreal)}" style="font-size:12.5px">${pct(h.unrealPct)}</div></div></div>
+    <div style="margin-top:10px">${priceChart({clientId:h.clientId, fundId:h.fundId, source:h.source||'', width:cardW()})}</div>
+    <div class="grid2" style="margin-top:8px">
+      <div>
+        <div class="metric"><span>Unit dipegang</span><span class="num">${u4(h.units)}</span></div>
+        <div class="metric"><span>Kos purata / unit</span><span class="num">${nav4(h.avgCost)}</span></div>
+        <div class="metric"><span>Kos baki</span><span class="num">${rm(h.cost)}</span></div>
+        <div class="metric"><span>Jumlah dilabur${h.exits.length&&h.units>0?' (semasa)':''}</span><span class="num">${rm(h.units>0?h.curInvested:h.invested)}</span></div>
+        <div class="metric"><span>Mula melabur</span><span class="num">${fdate(h.units>0?h.curStart:h.firstDate)}</span></div>
+        ${h.exits.length&&h.units>0?`<div class="metric"><span>Pernah redeem habis</span><span class="num">${h.exits.map(fdate).join(', ')}</span></div>`:''}
+      </div>
+      <div>
+        <div class="metric"><span>U/R belum realis</span><span class="num ${cls(h.unreal)}">${rm(h.unreal)}</span></div>
+        <div class="metric"><span>U/R realis</span><span class="num ${cls(h.realised)}">${rm(h.realised)}</span></div>
+        <div class="metric"><span>Jumlah pulangan</span><span class="num ${cls(h.totalRet)}">${rm(h.totalRet)} (${pct(h.totalRetPct)})</span></div>
+        <div class="metric"><span>Hasil redeem</span><span class="num">${rm(h.proceeds)}</span></div>
+        ${h.distUnits?`<div class="metric"><span>Unit agihan</span><span class="num">${u4(h.distUnits)}</span></div>`:''}
+      </div>
+    </div>
+    ${lotTable(h)}
+    <div style="margin-top:8px"><div class="row" style="font-size:12.5px"><span class="muted">Unit telah diredeem</span><span class="spacer"></span><b>${pctPlain(h.redeemPct)}</b> <span class="muted">(${u4(h.units>0?h.unitsOutCur:h.unitsOut)} / ${u4(h.units>0?h.unitsInCur:h.unitsIn)} unit)</span></div>
+      <div class="bar red"><i style="width:${Math.min(100,h.redeemPct*100).toFixed(1)}%"></i></div></div>
+    ${total>0&&h.value>0?`<div style="margin-top:6px;font-size:12.5px" class="muted">${pctPlain(h.value/total)} daripada portfolio klien</div>`:''}
+  </div>`;
+}
+
+function viewFunds(){
+  const list=[...DB.funds].sort((a,b)=>a.name.localeCompare(b.name));
+  return `
+  <div class="row" style="margin-bottom:12px"><span class="muted" style="flex:1">Harga NAV di sini dikongsi oleh semua klien.</span>
+    ${list.length?`<button onclick="updatePrices(DB.funds.map(f=>f.id),'Semua dana')">↻ Update semua</button>`:''}
+    <button class="pri" onclick="editFund()">+ Dana</button></div>
+  ${list.length? list.map(f=>{
+    const hist=(f.history||[]).slice(-2); const prev=hist.length>1?hist[0].nav:null; const ch=prev?f.nav/prev-1:NaN;
+    let holders=0, units=0; DB.clients.forEach(c=>{ const h=holding(c.id,f.id); if(h.units>0){holders++; units+=h.units;} });
+    return `<div class="card"><div class="row">
+      <div style="flex:1;min-width:0"><div style="font-weight:700">${esc(f.name)}</div>
+        <div class="muted" style="font-size:12px">${[f.house,f.category,f.code].filter(Boolean).map(esc).join(' · ')}</div>
+        <div class="muted" style="font-size:12px">${holders} klien · ${u4(units)} unit · AUM ${rm(units*f.nav)}</div></div>
+      <div class="num"><b>${nav4(f.nav)}</b><div style="font-size:12px" class="${cls(ch)}">${isFinite(ch)?pct(ch):''}</div><div class="muted" style="font-size:11.5px">${fdate(f.navDate)}</div></div>
+    </div>
+    <div class="row" style="margin-top:8px"><button class="sm" onclick="updatePrices(['${f.id}'],'${esc(f.name).replace(/'/g,"\\'")}')">Update harga</button><button class="sm" onclick="showFundChart('${f.id}')">Graf</button><button class="sm" onclick="showHistory('${f.id}')">Sejarah harga</button><button class="sm" onclick="editFund('${f.id}')">Edit</button></div></div>`;
+  }).join('') : `<div class="card empty">Belum ada dana. Tambah dana dulu (contoh: Public Ittikal Fund), lepas tu boleh rekod pelaburan klien.</div>`}`;
+}
+
+/* ============ DIALOG ============ */
+const dlg=document.getElementById('dlg');
+function modal(title, body, buttons){
+  document.getElementById('dlgTitle').textContent=title;
+  document.getElementById('dlgBody').innerHTML=body;
+  const ft=document.getElementById('dlgFt'); ft.innerHTML='';
+  buttons.forEach(b=>{ const el=document.createElement('button'); el.type='button'; el.textContent=b.label; if(b.cls) el.className=b.cls;
+    el.onclick=()=>{ if(b.fn){ const r=b.fn(); if(r===false) return; } dlg.close(); }; ft.appendChild(el); });
+  dlg.showModal();
+}
+const val=id=>document.getElementById(id)?.value?.trim()??'';
+const num=id=>parseFloat(val(id).replace(/,/g,''));
+
+/* --- Klien --- */
+/* Medan detail klien (ikut borang Kenanga) */
+const CFIELDS=[
+  ['name','Nama Client'],['mother','Nama Ibu'],['marital','Status perkahwinan'],['email','Email'],
+  ['company','Company Name & Address'],['phone','Number Fon'],['ic','IC Number'],['birthPlace','Tempat Lahir'],
+  ['job','Jawatan Pekerjaan'],['bizType','Jenis perniagaan company'],['edu','Level Education'],['yearsWork','Total Bekerja Berapa Tahun'],
+  ['epf','No. KWSP'],['addr2','Alamat Selain dari IC'],['taxNo','No Incometax'],['salary','Gaji tahunan']
+];
+function salaryText(v){ const n=parseFloat(String(v||'').replace(/[^\d.]/g,'')); return v? (isFinite(n)&&/^[\d.,\sRMrm]+$/.test(v)? rm(n): v) : ''; }
+function detailText(c){
+  return 'Detail Kenanga :\n'+CFIELDS.map(([k,l],i)=>{
+    let v = k==='salary'?salaryText(c[k]):(c[k]||'');
+    if(k==='ic') { l='Ic Copy & Ic Number'; v=(c.ic||'')+((c.icFront||c.icBack)?' (copy IC ada)':''); }
+    return `${i+1}. *${l} :* ${v}`; }).join('\n');
+}
+function copyDetail(id){
+  const t=detailText(client(id));
+  (navigator.clipboard?navigator.clipboard.writeText(t):Promise.reject()).then(()=>toast('Detail disalin — paste kat WhatsApp'))
+    .catch(()=>{ modal('Salin detail',`<textarea rows="18" readonly onfocus="this.select()">${esc(t)}</textarea>`,[{label:'Tutup'}]); });
+}
+// Kecilkan gambar IC supaya muat dalam storan browser
+function readImage(inp, targetId){
+  const file=inp.files[0]; if(!file) return;
+  const img=new Image(); const url=URL.createObjectURL(file);
+  img.onload=()=>{ const max=1280, s=Math.min(1,max/Math.max(img.width,img.height));
+    const cv=document.createElement('canvas'); cv.width=Math.round(img.width*s); cv.height=Math.round(img.height*s);
+    cv.getContext('2d').drawImage(img,0,0,cv.width,cv.height); URL.revokeObjectURL(url);
+    const data=cv.toDataURL('image/jpeg',0.75);
+    document.getElementById(targetId).value=data;
+    document.getElementById(targetId+'_pv').innerHTML=`<img src="${data}" style="max-width:100%;border-radius:8px;margin-top:6px">`; };
+  img.onerror=()=>toast('Fail bukan gambar'); img.src=url;
+}
+function clearImage(targetId){ document.getElementById(targetId).value=''; document.getElementById(targetId+'_pv').innerHTML=''; }
+function viewImage(src){ const w=window.open(); if(w) w.document.write(`<img src="${src}" style="max-width:100%">`); }
+function icField(id,label,v){
+  return `<div><label>${label}</label><input type="hidden" id="${id}" value="${esc(v||'')}">
+    <input type="file" accept="image/*" onchange="readImage(this,'${id}')">
+    <div id="${id}_pv">${v?`<img src="${v}" style="max-width:100%;border-radius:8px;margin-top:6px">`:''}</div>
+    ${v?`<button type="button" class="sm" style="margin-top:4px" onclick="clearImage('${id}')">Buang gambar</button>`:''}</div>`;
+}
+
+function editClient(id){
+  const c=id?client(id):{};
+  const sel=(id,opts,v)=>`<select id="${id}">${opts.map(o=>`<option ${o===(v||'')?'selected':''}>${o}</option>`).join('')}${v&&!opts.includes(v)?`<option selected>${esc(v)}</option>`:''}</select>`;
+  modal(id?'Edit klien':'Klien baru', `
+    <label>1. Nama Client *</label><input id="c_name" value="${esc(c.name||'')}">
+    <label>2. Nama Ibu</label><input id="c_mother" value="${esc(c.mother||'')}">
+    <div class="grid2">
+      <div><label>3. Status perkahwinan</label>${sel('c_marital',['','Bujang','Berkahwin','Bercerai','Balu / Duda'],c.marital)}</div>
+      <div><label>4. Email</label><input id="c_email" type="email" value="${esc(c.email||'')}"></div>
+    </div>
+    <label>5. Company Name &amp; Address</label><textarea id="c_company" rows="3">${esc(c.company||'')}</textarea>
+    <div class="grid2">
+      <div><label>6. Number Fon</label><input id="c_phone" type="tel" value="${esc(c.phone||'')}"></div>
+      <div><label>7. IC Number</label><input id="c_ic" value="${esc(c.ic||'')}" placeholder="850101-14-5555"></div>
+    </div>
+    <div class="grid2">${icField('c_icFront','7. IC Copy (depan)',c.icFront)}${icField('c_icBack','7. IC Copy (belakang)',c.icBack)}</div>
+    <div class="grid2">
+      <div><label>8. Tempat Lahir</label><input id="c_birthPlace" value="${esc(c.birthPlace||'')}"></div>
+      <div><label>Tarikh lahir</label><input id="c_dob" type="date" value="${esc(c.dob||'')}"></div>
+      <div><label>9. Jawatan Pekerjaan</label><input id="c_job" value="${esc(c.job||'')}"></div>
+      <div><label>10. Jenis perniagaan company</label><input id="c_bizType" value="${esc(c.bizType||'')}"></div>
+      <div><label>11. Level Education</label>${sel('c_edu',['','SPM','STPM','Sijil','Diploma','Ijazah Sarjana Muda','Ijazah Sarjana','PhD','Lain-lain'],c.edu)}</div>
+      <div><label>12. Total Bekerja (tahun)</label><input id="c_yearsWork" inputmode="numeric" value="${esc(c.yearsWork||'')}"></div>
+      <div><label>13. No. KWSP</label><input id="c_epf" value="${esc(c.epf||'')}"></div>
+      <div><label>15. No Incometax</label><input id="c_taxNo" value="${esc(c.taxNo||'')}"></div>
+      <div><label>16. Gaji tahunan (RM)</label><input id="c_salary" inputmode="decimal" value="${esc(c.salary||'')}"></div>
+      <div><label>Profil risiko</label>${sel('c_risk',['','Konservatif','Sederhana konservatif','Sederhana','Sederhana agresif','Agresif'],c.risk)}</div>
+    </div>
+    <label>14. Alamat Selain dari IC (jika ada)</label><textarea id="c_addr2" rows="2">${esc(c.addr2||'')}</textarea>
+    <label>Nota</label><textarea id="c_notes" rows="3">${esc(c.notes||'')}</textarea>`,
+  [ ...(id?[{label:'Padam',cls:'danger',fn:()=>{ if(!confirm('Padam klien ini dan SEMUA transaksinya?')) return false; DB.clients=DB.clients.filter(x=>x.id!==id); DB.tx=DB.tx.filter(t=>t.clientId!==id); save(); go({tab:'clients'}); toast('Klien dipadam'); }}]:[]),
+    {label:'Batal'},
+    {label:'Simpan',cls:'pri',fn:()=>{
+      const name=val('c_name'); if(!name){ toast('Nama wajib diisi'); return false; }
+      const data={name};
+      ['mother','marital','email','company','phone','ic','icFront','icBack','birthPlace','dob','job','bizType','edu','yearsWork','epf','taxNo','salary','risk','addr2','notes'].forEach(k=>data[k]=val('c_'+k));
+      if(id) Object.assign(c,data); else { const n={id:uid(),created:Date.now(),...data}; DB.clients.push(n); id=n.id; }
+      save(); go({tab:'clients',clientId:id}); toast('Disimpan');
+    }}]);
+}
+
+/* --- Dana --- */
+function editFund(id, after){
+  const f=id?fund(id):{};
+  modal(id?'Edit dana':'Dana baru', `
+    <label>Nama dana *</label><input id="f_name" value="${esc(f.name||'')}" placeholder="cth: Public Islamic Opportunities Fund">
+    <div class="grid2"><div><label>Syarikat pengurusan</label><input id="f_house" value="${esc(f.house||'')}" placeholder="cth: Public Mutual"></div>
+    <div><label>Kod dana</label><input id="f_code" value="${esc(f.code||'')}"></div>
+    <div><label>Kategori</label><input id="f_cat" value="${esc(f.category||'')}" placeholder="Ekuiti / Bon / Pasaran wang…"></div>
+    <div><label>Caj jualan biasa (%)</label><input id="f_charge" inputmode="decimal" value="${f.charge??''}"></div>
+    <div><label>Harga NAV semasa (RM) *</label><input id="f_nav" inputmode="decimal" value="${f.nav??''}"></div>
+    <div><label>Tarikh harga</label><input id="f_date" type="date" value="${esc(f.navDate||today())}"></div></div>`,
+  [ ...(id?[{label:'Padam',cls:'danger',fn:()=>{ if(DB.tx.some(t=>t.fundId===id)){ alert('Dana ini ada transaksi klien. Padam transaksi dulu.'); return false; } if(!confirm('Padam dana?')) return false; DB.funds=DB.funds.filter(x=>x.id!==id); save(); render(); }}]:[]),
+    {label:'Batal'},
+    {label:'Simpan',cls:'pri',fn:()=>{
+      const name=val('f_name'), nav=num('f_nav'); if(!name||!(nav>0)){ toast('Nama & harga NAV wajib'); return false; }
+      const data={name, house:val('f_house'), code:val('f_code'), category:val('f_cat'), charge: isFinite(num('f_charge'))?num('f_charge'):null};
+      const d=val('f_date')||today();
+      if(id){ Object.assign(f,data); if(f.nav!==nav||f.navDate!==d) setNav(f,nav,d); }
+      else { const n={id:uid(),...data,nav:0,navDate:null,history:[]}; setNav(n,nav,d); DB.funds.push(n); id=n.id; }
+      save(); if(after) after(id); else render(); toast('Dana disimpan');
+    }}]);
+}
+function setNav(f,nav,date){
+  f.history=f.history||[];
+  const i=f.history.findIndex(h=>h.date===date);
+  if(i>=0) f.history[i].nav=nav; else f.history.push({date,nav});
+  f.history.sort((a,b)=>a.date.localeCompare(b.date));
+  const last=f.history[f.history.length-1]; f.nav=last.nav; f.navDate=last.date;
+}
+
+/* --- Update harga pasaran --- */
+function updatePrices(fids, label){
+  fids=fids.filter(fund); if(!fids.length) return;
+  modal('Update harga pasaran — '+label, `
+    <label>Tarikh harga</label><input id="p_date" type="date" value="${today()}">
+    ${fids.map(fid=>{ const f=fund(fid); return `<label>${esc(f.name)} <span style="font-weight:400">(terakhir ${nav4(f.nav)} @ ${fdate(f.navDate)})</span></label>
+      <input id="p_${fid}" inputmode="decimal" value="${f.nav}" onfocus="this.select()">`; }).join('')}
+    <div class="hint">Masukkan harga NAV terkini. Tekan "Langkau" kalau harga masih sama.</div>`,
+  [{label:'Langkau'},{label:'Simpan harga',cls:'pri',fn:()=>{
+    const d=val('p_date')||today(); let n=0;
+    for(const fid of fids){ const v=num('p_'+fid); const f=fund(fid); if(v>0 && (v!==f.nav || d!==f.navDate)){ setNav(f,v,d); n++; } }
+    save(); render(); toast(n?`${n} harga dikemaskini`:'Tiada perubahan');
+  }}]);
+}
+function showHistory(fid){
+  const f=fund(fid); const h=[...(f.history||[])].reverse();
+  modal('Sejarah harga — '+f.name, h.length?`<table class="tbl"><tr><th>Tarikh</th><th class="num">NAV</th><th class="num">Perubahan</th><th></th></tr>
+    ${h.map((x,i)=>{ const p=h[i+1]; const ch=p?x.nav/p.nav-1:NaN; return `<tr><td>${fdate(x.date)}</td><td class="num">${nav4(x.nav)}</td><td class="num ${cls(ch)}">${isFinite(ch)?pct(ch):''}</td>
+      <td>${h.length>1?`<button type="button" class="sm" onclick="delHist('${fid}','${x.date}')">✕</button>`:''}</td></tr>`; }).join('')}</table>`:'<div class="empty">Tiada sejarah</div>',
+  [{label:'Tutup'}]);
+}
+function delHist(fid,date){ const f=fund(fid); if(f.history.length<2) return; f.history=f.history.filter(h=>h.date!==date); const last=f.history[f.history.length-1]; f.nav=last.nav; f.navDate=last.date; save(); render(); showHistory(fid); }
+
+/* --- Transaksi --- */
+function editTx(txId, clientId, type){
+  const t = txId ? DB.tx.find(x=>x.id===txId) : {type, clientId, date:today()};
+  clientId=t.clientId; type=t.type;
+  let fundOpts;
+  if(type==='redeem' || type==='dist'){
+    const hs=clientSummary(clientId).hs.filter(h=>h.units>0||(h.fundId===t.fundId&&h.source===srcOf(t)));
+    if(!hs.length){ toast('Klien tiada pegangan'); return; }
+    fundOpts=hs.map(h=>h.key); window._posLbl=Object.fromEntries(hs.map(h=>[h.key,posLabel(h)]));
+  } else fundOpts=[...DB.funds].sort((a,b)=>a.name.localeCompare(b.name)).map(f=>f.id);
+  // Untuk belian: default ke dana yang dipilih dalam graf / dana pertama
+  const chartFid=(view.chartFund||'').split('|')[0];
+  const selFund = type==='buy' ? (t.fundId || (fundOpts.includes(chartFid) ? chartFid : (fundOpts[0]||'__new')))
+    : (t.fundId ? t.fundId+'|'+srcOf(t) : (fundOpts.includes(view.chartFund)?view.chartFund:fundOpts[0]));
+  const opts = fundOpts.map(fid=>`<option value="${fid}" ${fid===selFund?'selected':''}>${esc(type==='buy'?fund(fid).name:window._posLbl[fid])}</option>`).join('')
+    + (type==='buy'?`<option value="__new" ${selFund==='__new'?'selected':''}>＋ Dana baru…</option>`:'');
+  const title={buy:'Belian',redeem:'Redemption',dist:'Agihan / dividen (laburan semula)'}[type];
+  let body;
+  if(type==='buy'){
+    body=`
+    <label>Nama fund *</label><select id="t_fund" onchange="txFundChanged('buy')">${opts}</select>
+    <div id="t_newfund" style="display:none"><div class="grid2">
+      <div><label>Nama fund baru *</label><input id="t_fname" placeholder="cth: Kenanga Growth Fund"></div>
+      <div><label>Syarikat pengurusan</label><input id="t_fhouse" placeholder="cth: Kenanga Investors"></div></div></div>
+    <div class="grid2">
+      <div><label>Tarikh beli *</label><input id="t_date" type="date" value="${esc(t.date)}"></div>
+      <div><label>KWSP / Tunai *</label><select id="t_source" onchange="txSource()"><option value="">— Pilih —</option>${['KWSP','Tunai'].map(o=>`<option ${o===t.source?'selected':''}>${o}</option>`).join('')}</select></div>
+      <div><label>Jumlah RM *</label><input id="t_amount" inputmode="decimal" value="${t.amount??''}" oninput="txCalc('amount')"></div>
+      <div><label>Caj jualan (%)</label><input id="t_charge" inputmode="decimal" value="${t.charge??''}" oninput="txCalc('charge')"></div>
+      <div><label>Harga NAV seunit *</label><input id="t_price" inputmode="decimal" value="${t.price??''}" oninput="txCalc('price')"></div>
+      <div><label>Unit diperoleh *</label><input id="t_units" inputmode="decimal" value="${t.units??''}" oninput="txCalc('units')"></div>
+    </div>
+    <div class="hint">Unit = (Jumlah RM − caj jualan) ÷ NAV. Unit dikira sendiri, boleh ubah ikut slip sebenar.</div>
+    <div class="calc" id="t_calc"></div>
+    <label>Nota</label><input id="t_note" value="${esc(t.note||'')}" placeholder="cth: no. transaksi / no. akaun">`;
+  } else {
+    body=`
+    <label>Dana *</label><select id="t_fund" onchange="txFundChanged('${type}')">${opts}</select>
+    <div class="hint" id="t_avail"></div>
+    <div class="grid2">
+      <div><label>Tarikh *</label><input id="t_date" type="date" value="${esc(t.date)}"></div>
+      <div><label>Harga NAV seunit (RM) *</label><input id="t_price" inputmode="decimal" value="${t.price??''}" oninput="txCalc('price')"></div>
+      ${type==='redeem'?`
+      <div><label>Unit diredeem *</label><input id="t_units" inputmode="decimal" value="${t.units??''}" oninput="txCalc('units')"></div>
+      <div><label>Amaun diterima (RM) *</label><input id="t_amount" inputmode="decimal" value="${t.amount??''}" oninput="txCalc('amount')"></div>
+      <div style="align-self:end"><button type="button" class="sm" onclick="redeemAll()">Redeem semua unit</button></div>`:`
+      <div><label>Unit agihan diterima *</label><input id="t_units" inputmode="decimal" value="${t.units??''}"></div>`}
+    </div>
+    <label>Nota</label><input id="t_note" value="${esc(t.note||'')}">
+    ${type==='redeem'?`<div class="hint">Amaun dikira automatik = unit × NAV. Ubah jika ada caj redemption.</div>`:''}`;
+  }
+  modal((txId?'Edit — ':'')+title+' · '+client(clientId).name, body,
+  [ ...(txId?[{label:'Padam',cls:'danger',fn:()=>{ if(!confirm('Padam transaksi ini?')) return false; DB.tx=DB.tx.filter(x=>x.id!==txId); save(); render(); toast('Dipadam'); }}]:[]),
+    {label:'Batal'},
+    {label:'Simpan',cls:'pri',fn:()=>{
+      let fundId=val('t_fund'), source=type==='buy'?val('t_source'):(fundId.split('|')[1]||''); fundId=fundId.split('|')[0]; const date=val('t_date'), price=num('t_price'), units=num('t_units');
+      if(type==='buy' && fundId==='__new'){
+        const nm=val('t_fname'); if(!nm){ toast('Masukkan nama fund'); return false; }
+        if(!(price>0)){ toast('Lengkapkan harga NAV'); return false; }
+        const ex=DB.funds.find(f=>f.name.trim().toLowerCase()===nm.toLowerCase());
+        if(ex) fundId=ex.id; else { const nf={id:uid(),name:nm,house:val('t_fhouse'),code:'',category:'',charge:null,nav:0,navDate:null,history:[]}; DB.funds.push(nf); fundId=nf.id; }
+      }
+      if(!fundId||!date||!(price>0)||!(units>0)){ toast('Lengkapkan fund, tarikh, harga & unit'); return false; }
+      if(type==='buy'&&!source){ toast('Pilih KWSP atau Tunai'); return false; }
+      const data={fundId,source,date,price,units,note:val('t_note')};
+      const f=fund(fundId);
+      if(type==='buy'){
+        data.amount=num('t_amount'); data.charge=isFinite(num('t_charge'))?num('t_charge'):0; 
+        if(!(data.amount>0)){ toast('Masukkan jumlah RM'); return false; }
+        setNav(f,price,date);
+      } else {
+        if(type==='redeem'){ data.amount=num('t_amount'); if(!(data.amount>=0)){ toast('Masukkan amaun diterima'); return false; }
+          const avail=unitsAvailable(clientId,fundId,txId,source); if(units>avail+1e-6){ toast(`Unit melebihi pegangan (${u4(avail)})`); return false; } }
+        else data.amount=0;
+        setNav(f,price,date);
+      }
+      if(txId) Object.assign(t,data); else DB.tx.push({id:uid(),created:Date.now(),clientId,type,...data});
+      view.chartFund=fundId+'|'+source;
+      save(); render(); toast('Transaksi disimpan');
+    }}]);
+  window._txClient=clientId; window._txId=txId; window._txType=type; window._edits=txId?['units','price']:[];
+  txFundChanged(type, !txId);
+}
+function selPos(){ const [fid,src]=val('t_fund').split('|'); return {fid, src: window._txType==='buy'?val('t_source'):(src||'')}; }
+function txFundChanged(type, fill){
+  const fid=selPos().fid;
+  const nf=document.getElementById('t_newfund'); if(nf) nf.style.display = fid==='__new'?'block':'none';
+  const f=fund(fid);
+  if(f && fill!==false && type!=='buy'){ document.getElementById('t_price').value=f.nav; }
+  const pr=document.getElementById('t_price'); if(f && type==='buy'){ pr.placeholder='NAV terkini '+nav4(f.nav); if(fill!==false && !val('t_price')) pr.value=f.nav; }
+  const a=document.getElementById('t_avail');
+  if(a&&f){ const av=unitsAvailable(window._txClient,f.id,window._txId,selPos().src); a.textContent=`Pegangan: ${u4(av)} unit · NAV terkini ${nav4(f.nav)} · anggaran ${rm(av*f.nav)}`; }
+  if(type!=='buy' && fill!==false) txCalc('price'); else avgPreview();
+}
+function txCalc(src){
+  const type=window._txType, el=id=>document.getElementById(id);
+  if(type==='buy'){
+    // Bersih dilabur = Jumlah RM × (1 − caj%). Unit = bersih ÷ NAV.
+    const A=num('t_amount'), C=num('t_charge')||0, P=num('t_price'), U=num('t_units'), net=A*(1-C/100);
+    if(src==='units'){ if(A>0&&U>0) el('t_price').value=(net/U).toFixed(4); }
+    else if(A>0&&P>0) el('t_units').value=(net/P).toFixed(4);
+    avgPreview();
+  } else if(type==='redeem'){
+    const u=num('t_units'), price=num('t_price');
+    if(src!=='amount' && u>0 && price>0) el('t_amount').value=(u*price).toFixed(2);
+  }
+}
+function txSource(){ const f=fund(selPos().fid); document.getElementById('t_charge').value = val('t_source')==='KWSP' ? 3 : (f&&f.charge!=null?f.charge:''); txCalc('charge'); }
+// Tunjuk pecahan caj + kiraan harga purata bila beli fund yang sama lagi
+function avgPreview(){
+  const box=document.getElementById('t_calc'); if(!box) return;
+  const {fid,src}=selPos(), A=num('t_amount'), U=num('t_units'), P=num('t_price'), C=num('t_charge')||0;
+  if(!src){ box.innerHTML='<span class="muted">Pilih KWSP atau Tunai dulu — harga purata dikira berasingan.</span>'; return; }
+  const h = fund(fid) ? holding(window._txClient, fid, window._txId, src) : null;
+  const has = h && h.units>0;
+  if(!(A>0&&U>0)){ box.innerHTML = has ? `Pegangan ${esc(src)} sedia ada: <b>${u4(h.units)}</b> unit · harga purata <b>${nav4(h.avgCost)}</b>` : `<span class="muted">Belian pertama untuk fund ni.</span>`; return; }
+  const net=A*(1-C/100), fee=A-net, startV=U*P;
+  const brk=`<table class="tbl" style="margin:0 0 6px"><tr><td>Jumlah dilabur</td><td class="num">${rm(A)}</td></tr>
+    <tr><td>Caj jualan ${C}%</td><td class="num neg">− ${rm(fee)}</td></tr>
+    <tr><td><b>Bersih masuk dana</b></td><td class="num"><b>${rm(net)}</b></td></tr>
+    <tr><td>÷ NAV ${nav4(P)}</td><td class="num"><b>${u4(U)} unit</b></td></tr>
+    <tr><td>Kos seunit (termasuk caj)</td><td class="num">${nav4(A/U)}</td></tr></table>
+    <div>Nilai mula: <b>${rm(startV)}</b> <span class="${cls(startV-A)}">(${pct(startV/A-1)})</span></div>`;
+  if(!has){ box.innerHTML=brk; return; }
+  const nc=h.cost+A, nu=h.units+U, navg=nc/nu, d=navg/h.avgCost-1;
+  box.innerHTML=brk+`<div style="margin-top:10px"><b>Kiraan harga purata baru</b></div>
+    <table class="tbl" style="margin:4px 0"><tr><th></th><th class="num">RM</th><th class="num">Unit</th><th class="num">Kos/unit</th></tr>
+      <tr><td>Sedia ada (${esc(src)})</td><td class="num">${rm(h.cost).slice(3)}</td><td class="num">${u4(h.units)}</td><td class="num">${nav4(h.avgCost)}</td></tr>
+      <tr><td>Belian ini</td><td class="num">${rm(A).slice(3)}</td><td class="num">${u4(U)}</td><td class="num">${nav4(A/U)}</td></tr>
+      <tr><td><b>Jumlah</b></td><td class="num"><b>${rm(nc).slice(3)}</b></td><td class="num"><b>${u4(nu)}</b></td><td class="num"></td></tr></table>
+    <div style="margin-top:4px">Harga purata = ${rm(nc)} ÷ ${u4(nu)} = <b style="font-size:15px">${nav4(navg)}</b> <span class="${cls(-d)}">(${d<=0?'turun':'naik'} ${Math.abs(d*100).toFixed(2)}%)</span></div>`;
+}
+function redeemAll(){ const {fid,src}=selPos(); const av=unitsAvailable(window._txClient,fid,window._txId,src); document.getElementById('t_units').value=+av.toFixed(4); txCalc('units'); }
+
+/* --- Rekod belian & kiraan purata dalam kad pegangan --- */
+function lotTable(h){
+  const all=DB.tx.filter(t=>t.clientId===h.clientId&&t.fundId===h.fundId&&srcOf(t)===(h.source||'')&&t.type!=='redeem');
+  const lots=(h.units>0?all.filter(t=>h.curIds.includes(t.id)):all).sort((a,b)=>a.date.localeCompare(b.date));
+  const old=all.length-lots.length;
+  if(!lots.length) return '';
+  let A=0,U=0; lots.forEach(t=>{ A+=t.type==='buy'?t.amount:0; U+=t.units; });
+  return `<details style="margin-top:8px"${lots.length>1?' open':''}><summary style="cursor:pointer;font-size:13px;font-weight:700">Rekod belian (${lots.length}) &amp; harga purata</summary>
+    <div class="scroll"><table class="tbl lot" style="margin-top:4px"><tr><th>Tarikh</th><th class="num">Jumlah RM</th><th class="num hide-sm">Caj</th><th class="num">NAV</th><th class="num">Unit</th><th class="num">Kos/unit</th></tr>
+    ${lots.map(t=>`<tr><td style="white-space:nowrap">${t.date.slice(8)}/${t.date.slice(5,7)}/${t.date.slice(2,4)}${t.type==='dist'?' <span class="chip dist">Agihan</span>':''}</td><td class="num">${t.type==='buy'?rm(t.amount).slice(3):'—'}</td><td class="num hide-sm">${t.type==='buy'&&t.charge?t.charge+'%':'—'}</td><td class="num">${nav4(t.price)}</td><td class="num">${u4(t.units)}</td><td class="num">${t.type==='buy'?nav4(t.amount/t.units):'0'}</td></tr>`).join('')}
+    <tr><td><b>Jumlah</b></td><td class="num"><b>${rm(A).slice(3)}</b></td><td class="hide-sm"></td><td></td><td class="num"><b>${u4(U)}</b></td><td class="num"><b>${nav4(U>0?A/U:0)}</b></td></tr></table></div>
+    ${old?`<div class="hint" style="color:var(--warn)">${old} belian lama sebelum redeem habis (${h.exits.map(fdate).join(', ')}) tidak dikira — harga purata mula baru.</div>`:''}
+    <div class="hint">Kos/unit termasuk caj jualan${(()=>{const c=[...new Set(lots.filter(t=>t.type==='buy').map(t=>t.charge||0))];return c.length===1?' ('+c[0]+'%)':'';})()}. Harga purata = Jumlah RM ÷ Jumlah unit${h.unitsOut?'. Redeem tak ubah harga purata (kaedah kos purata).':''}</div></details>`;
+}
+
+/* --- Graf: harga beli vs harga dana --- */
+// Lebar sebenar ruang dalam kad (main tolak padding, tolak padding kad)
+function contentW(){ const m=document.querySelector('main'), cs=getComputedStyle(m); return m.clientWidth-parseFloat(cs.paddingLeft)-parseFloat(cs.paddingRight); }
+function cardW(){ return Math.max(260,Math.min(contentW()-30,920)); }
+function chartFundFor(cid,s){ const ids=s.hs.map(h=>h.key); if(view.chartFund&&ids.includes(view.chartFund)) return view.chartFund; const a=[...s.hs].sort((x,y)=>y.value-x.value); return a[0]?.key; }
+let CH={}, _cid=0;
+function priceChart({clientId, fundId, width, source}){
+  const f=fund(fundId); if(!f) return '';
+  const txs=DB.tx.filter(t=>t.fundId===fundId&&(!clientId||t.clientId===clientId)&&(source===undefined||srcOf(t)===source)).sort((a,b)=>a.date.localeCompare(b.date)||(a.created||0)-(b.created||0));
+  const navs=(f.history||[]).map(h=>({d:h.date,v:h.nav}));
+  const buys=txs.filter(t=>t.type==='buy'), reds=txs.filter(t=>t.type==='redeem');
+  // garis harga purata (berubah setiap transaksi)
+  let u=0,c=0; const avg=[];
+  txs.forEach(t=>{ if(t.type==='buy'){u+=t.units;c+=t.amount;} else if(t.type==='dist'){u+=t.units;} else { const a=u>0?c/u:0; c-=a*t.units; u-=t.units; } avg.push({d:t.date,v:u>1e-6?c/u:null}); });
+  const ms=d=>new Date(d+'T00:00:00').getTime();
+  const allD=[...navs.map(p=>p.d),...txs.map(t=>t.date),today()].map(ms);
+  let x0=Math.min(...allD), x1=Math.max(...allD); if(x1-x0<864e5*20){ x0-=864e5*10; x1+=864e5*10; }
+  const vals=[...navs.map(p=>p.v),...buys.map(t=>t.price),...reds.map(t=>t.price),...avg.filter(a=>a.v).map(a=>a.v)];
+  if(!vals.length) return '';
+  let y0=Math.min(...vals), y1=Math.max(...vals); const pad=(y1-y0||y1*0.1)*0.15; y0=Math.max(0,y0-pad); y1+=pad;
+  const W=width||cardW(), H=Math.round(Math.min(300,Math.max(210,W*0.5)));
+  const L=46,R=92,T=12,B=26, pw=W-L-R, ph=H-T-B;
+  const X=t=>L+(t-x0)/(x1-x0)*pw, Y=v=>T+(1-(v-y0)/(y1-y0))*ph;
+  const id='ch'+(++_cid);
+  // gridlines
+  const ticks=[0,1,2,3].map(i=>y0+(y1-y0)*i/3);
+  let g=ticks.map(v=>`<line x1="${L}" x2="${W-R}" y1="${Y(v)}" y2="${Y(v)}" stroke="var(--line)"/><text x="${L-6}" y="${Y(v)+4}" text-anchor="end" font-size="11" fill="var(--muted)">${v.toFixed(v<10?3:2)}</text>`).join('');
+  const xt=[x0,(x0+x1)/2,x1]; const fd=t=>new Date(t).toLocaleDateString('ms-MY',{month:'short',year:'2-digit'});
+  g+=xt.map((t,i)=>`<text x="${X(t)}" y="${H-6}" text-anchor="${['start','middle','end'][i]}" font-size="11" fill="var(--muted)">${fd(t)}</text>`).join('');
+  // NAV line
+  const nl=navs.map((p,i)=>`${i?'L':'M'}${X(ms(p.d)).toFixed(1)},${Y(p.v).toFixed(1)}`).join('');
+  // avg step line
+  let al=''; let prev=null;
+  avg.forEach((a,i)=>{ const xs=X(ms(a.d)); const xe=i<avg.length-1?X(ms(avg[i+1].d)):X(x1); if(a.v==null){prev=null;return;}
+    al+=`${prev==null?'M':'L'}${xs.toFixed(1)},${Y(a.v).toFixed(1)}L${xe.toFixed(1)},${Y(a.v).toFixed(1)}`; prev=a.v; });
+  const lastAvg=[...avg].reverse()[0]?.v;
+  const lastNav=navs[navs.length-1];
+  // direct labels on right; elak bertindih
+  let ly1=lastNav?Y(lastNav.v):null, ly2=lastAvg?Y(lastAvg):null;
+  if(ly1!=null&&ly2!=null&&Math.abs(ly1-ly2)<14){ const m=(ly1+ly2)/2; if(ly1<ly2){ly1=m-7;ly2=m+7;} else {ly1=m+7;ly2=m-7;} }
+  const labels=(lastNav?`<text x="${W-R+6}" y="${ly1+4}" font-size="11" font-weight="700" fill="var(--ink)">NAV ${nav4(lastNav.v)}</text>`:'')
+    +(lastAvg?`<text x="${W-R+6}" y="${ly2+4}" font-size="11" fill="var(--muted)">Purata ${nav4(lastAvg)}</text>`:'');
+  const dots=buys.map(t=>`<circle cx="${X(ms(t.date))}" cy="${Y(t.price)}" r="5.5" fill="var(--s-buy)" stroke="var(--card)" stroke-width="2"/>`).join('')
+    +reds.map(t=>{const x=X(ms(t.date)),y=Y(t.price);return `<path d="M${x},${y-7}L${x+6.5},${y+5}L${x-6.5},${y+5}Z" fill="var(--s-red)" stroke="var(--card)" stroke-width="2"/>`;}).join('');
+  // data untuk hover
+  const ev=[...new Set([...navs.map(p=>p.d),...txs.map(t=>t.date)])].sort();
+  CH[id]={x0,x1,L,pw,T,ph,H,X,ms,ev,navs,avg,txs};
+  const one = navs.length<2 ? `<div class="hint">Update harga dana dari masa ke masa (tekan nama klien / tab Dana &amp; Harga) untuk nampak pergerakan harga.</div>`:'';
+  return `<div class="legend">
+      <span><i style="width:16px;height:2px;background:var(--s-nav)"></i>Harga dana (NAV)</span>
+      <span><i style="width:10px;height:10px;border-radius:50%;background:var(--s-buy)"></i>Belian (NAV)</span>
+      ${reds.length?`<span><i style="width:0;height:0;border-left:5px solid transparent;border-right:5px solid transparent;border-bottom:9px solid var(--s-red)"></i>Redeem</span>`:''}
+      ${avg.length?`<span><i style="width:16px;border-top:2px dashed var(--muted)"></i>Harga purata (kos termasuk caj)</span>`:''}
+    </div>
+    <div class="chart"><svg id="${id}" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" role="img" aria-label="Graf harga beli berbanding harga dana ${esc(f.name)}"
+      onpointermove="chartHover(event,'${id}')" onpointerdown="chartHover(event,'${id}')" onpointerleave="chartLeave('${id}')">
+      ${g}
+      ${al?`<path d="${al}" fill="none" stroke="var(--muted)" stroke-width="1.5" stroke-dasharray="5 4"/>`:''}
+      ${nl?`<path d="${nl}" fill="none" stroke="var(--s-nav)" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>`:''}
+      ${navs.length<2?navs.map(p=>`<circle cx="${X(ms(p.d))}" cy="${Y(p.v)}" r="4" fill="var(--s-nav)"/>`).join(''):''}
+      <line id="${id}_x" y1="${T}" y2="${T+ph}" stroke="var(--muted)" stroke-width="1" visibility="hidden"/>
+      ${dots}${labels}
+      <rect x="${L}" y="${T}" width="${pw}" height="${ph}" fill="transparent"/>
+    </svg></div>${one}`;
+}
+function chartHover(e,id){
+  const c=CH[id]; if(!c||!c.ev.length) return; const svg=document.getElementById(id); const r=svg.getBoundingClientRect();
+  const t=c.x0+(e.clientX-r.left-c.L)/c.pw*(c.x1-c.x0);
+  let best=c.ev[0]; c.ev.forEach(d=>{ if(Math.abs(c.ms(d)-t)<Math.abs(c.ms(best)-t)) best=d; });
+  const ln=document.getElementById(id+'_x'); const x=c.X(c.ms(best)); ln.setAttribute('x1',x); ln.setAttribute('x2',x); ln.setAttribute('visibility','visible');
+  const nav=[...c.navs].reverse().find(p=>p.d<=best);
+  let ai=-1; c.avg.forEach((a,i)=>{ if(a.d<=best) ai=i; }); const av=ai>=0?c.avg[ai].v:null;
+  const tx=c.txs.filter(x=>x.date===best);
+  const tip=document.getElementById('ctip'); const host=dlg.open?dlg:document.body; if(tip.parentNode!==host) host.appendChild(tip);
+  tip.innerHTML=`<div style="font-weight:700;margin-bottom:4px">${fdate(best)}</div>
+    ${nav?`<div class="r"><span class="muted">NAV</span><b>${nav4(nav.v)}</b></div>`:''}
+    ${tx.map(x=>`<div class="r"><span class="muted">${x.type==='buy'?'Beli':x.type==='redeem'?'Redeem':'Agihan'}</span><span>${u4(x.units)} @ ${nav4(x.price)}</span></div>`).join('')}
+    ${av?`<div class="r"><span class="muted">Harga purata</span><span>${nav4(av)}</span></div>`:''}
+    ${nav&&av?`<div class="r"><span class="muted">NAV vs purata</span><span class="${cls(nav.v/av-1)}">${pct(nav.v/av-1)}</span></div>`:''}`;
+  tip.style.display='block';
+  const tw=tip.offsetWidth; let left=r.left+x+12; if(left+tw>window.innerWidth-8) left=r.left+x-tw-12;
+  tip.style.left=Math.max(8,left)+'px'; tip.style.top=(r.top+8)+'px';
+}
+function chartLeave(id){ document.getElementById('ctip').style.display='none'; const ln=document.getElementById(id+'_x'); if(ln) ln.setAttribute('visibility','hidden'); }
+function showFundChart(fid){
+  const f=fund(fid);
+  modal('Graf — '+f.name, `<div class="hint" style="margin-bottom:6px">Semua belian klien untuk fund ini berbanding harga dana.</div><div id="fchart"></div>`, [{label:'Tutup',fn:()=>chartLeave('')}]);
+  const w=document.getElementById('dlgBody').clientWidth-32;
+  document.getElementById('fchart').innerHTML=priceChart({fundId:fid,width:w});
+}
+
+/* ============ DASHBOARD: AUM & JUALAN ============ */
+const BULAN=['Jan','Feb','Mac','Apr','Mei','Jun','Jul','Ogo','Sep','Okt','Nov','Dis'];
+const BULAN_PENUH=['Januari','Februari','Mac','April','Mei','Jun','Julai','Ogos','September','Oktober','November','Disember'];
+const ymd=(y,m,d)=>`${y}-${String(m+1).padStart(2,'0')}-${String(d).padStart(2,'0')}`;
+function monthEnd(y,m){ const d=ymd(y,m,new Date(y,m+1,0).getDate()); return d>today()?today():d; }
+// Harga NAV dana pada tarikh tertentu (harga terakhir yang diketahui)
+function navAt(f,d){
+  const h=(f.history||[]); let v=null;
+  for(const p of h){ if(p.date<=d) v=p.nav; else break; }
+  if(v==null){ const t=DB.tx.filter(x=>x.fundId===f.id&&x.date<=d).sort((a,b)=>b.date.localeCompare(a.date))[0]; if(t) v=t.price; }
+  return v||0;
+}
+function aumAt(d){
+  const units={};
+  DB.tx.forEach(t=>{ if(t.date<=d) units[t.fundId]=(units[t.fundId]||0)+(t.type==='redeem'?-t.units:t.units); });
+  let s=0; for(const fid in units){ const f=fund(fid); if(f&&units[fid]>1e-6) s+=units[fid]*navAt(f,d); } return s;
+}
+// Tarikh mula klien = belian pertama (atau tarikh daftar)
+function clientStart(c){ const t=DB.tx.filter(x=>x.clientId===c.id&&x.type==='buy').map(x=>x.date).sort()[0]; return t || (c.created?new Date(c.created).toISOString().slice(0,10):today()); }
+const rmK=n=>n>=1e6?(n/1e6).toFixed(2)+'j':n>=1e3?(n/1e3).toFixed(n>=1e5?0:1)+'k':String(Math.round(n));
+
+function barChart({labels, values, tips, hi, height}){
+  values=values.map(v=>isFinite(v)?v:0);
+  const W=cardW(), H=height||200;
+  const L=50,R=8,T=14,B=24, pw=W-L-R, ph=H-T-B;
+  const max=Math.max(...values,0)||1, n=values.length, slot=pw/n, bw=Math.max(4,Math.min(36,slot*0.62));
+  const ticks=[0,1,2,3].map(i=>max*i/3);
+  const id='bc'+(++_cid); CH[id]={tips};
+  let g=ticks.map(v=>`<line x1="${L}" x2="${W-R}" y1="${T+ph-v/max*ph}" y2="${T+ph-v/max*ph}" stroke="var(--line)"/><text x="${L-6}" y="${T+ph-v/max*ph+4}" text-anchor="end" font-size="11" fill="var(--muted)">${rmK(v)}</text>`).join('');
+  const every=Math.max(1,Math.ceil(26/slot));
+  g+=values.map((v,i)=>{ const x=L+slot*i+(slot-bw)/2, h=Math.max(v>0?2:0,v/max*ph), y=T+ph-h;
+    const r=Math.min(4,bw/2,h);
+    const path=h>0?`M${x},${T+ph}V${y+r}Q${x},${y} ${x+r},${y}H${x+bw-r}Q${x+bw},${y} ${x+bw},${y+r}V${T+ph}Z`:'';
+    return `${path?`<path d="${path}" fill="var(--s-nav)" opacity="${hi==null||hi===i?1:0.55}"/>`:''}
+      ${i%every===0||i===n-1?`<text x="${x+bw/2}" y="${H-6}" text-anchor="middle" font-size="11" fill="var(--muted)">${labels[i]}</text>`:''}
+      <rect x="${L+slot*i}" y="${T}" width="${slot}" height="${ph}" fill="transparent" onpointerenter="barTip(event,'${id}',${i})" onpointerdown="barTip(event,'${id}',${i})" onpointerleave="chartLeave('')"/>`; }).join('');
+  return `<svg width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" style="display:block">${g}</svg>`;
+}
+function barTip(e,id,i){
+  const tip=document.getElementById('ctip'); const host=dlg.open?dlg:document.body; if(tip.parentNode!==host) host.appendChild(tip);
+  tip.innerHTML=CH[id].tips[i]; tip.style.display='block';
+  const tw=tip.offsetWidth; let left=e.clientX+12; if(left+tw>window.innerWidth-8) left=e.clientX-tw-12;
+  tip.style.left=Math.max(8,left)+'px'; tip.style.top=Math.max(8,e.clientY-90)+'px';
+}
+
+function viewDash(){
+  const now=new Date(), cy=now.getFullYear(), cm=now.getMonth();
+  const years=[...new Set([cy,...DB.tx.map(t=>+t.date.slice(0,4)),...DB.clients.map(c=>+clientStart(c).slice(0,4))])].sort();
+  const yr=view.year||cy;
+  const aumNow=aumAt(today());
+  // AUM bulanan: 12 bulan terakhir
+  const mAum=[]; for(let i=11;i>=0;i--){ const d=new Date(cy,cm-i,1); const e=monthEnd(d.getFullYear(),d.getMonth()); mAum.push({lbl:BULAN[d.getMonth()], full:BULAN_PENUH[d.getMonth()]+' '+d.getFullYear(), v:aumAt(e)}); }
+  // AUM tahunan
+  const yAum=years.filter(y=>y<=cy).map(y=>({y, v:aumAt(y===cy?today():ymd(y,11,31))}));
+  // Jualan ikut bulan (tahun dipilih)
+  const S=BULAN.map(()=>({sales:0,red:0,nbuy:0,newC:[],buyers:new Set()}));
+  DB.tx.forEach(t=>{ if(+t.date.slice(0,4)!==yr) return; const m=+t.date.slice(5,7)-1;
+    if(t.type==='buy'){ S[m].sales+=t.amount; S[m].nbuy++; S[m].buyers.add(t.clientId); } else if(t.type==='redeem') S[m].red+=t.amount; });
+  DB.clients.forEach(c=>{ const d=clientStart(c); if(+d.slice(0,4)===yr) S[+d.slice(5,7)-1].newC.push(c); });
+  const totS=S.reduce((a,b)=>a+b.sales,0), totR=S.reduce((a,b)=>a+b.red,0), totN=S.reduce((a,b)=>a+b.newC.length,0);
+  const best=S.reduce((bi,s,i)=>s.sales>S[bi].sales?i:bi,0);
+  const salesThisMonth=yr===cy?S[cm].sales:null;
+  const lastM=mAum[10]?.v, chM=lastM>0?aumNow/lastM-1:NaN;
+  const prevYearSales=DB.tx.filter(t=>t.type==='buy'&&+t.date.slice(0,4)===yr-1).reduce((a,t)=>a+t.amount,0);
+  const stale = DB.funds.filter(f=>!f.navDate || (Date.now()-new Date(f.navDate))/864e5>7);
+  const ychips=`<div class="chips">${years.map(y=>`<button class="${y===yr?'on':''}" onclick="view.year=${y};render()">${y}</button>`).join('')}</div>`;
+  return `
+  <div class="kpis">
+    <div class="kpi"><div class="l">AUM semasa</div><div class="v">${rm(aumNow)}</div>${isFinite(chM)?`<div style="font-size:12.5px" class="${cls(chM)}">${pct(chM)} vs bulan lepas</div>`:''}</div>
+    <div class="kpi"><div class="l">Jumlah klien</div><div class="v">${DB.clients.length}</div></div>
+    <div class="kpi"><div class="l">Jualan ${BULAN_PENUH[cm]}</div><div class="v">${rm(DB.tx.filter(t=>t.type==='buy'&&t.date.slice(0,7)===today().slice(0,7)).reduce((a,t)=>a+t.amount,0))}</div></div>
+    <div class="kpi"><div class="l">Jualan ${cy}</div><div class="v">${rm(DB.tx.filter(t=>t.type==='buy'&&+t.date.slice(0,4)===cy).reduce((a,t)=>a+t.amount,0))}</div></div>
+  </div>
+  ${stale.length?`<div class="card" style="border-color:var(--warn)"><b style="color:var(--warn)">⚠ ${stale.length} dana</b> harga belum dikemaskini lebih 7 hari: ${stale.map(f=>esc(f.name)).join(', ')}</div>`:''}
+
+  <div class="card"><h2>AUM bulanan</h2><div class="hint" style="margin:-4px 0 8px">RM · nilai semua pegangan klien pada akhir setiap bulan (12 bulan terakhir)</div>
+    ${DB.tx.length?barChart({labels:mAum.map(x=>x.lbl), values:mAum.map(x=>x.v), hi:11, tips:mAum.map((x,i)=>`<b>${x.full}</b><div class="r"><span class="muted">AUM</span><b>${rm(x.v)}</b></div>${i&&mAum[i-1].v>0?`<div class="r"><span class="muted">Perubahan</span><span class="${cls(x.v/mAum[i-1].v-1)}">${pct(x.v/mAum[i-1].v-1)}</span></div>`:''}`)}):'<div class="empty">Belum ada data</div>'}
+  </div>
+
+  <div class="card"><h2>AUM tahunan</h2><div class="hint" style="margin:-4px 0 8px">RM · nilai pada akhir setiap tahun (tahun ini = nilai semasa)</div>
+    ${DB.tx.length?`${barChart({labels:yAum.map(x=>String(x.y)), values:yAum.map(x=>x.v), hi:yAum.length-1, height:170, tips:yAum.map((x,i)=>`<b>${x.y}</b><div class="r"><span class="muted">AUM</span><b>${rm(x.v)}</b></div>${i&&yAum[i-1].v>0?`<div class="r"><span class="muted">Pertumbuhan</span><span class="${cls(x.v/yAum[i-1].v-1)}">${pct(x.v/yAum[i-1].v-1)}</span></div>`:''}`)})}
+    <table class="tbl" style="margin-top:8px"><tr><th>Tahun</th><th class="num">AUM akhir tahun</th><th class="num">Pertumbuhan</th></tr>
+    ${[...yAum].reverse().map((x,i,a)=>{ const p=a[i+1]; const g=p&&p.v>0?x.v/p.v-1:NaN; return `<tr><td>${x.y}</td><td class="num">${rm(x.v)}</td><td class="num ${cls(g)}">${isFinite(g)?pct(g):'–'}</td></tr>`; }).join('')}</table>`:'<div class="empty">Belum ada data</div>'}
+  </div>
+
+  <h3>Kajian jualan</h3>
+  ${ychips}
+  <div class="kpis">
+    <div class="kpi"><div class="l">Jumlah jualan ${yr}</div><div class="v">${rm(totS)}</div>${prevYearSales>0?`<div style="font-size:12.5px" class="${cls(totS/prevYearSales-1)}">${pct(totS/prevYearSales-1)} vs ${yr-1}</div>`:''}</div>
+    <div class="kpi"><div class="l">Purata sebulan</div><div class="v">${rm(totS/(yr===cy?cm+1:12))}</div></div>
+    <div class="kpi"><div class="l">Bulan terbaik</div><div class="v">${totS?BULAN_PENUH[best]:'–'}</div>${totS?`<div style="font-size:12.5px" class="muted">${rm(S[best].sales)}</div>`:''}</div>
+    <div class="kpi"><div class="l">Klien baru ${yr}</div><div class="v">${totN}</div></div>
+  </div>
+  <div class="card"><h2>Jualan ikut bulan · ${yr}</h2><div class="hint" style="margin:-4px 0 8px">RM · jumlah belian (pelaburan baru + tambahan)</div>
+    ${barChart({labels:BULAN, values:S.map(s=>s.sales), hi:yr===cy?cm:null, tips:S.map((s,i)=>`<b>${BULAN_PENUH[i]} ${yr}</b><div class="r"><span class="muted">Jualan</span><b>${rm(s.sales)}</b></div><div class="r"><span class="muted">Transaksi</span><span>${s.nbuy}</span></div><div class="r"><span class="muted">Klien baru</span><span>${s.newC.length}</span></div><div class="r"><span class="muted">Redeem</span><span>${rm(s.red)}</span></div>`)})}
+    <div class="scroll"><table class="tbl" style="margin-top:8px">
+      <tr><th>Bulan</th><th class="num">Jualan</th><th class="num hide-sm">Bil.</th><th class="num">Klien baru</th><th class="num">Redeem</th><th class="num hide-sm">Bersih</th></tr>
+      ${S.map((s,i)=>(yr===cy&&i>cm)?'':`<tr><td>${BULAN[i]}</td><td class="num">${s.sales?rm(s.sales):'–'}</td><td class="num hide-sm">${s.nbuy||'–'}</td><td class="num">${s.newC.length||'–'}</td><td class="num">${s.red?rm(s.red):'–'}</td><td class="num hide-sm ${cls(s.sales-s.red)}">${s.sales||s.red?rm(s.sales-s.red):'–'}</td></tr>`).join('')}
+      <tr><td><b>Jumlah</b></td><td class="num"><b>${rm(totS)}</b></td><td class="num hide-sm"><b>${S.reduce((a,b)=>a+b.nbuy,0)}</b></td><td class="num"><b>${totN}</b></td><td class="num"><b>${rm(totR)}</b></td><td class="num hide-sm"><b>${rm(totS-totR)}</b></td></tr>
+    </table></div>
+  </div>
+
+  <div class="card"><h2>Klien ikut bulan · ${yr}</h2><div class="hint" style="margin:-4px 0 8px">Ikut tarikh pelaburan pertama</div>
+    ${totN?S.map((s,i)=>s.newC.length?`<div style="margin:10px 0 4px;font-weight:700">${BULAN_PENUH[i]} <span class="chip">${s.newC.length}</span></div>
+      ${s.newC.sort((a,b)=>clientStart(a).localeCompare(clientStart(b))).map(c=>{ const v=clientSummary(c.id); return `<div class="row" style="padding:6px 0;border-bottom:1px solid var(--line);cursor:pointer" onclick="openClient('${c.id}')"><span style="flex:1">${esc(c.name)}<div class="muted" style="font-size:12px">${fdate(clientStart(c))}</div></span><span class="num">${rm(v.value)}</span></div>`; }).join('')}`:'').reverse().join(''):'<div class="empty">Tiada klien baru tahun ini</div>'}
+  </div>`;
+}
+
+/* ============ WHATSAPP ============ */
+function waNumber(p){ let d=String(p||'').replace(/\D/g,''); if(!d) return ''; if(d.startsWith('0')) d='6'+d; else if(d.startsWith('1')) d='60'+d; return d; }
+function portfolioText(id){
+  const c=client(id), s=clientSummary(id);
+  const lines=s.hs.filter(h=>h.units>0).map(h=>`• ${posLabel(h)}\n   ${u4(h.units)} unit · NAV ${nav4(h.nav)}\n   Nilai ${rm(h.value)} (${pct(h.unrealPct)})`);
+  return `Assalamualaikum ${c.name.split(' ')[0]},\n\nRingkasan portfolio pelaburan anda setakat ${fdate(today())}:\n\n${lines.join('\n\n')}\n\n*Jumlah nilai semasa: ${rm(s.value)}*\nJumlah dilabur: ${rm(s.invested)}\nJumlah pulangan: ${rm(s.totalRet)} (${pct(s.totalRetPct)})${(st=>st.agentName?`\n\n${st.agentName}${st.agentPhone?'\n'+st.agentPhone:''}`:'')(agentInfo())}`;
+}
+function openWA(id, withText){
+  const c=client(id), n=waNumber(c.phone);
+  if(!n){ toast('No. telefon klien kosong'); editClient(id); return; }
+  window.open('https://wa.me/'+n+(withText?'?text='+encodeURIComponent(portfolioText(id)):''),'_blank');
+}
+function waMenu(id){
+  modal('WhatsApp '+client(id).name, `<p class="muted" style="font-size:13px;margin-top:8px">No: ${esc(client(id).phone||'(kosong)')}</p>
+    <div style="display:grid;gap:8px">
+      <button type="button" class="pri" onclick="dlg.close();openWA('${id}',false)">💬 Buka chat</button>
+      <button type="button" onclick="dlg.close();openWA('${id}',true)">📈 Hantar ringkasan portfolio (teks)</button>
+      <button type="button" onclick="dlg.close();makePDF('${id}')">📄 Buat PDF portfolio</button>
+    </div>`, [{label:'Tutup'}]);
+}
+
+/* ============ PDF PORTFOLIO ============ */
+const LIGHT={'--s-nav':'#0f6b44','--s-buy':'#2563c9','--s-red':'#b5490f','--muted':'#5d6b64','--line':'#dfe5e2','--ink':'#15211b','--card':'#ffffff'};
+const solid=svg=>svg.replace(/var\((--[\w-]+)\)/g,(m,k)=>LIGHT[k]||'#000');
+function loadScript(src){ return new Promise((ok,no)=>{ if(document.querySelector(`script[src="${src}"]`)) return ok(); const s=document.createElement('script'); s.src=src; s.onload=ok; s.onerror=()=>no(new Error('Tak dapat muat '+src)); document.head.appendChild(s); }); }
+async function makePDF(id){
+  const c=client(id), s=clientSummary(id), st=agentInfo();
+  toast('Sedang buat PDF…');
+  try{
+    await loadScript('https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js');
+    await loadScript('https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js');
+  }catch(e){ alert('Perlu internet untuk buat PDF kali pertama.\n'+e.message); return; }
+  const W=760;
+  const box=document.createElement('div');
+  box.style.cssText=`position:fixed;left:-10000px;top:0;width:${W}px;background:#fff;color:#15211b;font:13px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif`;
+  const cell='padding:6px 8px;border-bottom:1px solid #dfe5e2', th=cell+';font-size:11px;color:#5d6b64;text-transform:uppercase;text-align:left';
+  const kv=(k,v)=>`<tr><td style="${cell};color:#5d6b64;width:38%">${k}</td><td style="${cell};font-weight:600">${v?esc(v):'–'}</td></tr>`;
+  const kpi=(l,v,c2)=>`<div style="flex:1;border:1px solid #dfe5e2;border-radius:10px;padding:10px"><div style="font-size:11px;color:#5d6b64">${l}</div><div style="font-size:17px;font-weight:700;color:${c2||'#15211b'}">${v}</div></div>`;
+  const col=n=>n>0.00001?'#0f7a3f':n<-0.00001?'#c0392b':'#15211b';
+  const blocks=[];
+  blocks.push(`<div style="display:flex;align-items:flex-end;border-bottom:3px solid #0f6b44;padding-bottom:10px">
+      <div style="flex:1"><div style="font-size:22px;font-weight:800;color:#0f6b44">Penyata Portfolio Pelaburan</div><div style="color:#5d6b64">Unit Amanah · setakat ${fdate(today())}</div></div>
+      ${agentBlock(st)}</div>`);
+  blocks.push(`<div style="font-weight:700;font-size:14px;margin-bottom:4px">Maklumat klien</div><table style="width:100%;border-collapse:collapse">${kv('Nama',c.name)}${kv('No. IC',c.ic)}${kv('No. KWSP',c.epf)}${kv('No. Telefon',c.phone)}</table>`);
+  blocks.push(`<div style="font-weight:700;font-size:14px;margin-bottom:6px">Ringkasan</div>
+    <div style="display:flex;gap:8px">${kpi('Nilai semasa',rm(s.value))}${kpi('Jumlah dilabur',rm(s.invested))}${kpi('Jumlah pulangan',rm(s.totalRet)+' <span style="font-size:13px">('+pct(s.totalRetPct)+')</span>',col(s.totalRet))}${kpi('Telah redeem',rm(s.proceeds))}</div>`);
+  blocks.push(`<div style="font-weight:700;font-size:14px;margin-bottom:4px">Pegangan</div><table style="width:100%;border-collapse:collapse">
+    <tr><th style="${th}">Dana</th><th style="${th};text-align:right">Unit</th><th style="${th};text-align:right">Harga purata</th><th style="${th};text-align:right">NAV</th><th style="${th};text-align:right">Nilai (RM)</th><th style="${th};text-align:right">U/R</th></tr>
+    ${s.hs.filter(h=>h.units>0).sort((a,b)=>b.value-a.value).map(h=>`<tr><td style="${cell}">${esc(posLabel(h))}</td><td style="${cell};text-align:right">${u4(h.units)}</td><td style="${cell};text-align:right">${nav4(h.avgCost)}</td><td style="${cell};text-align:right">${nav4(h.nav)}</td><td style="${cell};text-align:right">${rm(h.value).slice(3)}</td><td style="${cell};text-align:right;color:${col(h.unreal)}">${pct(h.unrealPct)}</td></tr>`).join('')}
+    <tr><td style="${cell};font-weight:700">Jumlah</td><td style="${cell}"></td><td style="${cell}"></td><td style="${cell}"></td><td style="${cell};text-align:right;font-weight:700">${rm(s.value).slice(3)}</td><td style="${cell};text-align:right;font-weight:700;color:${col(s.unreal)}">${pct(s.cost>0?s.unreal/s.cost:NaN)}</td></tr></table>`);
+  s.hs.forEach(h=>{
+    const f=fund(h.fundId);
+    const lots=DB.tx.filter(t=>t.clientId===id&&t.fundId===h.fundId&&srcOf(t)===(h.source||'')).sort((a,b)=>a.date.localeCompare(b.date));
+    blocks.push(`<div style="border:1px solid #dfe5e2;border-radius:10px;padding:12px">
+      <div style="display:flex"><div style="flex:1"><div style="font-weight:700;font-size:14px">${esc(posLabel(h))}</div><div style="color:#5d6b64;font-size:12px">${esc(f.house||'')} · NAV ${nav4(f.nav)} @ ${fdate(f.navDate)}</div></div>
+        <div style="text-align:right"><b style="font-size:15px">${rm(h.value)}</b><div style="color:${col(h.totalRet)};font-size:12px">Pulangan ${rm(h.totalRet)} (${pct(h.totalRetPct)})</div></div></div>
+      <div style="margin-top:8px">${solid(priceChart({clientId:id,fundId:h.fundId,source:h.source||'',width:W-26})).replace(/<div class="hint">[\s\S]*?<\/div>$/,'')}</div>
+      <table style="width:100%;border-collapse:collapse;margin-top:6px"><tr><th style="${th}">Tarikh</th><th style="${th}">Jenis</th><th style="${th};text-align:right">Jumlah RM</th><th style="${th};text-align:right">Caj</th><th style="${th};text-align:right">NAV</th><th style="${th};text-align:right">Unit</th></tr>
+      ${lots.map(t=>`<tr><td style="${cell}">${fdate(t.date)}</td><td style="${cell}">${{buy:'Belian',redeem:'Redeem',dist:'Agihan'}[t.type]}${t.source?' ('+esc(t.source)+')':''}</td><td style="${cell};text-align:right">${t.type==='dist'?'–':rm(t.amount).slice(3)}</td><td style="${cell};text-align:right">${t.type==='buy'&&t.charge?rm(t.amount*t.charge/100).slice(3)+' ('+t.charge+'%)':'–'}</td><td style="${cell};text-align:right">${nav4(t.price)}</td><td style="${cell};text-align:right">${t.type==='redeem'?'−':''}${u4(t.units)}</td></tr>`).join('')}</table>
+      <div style="display:flex;gap:18px;margin-top:8px;font-size:12px;color:#5d6b64"><span>Unit dipegang: <b style="color:#15211b">${u4(h.units)}</b></span><span>Harga purata: <b style="color:#15211b">${nav4(h.avgCost)}</b></span><span>Unit diredeem: <b style="color:#15211b">${pctPlain(h.redeemPct)}</b></span></div>
+    </div>`);
+  });
+  blocks.push(`<div style="font-size:10.5px;color:#5d6b64;border-top:1px solid #dfe5e2;padding-top:8px">Penyata ini disediakan oleh ejen untuk rujukan sahaja dan bukan penyata rasmi syarikat pengurusan dana. Nilai berdasarkan harga NAV terakhir yang direkodkan. Prestasi lalu bukan petunjuk prestasi masa hadapan.</div>`);
+  box.innerHTML=blocks.map(b=>`<div class="pdfblk" style="padding:8px 0">${b}</div>`).join('');
+  document.body.appendChild(box);
+  try{
+    const {jsPDF}=window.jspdf; const pdf=new jsPDF({unit:'mm',format:'a4'});
+    const M=12, PW=210-2*M, PH=297-2*M; let y=M;
+    for(const el of box.querySelectorAll('.pdfblk')){
+      const cv=await html2canvas(el,{scale:2,backgroundColor:'#ffffff',logging:false});
+      const h=cv.height*PW/cv.width;
+      if(y+h>M+PH && y>M){ pdf.addPage(); y=M; }
+      pdf.addImage(cv.toDataURL('image/jpeg',0.92),'JPEG',M,y,PW,Math.min(h,PH)); y+=h;
+    }
+    const n=pdf.getNumberOfPages(); for(let i=1;i<=n;i++){ pdf.setPage(i); pdf.setFontSize(8); pdf.setTextColor(120); pdf.text(`${c.name} · ${i}/${n}`,105,292,{align:'center'}); }
+    const name=`Portfolio-${c.name.replace(/[^\w]+/g,'_')}-${today()}.pdf`;
+    const blob=pdf.output('blob'); const file=new File([blob],name,{type:'application/pdf'});
+    window._pdf={file,blob,name};
+    modal('PDF siap ✅', `<p style="font-size:14px">${esc(name)}<br><span class="muted">${n} muka surat</span></p>
+      <div style="display:grid;gap:8px">
+        ${navigator.canShare&&navigator.canShare({files:[file]})?`<button type="button" class="pri" onclick="sharePDF()">📤 Kongsi (WhatsApp / Email / Simpan)</button>`:''}
+        <button type="button" onclick="openPDF()">👁 Buka / muat turun PDF</button>
+      </div>`, [{label:'Tutup'}]);
+  }catch(e){ alert('Gagal buat PDF: '+e.message); }
+  finally{ box.remove(); }
+}
+function sharePDF(){ const p=window._pdf; navigator.share({files:[p.file],title:p.name}).catch(()=>{}); }
+function openPDF(){ const p=window._pdf; const url=URL.createObjectURL(p.blob); const a=document.createElement('a'); a.href=url; a.download=p.name; a.target='_blank'; document.body.appendChild(a); a.click(); setTimeout(()=>a.remove(),1000); }
+
+/* ============ TETAPAN AGENT ============ */
+/* Maklumat agent — nilai asal, boleh tukar dalam Tetapan */
+const AGENT_DEFAULT={agentName:'Mohamad Lukman Hakim',agentPhone:'0197784918',agentCode:'',fb:'Lukman Rizqi',ig:'lukman.hakimmlh',tiktok:'Lukman Hakim | Info Kewangan'};
+function agentInfo(){ return Object.assign({},AGENT_DEFAULT,DB.settings||{}); }
+const ICON={
+  fb:`<svg width="14" height="14" viewBox="0 0 24 24" style="vertical-align:-2px"><circle cx="12" cy="12" r="12" fill="#1877F2"/><path d="M13.4 19.5v-6h2l.3-2.4h-2.3V9.6c0-.7.2-1.2 1.2-1.2h1.2V6.3c-.2 0-1-.1-1.8-.1-1.8 0-3 1.1-3 3.1v1.8H9v2.4h2v6z" fill="#fff"/></svg>`,
+  ig:`<svg width="14" height="14" viewBox="0 0 24 24" style="vertical-align:-2px"><rect width="24" height="24" rx="6" fill="#E1306C"/><rect x="5" y="5" width="14" height="14" rx="4" fill="none" stroke="#fff" stroke-width="1.8"/><circle cx="12" cy="12" r="3.3" fill="none" stroke="#fff" stroke-width="1.8"/><circle cx="16.4" cy="7.6" r="1.1" fill="#fff"/></svg>`,
+  tiktok:`<svg width="14" height="14" viewBox="0 0 24 24" style="vertical-align:-2px"><rect width="24" height="24" rx="6" fill="#000"/><path d="M14.2 5h2.3c.2 1.6 1.3 2.8 2.9 3v2.3c-1.1 0-2.1-.3-2.9-.9v4.7a4.3 4.3 0 1 1-4.3-4.3c.2 0 .5 0 .7.1v2.4a2 2 0 1 0 1.3 1.8z" fill="#fff"/></svg>`,
+  phone:`<svg width="14" height="14" viewBox="0 0 24 24" style="vertical-align:-2px"><rect width="24" height="24" rx="6" fill="#0f6b44"/><path d="M8.6 5.5l1.6 3-1.1 1.3c.8 1.7 2.3 3.2 4 4l1.3-1.1 3 1.6-.6 2.4c-.2.5-.6.8-1.1.8C10.3 17.4 6.6 13.7 6.5 8.3c0-.5.3-.9.8-1.1z" fill="#fff"/></svg>`
+};
+function agentBlock(st){
+  const ln=(ic,t)=>t?`<div style="display:flex;align-items:center;justify-content:flex-end;gap:6px;margin-top:3px">${esc(t)} ${ic}</div>`:'';
+  if(!st.agentName&&!st.agentPhone) return '';
+  return `<div style="text-align:right;font-size:12px;line-height:1.35">
+    ${st.agentName?`<div style="font-weight:800;font-size:13.5px">${esc(st.agentName)}</div>`:''}
+    ${ln(ICON.phone,st.agentPhone)}${st.agentCode?`<div style="color:#5d6b64;margin-top:2px">${esc(st.agentCode)}</div>`:''}
+    <div style="margin-top:4px">${ln(ICON.fb,st.fb)}${ln(ICON.ig,st.ig)}${ln(ICON.tiktok,st.tiktok)}</div></div>`;
+}
+function settingsHTML(){ const st=agentInfo(); return `
+  <h3 style="margin-top:6px">Maklumat agent (untuk PDF &amp; WhatsApp)</h3>
+  <div class="grid2"><div><label>Nama agent</label><input id="s_name" value="${esc(st.agentName)}"></div>
+  <div><label>No. telefon</label><input id="s_phone" value="${esc(st.agentPhone)}"></div>
+  <div><label>Facebook</label><input id="s_fb" value="${esc(st.fb)}"></div>
+  <div><label>Instagram</label><input id="s_ig" value="${esc(st.ig)}"></div>
+  <div><label>TikTok</label><input id="s_tiktok" value="${esc(st.tiktok)}"></div>
+  <div><label>Kod / no. agent (pilihan)</label><input id="s_code" value="${esc(st.agentCode)}"></div></div>
+  <div class="row" style="margin-top:8px"><button type="button" onclick="saveSettings()">Simpan maklumat agent</button></div>
+  <h3>Backup</h3>`; }
+function saveSettings(){ DB.settings={agentName:val('s_name'),agentPhone:val('s_phone'),agentCode:val('s_code'),fb:val('s_fb'),ig:val('s_ig'),tiktok:val('s_tiktok')}; save(); toast('Maklumat agent disimpan'); }
+
+/* ============ BACKUP / EXPORT ============ */
+function download(name, text, type){ const a=document.createElement('a'); a.href=URL.createObjectURL(new Blob([text],{type})); a.download=name; document.body.appendChild(a); a.click(); setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove();},500); }
+function openBackup(){
+  modal('Tetapan & backup', settingsHTML()+`
+    <p style="font-size:14px">Data disimpan dalam browser peranti ini sahaja. <b>Buat backup selalu</b> — kalau clear browser / tukar phone, data hilang tanpa backup.</p>
+    <p class="muted" style="font-size:13px">${DB.clients.length} klien · ${DB.funds.length} dana · ${DB.tx.length} transaksi</p>
+    <div class="row"><button type="button" class="pri" onclick="download('backup-klien-ut-${today()}.json',JSON.stringify(DB,null,1),'application/json');toast('Backup dimuat turun')">Muat turun backup (.json)</button>
+    <button type="button" onclick="exportAllCSV()">Export semua transaksi (.csv)</button></div>
+    <label style="margin-top:14px">➕ Tambah klien dari fail (data sedia ada kekal)</label><input type="file" onchange="mergeFile(this)">
+    <div class="hint">Untuk fail klien yang dihantar kepada anda. Klien, dana &amp; transaksi akan ditambah — tiada apa dipadam.</div>
+    <label style="margin-top:14px">Pulih dari fail backup</label><input type="file" onchange="importFile(this)">
+    <div class="hint">Pulih akan menggantikan semua data sedia ada.</div>`,
+  [{label:'Tutup'}]);
+}
+function importFile(inp){
+  const file=inp.files[0]; if(!file) return;
+  const r=new FileReader(); r.onload=()=>{ try{ const d=JSON.parse(r.result); if(!Array.isArray(d.clients)||!Array.isArray(d.funds)||!Array.isArray(d.tx)) throw new Error('Format tidak sah');
+    if(!confirm(`Gantikan data semasa dengan backup (${d.clients.length} klien, ${d.tx.length} transaksi)?`)) return;
+    DB=d; save(); dlg.close(); go({tab:'dash'}); toast('Data dipulihkan'); }catch(e){ alert('Gagal baca fail: '+e.message); } };
+  r.readAsText(file);
+}
+// Gabung data dari fail: klien dipadan ikut No. IC, dana ikut nama. Tiada data dipadam.
+function mergeFile(inp){
+  const file=inp.files[0]; if(!file) return;
+  const r=new FileReader(); r.onload=()=>{ try{
+    const d=JSON.parse(r.result); if(!Array.isArray(d.clients)||!Array.isArray(d.funds)||!Array.isArray(d.tx)) throw new Error('Format tidak sah');
+    const norm=x=>String(x||'').replace(/\W/g,'').toLowerCase();
+    const fmap={}, cmap={}; let nc=0, uc=0, nf=0, nt=0, skip=0;
+    for(const f of d.funds){
+      let ex=DB.funds.find(x=>x.id===f.id)||DB.funds.find(x=>norm(x.name)===norm(f.name));
+      if(!ex){ ex={...f,history:[],nav:0,navDate:null}; DB.funds.push(ex); nf++; }
+      else ['house','code','category'].forEach(k=>{ if(!ex[k]&&f[k]) ex[k]=f[k]; });
+      (f.history||[]).forEach(h=>{ if(!(ex.history||[]).some(x=>x.date===h.date)) setNav(ex,h.nav,h.date); });
+      fmap[f.id]=ex.id;
+    }
+    for(const c of d.clients){
+      const ex=DB.clients.find(x=>x.id===c.id)||(c.ic&&DB.clients.find(x=>norm(x.ic)===norm(c.ic)));
+      if(ex){ if(confirm(`Klien "${ex.name}" (IC ${ex.ic||'-'}) sudah ada.\nKemas kini maklumat peribadi dari fail?`)){ const {id,created,...rest}=c; Object.keys(rest).forEach(k=>{ if(rest[k]!==''&&rest[k]!=null) ex[k]=rest[k]; }); uc++; } cmap[c.id]=ex.id; }
+      else { DB.clients.push({...c}); cmap[c.id]=c.id; nc++; }
+    }
+    for(const t of d.tx){
+      const nt2={...t, clientId:cmap[t.clientId]||t.clientId, fundId:fmap[t.fundId]||t.fundId};
+      const dup=DB.tx.some(x=>x.id===t.id || (x.clientId===nt2.clientId&&x.fundId===nt2.fundId&&x.type===nt2.type&&x.date===nt2.date&&Math.abs(x.units-nt2.units)<1e-4));
+      if(dup){ skip++; continue; } DB.tx.push(nt2); nt++;
+    }
+    save(); dlg.close(); render();
+    alert(`Selesai ✅\n${nc} klien baru${uc?`, ${uc} dikemas kini`:''}\n${nf} dana baru\n${nt} transaksi ditambah${skip?`\n${skip} transaksi sama dilangkau`:''}`);
+    const first=d.clients[0]; if(first) openClient(cmap[first.id]);
+  }catch(e){ alert('Gagal baca fail: '+e.message); } };
+  r.readAsText(file); inp.value='';
+}
+function csvRows(txs){
+  const q=s=>'"'+String(s??'').replace(/"/g,'""')+'"';
+  const head=['Klien','IC','Tarikh','Jenis','Dana','Harga NAV','Unit','Amaun (RM)','Caj jualan %','Nota'];
+  return [head.map(q).join(',')].concat(txs.map(t=>{ const c=client(t.clientId)||{}; return [c.name,c.ic,t.date,{buy:'Pelaburan',redeem:'Redeem',dist:'Agihan'}[t.type],fund(t.fundId)?.name,t.price,t.type==='redeem'?-t.units:t.units,t.type==='dist'?'':t.amount,t.charge??'',t.note].map(q).join(','); })).join('\n');
+}
+function exportAllCSV(){ download(`transaksi-ut-${today()}.csv`, '﻿'+csvRows([...DB.tx].sort((a,b)=>a.date.localeCompare(b.date))), 'text/csv'); }
+function exportClientCSV(id){ const c=client(id); download(`${c.name.replace(/\W+/g,'_')}-${today()}.csv`, '﻿'+csvRows(DB.tx.filter(t=>t.clientId===id).sort((a,b)=>a.date.localeCompare(b.date))), 'text/csv'); }
+
+/* ============ APPS KLIEN (sync Firebase – lihat cloud.js) ============ */
+const KLIEN_URL=new URL('../klien/',location.href).href;
+function cloudChip(){
+  const b=document.getElementById('cloudChip'), C=window.utCloud; if(!b) return;
+  const S=C?.S; let t='☁ …', k='';
+  if(!S) t='☁ …';
+  else if(!S.dikonfigur){ t='☁ Tiada Firebase'; k='bad'; }
+  else if(S.status==='luar'){ t='☁ Log masuk'; k='bad'; }
+  else if(S.status==='bukan'||S.status==='ralat'){ t='☁ Ralat sync'; k='bad'; }
+  else if(S.status==='hantar'||S.status==='menunggu'||S.status==='semak'){ t='☁ Menghantar…'; }
+  else if(S.status==='ok'){ t='☁ Klien dikemas kini'; k='ok'; }
+  b.textContent=t; b.className='cloud '+k;
+  if(dlg.open&&document.getElementById('cloudBox')) document.getElementById('cloudBox').innerHTML=cloudHTML();
+}
+let _adm=null;
+window.addEventListener('utcloud',()=>{ cloudChip(); const a=!!window.utCloud?.S.admin; if(a!==_adm){ _adm=a; if(view.tab==='clients'&&view.clientId) isiAkaun(view.clientId); } });
+function cloudHTML(){
+  const S=window.utCloud?.S;
+  if(!S) return '<p class="muted">Memuatkan…</p>';
+  if(!S.dikonfigur) return '<p>Firebase belum ditetapkan dalam <code>firebase-config.js</code>.</p>';
+  const pautan=`<div class="calc">Link apps klien: <b>${esc(KLIEN_URL)}</b><div class="row" style="margin-top:6px"><button type="button" class="sm" onclick="navigator.clipboard.writeText(KLIEN_URL).then(()=>toast('Link disalin'))">📋 Salin link</button></div>
+    <div class="hint">Klien daftar dengan No. IC + No. telefon (mesti sama dengan rekod di sini) dan cipta kata laluan sendiri.</div></div>`;
+  if(!S.user) return `<p style="font-size:14px">Log masuk supaya setiap kali anda simpan, portfolio klien dihantar ke apps klien secara automatik.</p>
+    <label>Email admin</label><input id="cl_email" type="email" autocomplete="username">
+    <label>Kata laluan</label><input id="cl_pw" type="password" autocomplete="current-password">
+    <div class="hint">Kali pertama: akaun baru dicipta, dan orang pertama yang log masuk menjadi admin. Boleh guna akaun apps Taklimat yang sama.</div>
+    ${S.mesej?`<p class="neg" style="font-size:13px">${esc(S.mesej)}</p>`:''}
+    <div class="row" style="margin-top:10px"><button type="button" class="pri" onclick="cloudLogin()">Log masuk</button></div>${pautan}`;
+  const st={ok:'<span class="pos">✓ Berjaya</span>',hantar:'Menghantar…',menunggu:'Menghantar…',semak:'Menyemak…',ralat:'<span class="neg">Gagal</span>',bukan:'<span class="neg">Bukan admin</span>'}[S.status]||S.status;
+  return `<div class="metric"><span>Log masuk</span><span>${esc(S.user.email||'')}</span></div>
+    <div class="metric"><span>Status</span><span>${st}</span></div>
+    ${S.mesej?`<div class="metric"><span>Mesej</span><span>${esc(S.mesej)}</span></div>`:''}
+    ${S.terakhir?`<div class="metric"><span>Terakhir dihantar</span><span>${S.terakhir.toLocaleTimeString('ms-MY')}</span></div>`:''}
+    ${S.admin?`<div class="metric"><span>Klien dalam apps klien</span><span>${S.jumlah}</span></div>`:''}
+    ${S.skip.length?`<div class="calc" style="background:#fdecea"><b>${S.skip.length} klien TIDAK dihantar</b> (betulkan No. IC):<br>${S.skip.map(x=>`• ${esc(x.nama)} – ${esc(x.sebab)}`).join('<br>')}</div>`:''}
+    <div class="row" style="margin-top:10px">${S.admin?`<button type="button" onclick="utCloud.hantar(true)">↻ Hantar semula semua</button>`:''}<button type="button" class="danger" onclick="utCloud.logout()">Log keluar</button></div>
+    ${pautan}`;
+}
+function openCloud(){ modal('☁ Apps klien (sync)', `<div id="cloudBox">${cloudHTML()}</div>`, [{label:'Tutup'}]); }
+async function cloudLogin(){
+  const e=val('cl_email'), p=document.getElementById('cl_pw').value;
+  if(!e||!p){ toast('Isi email & kata laluan'); return; }
+  try{ await utCloud.login(e,p); toast('Log masuk berjaya'); }catch(err){ utCloud.S.mesej=err.mesej||String(err); cloudChip(); }
+}
+async function isiAkaun(id){
+  const el=document.getElementById('akaun_'+id); if(!el) return;
+  const c=client(id), C=window.utCloud, ic=String(c.ic||'').replace(/\D/g,'');
+  const set=h=>{ const x=document.getElementById('akaun_'+id); if(x) x.innerHTML='📱 Apps klien: '+h; };
+  if(ic.length!==12) return set('<span class="neg">No. IC mesti 12 digit untuk apps klien</span>');
+  if(!C?.S.admin) return set('<span class="muted">log masuk ☁ untuk hantar portfolio</span>');
+  try{ const s=await C.statusKlien(ic);
+    set(s.daftar?`<span class="pos">✓ Sudah daftar</span> <span class="spacer"></span><button class="sm" onclick="resetKlien('${id}')">Reset kata laluan</button>`
+      :`<span class="muted">Belum daftar</span> <span class="spacer"></span><button class="sm" onclick="navigator.clipboard.writeText(KLIEN_URL).then(()=>toast('Link disalin'))">📋 Salin link</button>`);
+  }catch(e){ set('<span class="neg">'+esc(e.message)+'</span>'); }
+}
+async function resetKlien(id){
+  const c=client(id);
+  if(!confirm(`Reset kata laluan ${c.name}?\n\nKlien perlu DAFTAR SEMULA (IC + no. telefon + kata laluan baru).`)) return;
+  try{ await utCloud.resetKlien(c.ic); toast('Direset – minta klien daftar semula'); isiAkaun(id); }catch(e){ alert(e.mesej||e.message); }
+}
+
+let _rz; window.addEventListener('resize',()=>{ clearTimeout(_rz); _rz=setTimeout(()=>{ if(!dlg.open) render(); },200); });
+render();
+if('serviceWorker' in navigator && window.isSecureContext && location.protocol!=='file:') navigator.serviceWorker.register('sw.js').catch(()=>{});
+// Minta browser jangan padam data sesuka hati
+if(navigator.storage&&navigator.storage.persist) navigator.storage.persist().catch(()=>{});
+</script>
+<script type="module" src="cloud.js"></script>
+</body>
+</html>
