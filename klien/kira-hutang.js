@@ -34,13 +34,6 @@ export function pokokMaks(ansuran, kadar, tahun, jenis = 'flat') {
   return i ? A * (1 - Math.pow(1 + i, -N)) / i : A * N;
 }
 
-// Potongan wajib anggaran (pekerja): KWSP 11% (tiada jika berpencen), PERKESO 0.5% & SIP/EIS 0.2% (gaji ≤ RM6,000).
-export function potonganWajib(kasar, pencen) {
-  const g = n(kasar), siling = Math.min(g, 6000);
-  const kwsp = pencen ? 0 : Math.ceil(g * 0.11), perkeso = Math.round(siling * 0.005 * 100) / 100, eis = Math.round(siling * 0.002 * 100) / 100;
-  return { kwsp, perkeso, eis, jumlah: kwsp + perkeso + eis };
-}
-
 export const ZON_DSR = [
   { had: 40, t: 'Sihat', c: '#0f9d58' },
   { had: 60, t: 'Berhati-hati', c: '#e0a100' },
@@ -49,9 +42,13 @@ export const ZON_DSR = [
 ];
 export const zonDsr = p => ZON_DSR.find(z => p < z.had);
 
+// Potongan berkanun dimasukkan sendiri oleh klien (ikut slip gaji): KWSP bahagian pekerja, PERKESO, SIP/EIS, PCB.
+// KWSP bahagian majikan hanya rujukan – tidak dipotong dari gaji. OT / elaun tidak tetap tidak dikira.
 export function kiraDsr(v) {
   const kasar = n(v.gaji) + n(v.elaun);
-  const wajib = potonganWajib(kasar, !!v.pencen), pcb = n(v.pcb);
+  const wajib = { kwsp: n(v.kwsp), perkeso: n(v.perkeso), eis: n(v.eis) };
+  wajib.jumlah = wajib.kwsp + wajib.perkeso + wajib.eis;
+  const pcb = n(v.pcb), kwspMajikan = n(v.kwspMajikan);
   const lain = v.lainMasuk ? n(v.lain) : 0;
   const bersih = Math.max(0, kasar - wajib.jumlah - pcb) + lain;
   const rows = (v.komitmen || []).map(r => ({ ...r, bulanan: ansuranKomitmen(r) }));
@@ -61,14 +58,11 @@ export function kiraDsr(v) {
   const dsrKasar = (kasar + lain) ? komitmen / (kasar + lain) * 100 : 0;
   const ruang = h => Math.max(0, bersih * h / 100 - komitmen);
   const p = v.baru || {}, kadar = n(p.kadar) || 4.5, tahun = n(p.tahun) || 10, jenis = p.jenis || 'flat';
-  // Had potongan gaji penjawat awam: semua potongan ≤ 60% emolumen (gaji bersih ≥ 40%)
-  const potongGaji = wajib.jumlah + pcb + rows.filter(r => r.potongGaji).reduce((a, r) => a + r.bulanan, 0);
   return {
-    kasar, wajib, pcb, lain, bersih, rows, komitmen, baru, dsr, dsrBaru, dsrKasar,
+    kasar, wajib, pcb, kwspMajikan, lain, bersih, rows, komitmen, baru, dsr, dsrBaru, dsrKasar,
     zon: zonDsr(dsr), zonBaru: zonDsr(dsrBaru),
     ruang60: ruang(60), ruang70: ruang(70),
     maks60: pokokMaks(ruang(60), kadar, tahun, jenis), maks70: pokokMaks(ruang(70), kadar, tahun, jenis), andaian: { kadar, tahun, jenis },
-    potongGaji, potongGajiPct: kasar ? potongGaji / kasar * 100 : 0,
   };
 }
 

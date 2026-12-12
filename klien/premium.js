@@ -6,7 +6,18 @@ import {
 } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
 import * as TAX from '../ebook/tax.js';
 import * as K from './kira-hutang.js';
+import { EBOOK_HUTANG } from './ebook-hutang.js';
+import { videoHtml, pasangVideo } from './video-hutang.js';
 
+// Apps klien untuk pekerja SWASTA (mencarum KWSP): teks pelepasan penjawat awam ditukar.
+const UBAH_PEL = {
+  insurans: 'Premium insurans hayat / takaful keluarga (diri, pasangan, anak). Had RM3,000 – berasingan daripada had KWSP RM4,000.',
+  kwsp: 'Caruman KWSP bahagian anda (wajib 11% + sukarela). Lihat penyata KWSP / Borang EA.',
+};
+const PEL = TAX.PELEPASAN.map(p => UBAH_PEL[p.id] ? { ...p, d: UBAH_PEL[p.id] } : p);
+const KAT_RESIT = PEL.filter(p => p.resit);
+const katResit = id => PEL.find(p => p.id === id) || PEL.find(p => p.id === 'lain');
+const kiraTax = v => TAX.kalkulator({ ...v, pencen: false });
 const WHATSAPP = '60197784918'; // butang "Tutup jurang bersama FWD Takaful" (sama seperti apps Ebook)
 const RANCANG = 'https://lukmanhakimmlh.github.io/BIJAKKEWANGAN/';
 
@@ -111,8 +122,11 @@ const BUTANG = [
   { id: 'taxsaya', ikon: '🧮', tajuk: 'Tax Saya', sub: 'Kira cukai & rekod resit anda', href: '#/tax-saya', lebar: true },
   { id: 'lindung', ikon: '🛡️', tajuk: 'Perlindungan Saya', sub: 'Jurang perlindungan keluarga', href: '#/perlindungan' },
   { id: 'dsr', ikon: '📊', tajuk: 'Kira DSR', sub: 'Nisbah hutang & kelayakan pinjaman', href: '#/dsr' },
+  { id: 'ebsnow', ikon: '📘', tajuk: 'Ebook: Bola Salji Hutang', sub: 'Kaedah Snowball', href: '#/ebook/snowball' },
+  { id: 'ebaval', ikon: '📙', tajuk: 'Ebook: Runtuhan Faedah', sub: 'Kaedah Avalanche', href: '#/ebook/avalanche' },
   { id: 'hutang', ikon: '❄️', tajuk: 'Rancang Bebas Hutang', sub: 'Snowball & Avalanche – bila hutang habis', href: '#/hutang', lebar: true },
 ];
+const sudahBaca = e => !!(e?.snowball && e?.avalanche);
 const butangHtml = b => `<a class="bt bt-${b.id}" href="${b.href}"><span class="ri">${b.ikon}</span><span class="tx"><b>${esc(b.tajuk)}</b><span class="s">${esc(b.sub)}</span></span><span class="ra">›</span></a>`;
 function susunButang(list) {
   const out = []; let pasang = [];
@@ -120,17 +134,23 @@ function susunButang(list) {
   list.forEach(b => { if (b.lebar) { tutup(); out.push(`<div class="btg satu">${butangHtml(b)}</div>`); } else pasang.push(b); });
   tutup(); return out.join('');
 }
-r('/premium', () => ({ title: 'Premium Akses', back: '#/', body: `
+r('/premium', async () => {
+  const eb = await muat('ebook') || {};
+  const B = BUTANG.map(b => b.id === 'ebsnow' ? { ...b, sub: eb.snowball ? '✅ Sudah dibaca' : 'Kaedah Snowball · wajib baca' }
+    : b.id === 'ebaval' ? { ...b, sub: eb.avalanche ? '✅ Sudah dibaca' : 'Kaedah Avalanche · wajib baca' }
+    : b.id === 'hutang' && !sudahBaca(eb) ? { ...b, ikon: '🔒', sub: 'Baca kedua-dua ebook di atas untuk buka' } : b);
+  return { title: 'Premium Akses', back: '#/', body: `
 <div class="btg satu"><div class="bt bt-pakses"><span class="ri">⭐</span><span class="tx"><b>PREMIUM AKSES</b><span class="s">✅ Akses penuh – klien Bijak Kewangan</span></span><span class="ra">✓</span></div></div>
-${susunButang(BUTANG)}
-<p class="tiny muted center">Maklumat yang anda isi di sini hanya boleh dilihat oleh anda.</p>` }));
+${susunButang(B)}
+<p class="tiny muted center">Maklumat yang anda isi di sini hanya boleh dilihat oleh anda.</p>` };
+});
 
 // ---------------- APPS KEWANGAN ANDA ----------------
 r('/rancang', () => ({ title: 'Apps Kewangan Anda', cls: 'penuh', body: `<iframe class="rframe" src="${esc(RANCANG + '?nama=' + encodeURIComponent(C.nama))}" title="Rancang Kewangan"></iframe>` }));
 
 // ================= INFO TAX (disalin dari apps Ebook) =================
 r('/tax', () => {
-  const contoh = TAX.kalkulator({ gaji: 5000, elaun: 300, pencen: true, insurans: 2400, gayahidup: 2500, perubatan: 800, zakat: 300 });
+  const contoh = kiraTax({ gaji: 5000, elaun: 300, insurans: 2400, gayahidup: 2500, perubatan: 800, zakat: 300 });
   return { title: 'Info Tax', body: `
 <div class="card taxhero"><span class="pill">TAHUN TAKSIRAN ${TAX.TT}</span><h2>Faham Cukai Pendapatan Anda</h2>
   <p class="small">Panduan ringkas: bagaimana cukai dikira, apa yang boleh dituntut, dan dokumen yang perlu disimpan.</p>
@@ -141,7 +161,7 @@ r('/tax', () => {
   <div><b>Pelepasan</b><span>individu, insurans, perubatan…</span></div><i>=</i>
   <div><b>Pendapatan bercukai</b><span>× kadar cukai (0% – 30%)</span></div><i>−</i>
   <div><b>Rebat</b><span>RM400, zakat</span></div><i>=</i><div class="hj"><b>Cukai anda</b><span>dibayar melalui PCB (potongan gaji bulanan)</span></div></div>
-  <div class="contoh-tax"><b>Contoh:</b> gaji RM5,000 + elaun RM300 sebulan, berpencen, insurans RM2,400, gaya hidup RM2,500, perubatan RM800, zakat RM300 setahun.
+  <div class="contoh-tax"><b>Contoh:</b> gaji RM5,000 + elaun RM300 sebulan, KWSP 11% (RM6,600 setahun, had pelepasan RM4,000), insurans RM2,400, gaya hidup RM2,500, perubatan RM800, zakat RM300 setahun.
     <table class="tb"><tr><td>Pendapatan setahun</td><td>${rm(contoh.kasar)}</td></tr><tr><td>Tolak pelepasan</td><td>(${rm(contoh.pelepasan)})</td></tr>
     <tr><td>Pendapatan bercukai</td><td>${rm(contoh.bercukai)}</td></tr><tr><td>Cukai ikut kadar</td><td>${rm(contoh.sebelumRebat)}</td></tr>
     <tr><td>Tolak rebat zakat</td><td>(${rm(contoh.zakat + contoh.rebatDiri)})</td></tr><tr class="tot"><td>Cukai setahun</td><td>${rm(contoh.cukai)}</td></tr></table>
@@ -158,15 +178,17 @@ r('/tax', () => {
 
 <div class="card"><h3>4 · Senarai pelepasan TT${TAX.TT}</h3>
   <p class="tiny muted">${esc(TAX.DISEMAK)}</p>
-  <div class="pel">${TAX.PELEPASAN.filter(p => p.id !== 'lain').map(p => `<div class="pk${p.auto ? ' auto' : ''}">
+  <div class="pel">${PEL.filter(p => p.id !== 'lain').map(p => `<div class="pk${p.auto ? ' auto' : ''}">
     <div class="row1"><b>${esc(p.t)}</b><span class="had">${p.had ? rm0(p.had) : p.rebat ? 'Rebat' : p.potongan ? '≤10%' : ''}</span></div>
     <p>${esc(p.d)}</p>${p.dok ? `<p class="dok">📎 ${esc(p.dok)}</p>` : ''}
     <span class="tag">${p.auto ? 'Automatik / tiada resit' : 'Simpan resit'}</span></div>`).join('')}</div></div>
 
-<div class="card"><h3>5 · Khas penjawat awam</h3>
-  <ul class="ul"><li>Cukai dipotong setiap bulan melalui <b>PCB / MTD</b>. e-Filing menentukan sama ada anda kurang bayar atau dapat bayaran balik.</li>
-  <li>Penjawat awam <b>berpencen</b> tidak mencarum KWSP, jadi pelepasan insurans hayat / takaful boleh dituntut <b>sehingga RM7,000</b>.</li>
-  <li>Dapatkan <b>Borang EA</b> daripada jabatan sebelum mengisi e-Filing.</li></ul></div>
+<div class="card"><h3>5 · Khas pekerja swasta</h3>
+  <ul class="ul"><li>Majikan memotong cukai setiap bulan melalui <b>PCB / MTD</b>. e-Filing menentukan sama ada anda kurang bayar atau dapat bayaran balik.</li>
+  <li>Caruman <b>KWSP</b> bahagian anda boleh dituntut sehingga <b>RM4,000</b>, dan insurans hayat / takaful <b>RM3,000</b> lagi (had berasingan).</li>
+  <li><b>Bonus, komisen, OT & elaun</b> juga dikenakan cukai – masukkan dalam pendapatan setahun.</li>
+  <li>Isi <b>Borang TP1</b> kepada majikan untuk masukkan pelepasan (insurans, perubatan, gaya hidup…) supaya PCB bulanan dikurangkan terus.</li>
+  <li>Majikan wajib beri <b>Borang EA</b> sebelum <b>28 Februari</b> setiap tahun – gunakan untuk e-Filing.</li></ul></div>
 
 <div class="card"><h3>6 · Tarikh penting</h3>
   <div class="tkh"><div><b>30 Apr</b><span>Tarikh akhir Borang BE (+15 hari untuk e-Filing)</span></div>
@@ -181,15 +203,15 @@ r('/tax', () => {
 });
 
 // ================= TAX SAYA (disalin dari apps Ebook) =================
-const KAL_MEDAN = [['insurans', 'Insurans hayat / takaful (setahun)'], ['insurans_med', 'Insurans pendidikan & perubatan'], ['perubatan', 'Perubatan diri / pasangan / anak'],
+const KAL_MEDAN = [['kwsp', 'KWSP bahagian anda (setahun) – kosong = anggaran 11%'], ['insurans', 'Insurans hayat / takaful (setahun)'], ['insurans_med', 'Insurans pendidikan & perubatan'], ['perubatan', 'Perubatan diri / pasangan / anak'],
   ['ibubapa', 'Perubatan ibu bapa'], ['gayahidup', 'Gaya hidup (gajet, buku, internet)'], ['sukan', 'Sukan'], ['pendidikan', 'Yuran pendidikan sendiri'],
-  ['taska', 'Taska / tadika'], ['sspn', 'SSPN (simpanan bersih)'], ['prs', 'PRS'], ['perkeso', 'PERKESO'], ['lain', 'Pelepasan lain'], ['derma', 'Derma diluluskan'], ['zakat', 'Zakat / fitrah']];
-const PERIBADI = ['gaji', 'bonus', 'pencen', 'pasangan', 'anak', 'anakIpt'];
+  ['taska', 'Taska / tadika'], ['sspn', 'SSPN (simpanan bersih)'], ['prs', 'PRS'], ['perkeso', 'PERKESO + SIP / EIS (setahun)'], ['lain', 'Pelepasan lain'], ['derma', 'Derma diluluskan'], ['zakat', 'Zakat / fitrah']];
+const PERIBADI = ['gaji', 'bonus', 'pasangan', 'anak', 'anakIpt'];
 const PETA_KAL = { perubatan: 'perubatan', ibubapa: 'ibubapa', gayahidup: 'gayahidup', sukan: 'sukan', pendidikan: 'pendidikan', taska: 'taska', sspn: 'sspn', prs: 'prs',
   perkeso: 'perkeso', insurans: 'insurans', insurans_med: 'insurans_med', zakat: 'zakat', derma: 'derma' };
 function simpanKal(f) {
   const fd = new FormData(f), v = {};
-  PERIBADI.forEach(k => { v[k] = k === 'pencen' || k === 'pasangan' ? fd.has(k) : (fd.get(k) || ''); });
+  PERIBADI.forEach(k => { v[k] = k === 'pasangan' ? fd.has(k) : (fd.get(k) || ''); });
   simpanLewat('tax', v, 'kalsimpan');
 }
 r('/tax-saya', async () => {
@@ -204,8 +226,7 @@ r('/tax-saya', async () => {
 <form data-kal class="card" onsubmit="return false">
   <h2>Maklumat saya</h2>
   <p class="tiny muted">Disimpan dalam akaun anda – tak perlu isi semula. <span id="kalsimpan" class="ok"></span></p>
-  <div class="two"><div>${nb('gaji', 'Gaji + elaun tetap sebulan (RM)', p.gaji || '', 'required')}</div><div>${nb('bonus', 'Bonus / lain setahun (RM)', p.bonus || '')}</div></div>
-  <label class="cb"><input type="checkbox" name="pencen" ${cek('pencen', true)}> Penjawat awam berpencen (tiada KWSP)</label>
+  <div class="two"><div>${nb('gaji', 'Gaji + elaun tetap sebulan (RM)', p.gaji || '', 'required')}</div><div>${nb('bonus', 'Bonus, komisen & OT setahun (RM)', p.bonus || '')}</div></div>
   <label class="cb"><input type="checkbox" name="pasangan" ${cek('pasangan', false)}> Pasangan tiada pendapatan / taksiran bersama</label>
   <div class="two"><div>${nb('anak', 'Anak bawah 18', p.anak || '')}</div><div>${nb('anakIpt', 'Anak di IPT (diploma+)', p.anakIpt || '')}</div></div>
   <h3>Pelepasan & rebat TT${TAX.TT} (RM)</h3>
@@ -217,8 +238,8 @@ r('/tax-saya', async () => {
   after: () => kiraKal(C.root.querySelector('form[data-kal]')) };
 });
 function kiraKal(f) {
-  const v = Object.fromEntries(new FormData(f)); v.pencen = !!v.pencen; v.pasangan = !!v.pasangan;
-  const k = TAX.kalkulator(v), el = document.getElementById('kalhasil');
+  const v = Object.fromEntries(new FormData(f)); v.pasangan = !!v.pasangan;
+  const k = kiraTax(v), el = document.getElementById('kalhasil');
   if (!el) return;
   const top = document.getElementById('kalring');
   if (top) top.innerHTML = k.kasar ? `<div class="kh-top"><span>Anggaran cukai TT${TAX.TT}</span><b>${rm(k.cukai)}</b><span>≈ ${rm(k.sebulan)} sebulan · kadar efektif ${pct(k.efektif)}</span></div>
@@ -239,17 +260,17 @@ r('/resit', async (_, q) => {
   const semua = await resitSenarai(), tahunSet = [...new Set([tahunIni(), ...semua.map(x => x.tahun)])].sort((a, b) => b - a);
   const tahun = Number(q.tahun) || tahunIni(), senarai = semua.filter(x => x.tahun === tahun);
   const jum = {}; senarai.forEach(x => { jum[x.kategori] = (jum[x.kategori] || 0) + Number(x.amaun || 0); });
-  const tuntut = Object.entries(jum).reduce((a, [k, v]) => { const p = TAX.katResit(k); return a + (p.had ? Math.min(v, p.had) : p.rebat || p.potongan ? 0 : v); }, 0);
+  const tuntut = Object.entries(jum).reduce((a, [k, v]) => { const p = katResit(k); return a + (p.had ? Math.min(v, p.had) : p.rebat || p.potongan ? 0 : v); }, 0);
   const adaImej = senarai.some(x => !x.arkib);
   return { title: 'Simpan Resit', body: `
 <div class="seg tahun">${tahunSet.map(t => `<a class="${t === tahun ? 'on' : ''}" href="#/resit?tahun=${t}">TT${t}</a>`).join('')}</div>
 <div class="card rs-top"><div><span>Resit TT${tahun}</span><b>${senarai.length}</b></div><div><span>Jumlah</span><b>${rm0(senarai.reduce((a, x) => a + Number(x.amaun || 0), 0))}</b></div><div><span>Anggaran pelepasan</span><b>${rm0(tuntut)}</b></div></div>
 <a class="btn gold" href="#/resit/baru">＋ Upload Resit</a>
 ${senarai.length ? `<button class="btn" data-act="pdfResit" data-tahun="${tahun}">📄 Buku Resit TT${tahun} (PDF)</button>` : ''}
-${Object.keys(jum).length ? `<div class="card"><h3>Ikut kategori</h3>${Object.entries(jum).sort((a, b) => b[1] - a[1]).map(([k, v]) => { const p = TAX.katResit(k); const pc = p.had ? Math.min(100, v / p.had * 100) : 100;
+${Object.keys(jum).length ? `<div class="card"><h3>Ikut kategori</h3>${Object.entries(jum).sort((a, b) => b[1] - a[1]).map(([k, v]) => { const p = katResit(k); const pc = p.had ? Math.min(100, v / p.had * 100) : 100;
   return `<div class="kt"><div class="row1"><b>${esc(p.t)}</b><span>${rm0(v)}${p.had ? ` / ${rm0(p.had)}` : ''}</span></div>${p.had ? `<i><em style="width:${pc}%" class="${v > p.had ? 'lebih' : ''}"></em></i>${v > p.had ? '<span class="tiny warn">Melebihi had – hanya had boleh dituntut</span>' : `<span class="tiny muted">Baki ruang ${rm0(p.had - v)}</span>`}` : `<span class="tiny muted">${p.rebat ? 'Rebat cukai' : p.potongan ? 'Potongan (had 10% pendapatan)' : ''}</span>`}</div>`; }).join('')}</div>` : ''}
 <div class="card"><h3>Senarai resit</h3>${senarai.map(x => `<a class="li rs" href="#/resit/${x.id}">
-  <div class="row1"><b>${esc(TAX.katResit(x.kategori).t)}</b><b>${rm(x.amaun)}</b></div>
+  <div class="row1"><b>${esc(katResit(x.kategori).t)}</b><b>${rm(x.amaun)}</b></div>
   <div class="s">${esc(x.tarikh)}${x.untuk ? ` · ${esc(x.untuk)}` : ''}${x.catatan ? ` · ${esc(x.catatan)}` : ''}${x.arkib ? ' · <span class="pill">diarkib</span>' : ` · ${x.halaman} muka`}</div></a>`).join('') || '<p class="small muted">Belum ada resit untuk tahun ini.</p>'}</div>
 ${adaImej && tahun < tahunIni() ? `<div class="card arkib"><h3>Selesai e-Filing TT${tahun}?</h3>
   <p class="small">Muat turun Buku Resit PDF dan simpan baik-baik (LHDN boleh minta sehingga <b>7 tahun</b>). Kemudian kosongkan gambar resit di server untuk menjimatkan ruang. Ringkasan kekal.</p>
@@ -262,7 +283,7 @@ r('/resit/baru', () => ({ title: 'Upload Resit', back: '#/resit', body: `
   <input type="file" name="fail" accept="image/jpeg,image/png,application/pdf" required>
   <div id="pratonton" class="pratonton"></div>
   <label>Kategori</label>
-  <select name="kategori" required><option value="">— pilih kategori —</option>${TAX.KATEGORI_RESIT.map(p => `<option value="${p.id}">${esc(p.t)}${p.had ? ` (had ${rm0(p.had)})` : ''}</option>`).join('')}</select>
+  <select name="kategori" required><option value="">— pilih kategori —</option>${KAT_RESIT.map(p => `<option value="${p.id}">${esc(p.t)}${p.had ? ` (had ${rm0(p.had)})` : ''}</option>`).join('')}</select>
   <div class="katinfo small" id="katinfo"></div>
   <div id="untukBox" hidden><label>Untuk siapa</label><select name="untuk"></select></div>
   <div class="two"><div><label>Tarikh resit</label><input name="tarikh" type="date" required value="${new Date().toISOString().slice(0, 10)}"></div>
@@ -273,7 +294,7 @@ r('/resit/baru', () => ({ title: 'Upload Resit', back: '#/resit', body: `
 </form>` }));
 async function ubahResit(e, f) {
   if (e.target.name === 'kategori') {
-    const p = TAX.katResit(e.target.value);
+    const p = katResit(e.target.value);
     f.querySelector('#katinfo').innerHTML = e.target.value ? `${esc(p.d)}${p.dok ? `<br>📎 ${esc(p.dok)}` : ''}` : '';
     const box = f.querySelector('#untukBox'); box.hidden = !p.untuk;
     box.querySelector('select').innerHTML = (p.untuk || []).map(u => `<option>${esc(u)}</option>`).join('');
@@ -326,13 +347,13 @@ FORMS.resit = async (v, f) => {
 r('/resit/:id', async ({ id }) => {
   const x = (await resitSenarai()).find(y => y.id === id);
   if (!x) return { title: 'Resit', back: '#/resit', body: '<div class="card">Resit tidak dijumpai.</div>' };
-  const imej = x.arkib ? [] : await resitImej(x), p = TAX.katResit(x.kategori);
+  const imej = x.arkib ? [] : await resitImej(x), p = katResit(x.kategori);
   return { title: 'Resit', back: `#/resit?tahun=${x.tahun}`, body: `
 <div class="card"><h2>${esc(p.t)}</h2><p><b>${rm(x.amaun)}</b> · ${esc(x.tarikh)}${x.untuk ? ` · ${esc(x.untuk)}` : ''}</p>${x.catatan ? `<p class="small">${esc(x.catatan)}</p>` : ''}
   ${x.arkib ? '<p class="small muted">Gambar resit ini telah dikosongkan dari server (diarkib). Rujuk Buku Resit PDF yang anda muat turun.</p>' : ''}</div>
 <div class="rsimg">${imej.map(i => `<img src="${i}" alt="Resit">`).join('')}</div>
 <form data-f="resitKemas" data-id="${esc(id)}" class="card"><h3>Betulkan</h3>
-  <select name="kategori">${TAX.KATEGORI_RESIT.map(k => `<option value="${k.id}" ${k.id === x.kategori ? 'selected' : ''}>${esc(k.t)}</option>`).join('')}</select>
+  <select name="kategori">${KAT_RESIT.map(k => `<option value="${k.id}" ${k.id === x.kategori ? 'selected' : ''}>${esc(k.t)}</option>`).join('')}</select>
   <div class="two"><input name="tarikh" type="date" value="${esc(x.tarikh)}"><input name="amaun" type="number" step="0.01" min="0.01" value="${esc(x.amaun)}"></div>
   <input name="catatan" maxlength="80" value="${esc(x.catatan || '')}" placeholder="Catatan">
   <button class="btn sm">Simpan perubahan</button></form>
@@ -348,7 +369,7 @@ const asc = s => String(s ?? '').replace(/[–—]/g, '-').replace(/[‘’]/g, 
 async function bukuResit(tahun, kemajuan) {
   const { PDFDocument, StandardFonts, rgb } = await pdfLibJs();
   const senarai = (await resitSenarai()).filter(x => x.tahun === tahun)
-    .sort((a, b) => TAX.KATEGORI_RESIT.findIndex(k => k.id === a.kategori) - TAX.KATEGORI_RESIT.findIndex(k => k.id === b.kategori) || String(a.tarikh).localeCompare(String(b.tarikh)));
+    .sort((a, b) => KAT_RESIT.findIndex(k => k.id === a.kategori) - KAT_RESIT.findIndex(k => k.id === b.kategori) || String(a.tarikh).localeCompare(String(b.tarikh)));
   const d = await PDFDocument.create(), F = await d.embedFont(StandardFonts.Helvetica), B = await d.embedFont(StandardFonts.HelveticaBold);
   const W = 595, H = 842, hijau = rgb(0.04, 0.27, 0.19), kelabu = rgb(0.45, 0.48, 0.55);
   const tulis = (pg, t, x, y, o = {}) => pg.drawText(asc(t), { x, y, size: o.size || 10, font: o.b ? B : F, color: o.c || hijau });
@@ -362,7 +383,7 @@ async function bukuResit(tahun, kemajuan) {
   [['Kategori', 40], ['Bil.', 330], ['Jumlah (RM)', 380], ['Had (RM)', 470]].forEach(([t, x]) => tulis(pg, t, x, y, { b: true, size: 9, c: kelabu })); y -= 6;
   pg.drawLine({ start: { x: 40, y }, end: { x: W - 40, y }, thickness: 0.7, color: kelabu }); y -= 16;
   const kump = {}; senarai.forEach(x => { (kump[x.kategori] ||= { n: 0, v: 0 }); kump[x.kategori].n++; kump[x.kategori].v += Number(x.amaun || 0); });
-  for (const k of TAX.KATEGORI_RESIT.filter(k => kump[k.id])) {
+  for (const k of KAT_RESIT.filter(k => kump[k.id])) {
     const j = kump[k.id];
     tulis(pg, k.t, 40, y); tulis(pg, String(j.n), 330, y); tulis(pg, j.v.toFixed(2), 380, y, { b: true });
     tulis(pg, k.had ? k.had.toFixed(0) : k.rebat ? 'rebat' : k.potongan ? '10%' : '-', 470, y); y -= 18;
@@ -379,7 +400,7 @@ async function bukuResit(tahun, kemajuan) {
     for (const [i, src] of imej.entries()) {
       const p = d.addPage([W, H]);
       p.drawRectangle({ x: 0, y: H - 64, width: W, height: 64, color: rgb(0.95, 0.96, 0.95) });
-      tulis(p, `${TAX.katResit(x.kategori).t}  -  RM${Number(x.amaun).toFixed(2)}`, 30, H - 30, { size: 13, b: true });
+      tulis(p, `${katResit(x.kategori).t}  -  RM${Number(x.amaun).toFixed(2)}`, 30, H - 30, { size: 13, b: true });
       tulis(p, `${x.tarikh}${x.untuk ? `  |  ${x.untuk}` : ''}${x.catatan ? `  |  ${x.catatan}` : ''}${imej.length > 1 ? `  |  muka ${i + 1}/${imej.length}` : ''}`, 30, H - 50, { size: 9, c: kelabu });
       const jpg = await d.embedJpg(src);
       const k = Math.min((W - 60) / jpg.width, (H - 110) / jpg.height);
@@ -495,16 +516,16 @@ function barisDsr(b = {}) {
       <div>${kad ? `<input name="baki" type="number" step="0.01" min="0" inputmode="decimal" placeholder="Baki kad (RM)" value="${esc(b.baki ?? '')}">`
         : `<input name="ansuran" type="number" step="0.01" min="0" inputmode="decimal" placeholder="Ansuran sebulan (RM)" value="${esc(b.ansuran ?? '')}">`}</div></div>
     ${kad ? `<p class="tiny muted">Bank kira 5% daripada baki (min RM50): <b class="kadAns">${rm(K.ansuranKad(b.baki))}</b> sebulan.</p>` : ''}
-    <label class="cb tiny"><input type="checkbox" name="potongGaji" ${b.potongGaji ? 'checked' : ''}> Dipotong terus dari gaji (ANGKASA / biro)</label>
   </div>`;
 }
 function bacaDsr(f) {
   const g = nm => f.querySelector(`[name=${nm}]`);
   const komitmen = [...f.querySelectorAll('.krow')].map(r0 => {
     const q = nm => r0.querySelector(`[name=${nm}]`);
-    return { jenis: q('jenis').value, nama: q('nama').value.trim(), ansuran: q('ansuran')?.value ?? '', baki: q('baki')?.value ?? '', potongGaji: q('potongGaji').checked };
+    return { jenis: q('jenis').value, nama: q('nama').value.trim(), ansuran: q('ansuran')?.value ?? '', baki: q('baki')?.value ?? '' };
   });
-  return { gaji: g('gaji').value, elaun: g('elaun').value, pencen: g('pencen').checked, pcb: g('pcb').value, lain: g('lain').value, lainMasuk: g('lainMasuk').checked,
+  return { gaji: g('gaji').value, elaun: g('elaun').value, kwsp: g('kwsp').value, kwspMajikan: g('kwspMajikan').value, perkeso: g('perkeso').value, eis: g('eis').value,
+    pcb: g('pcb').value, lain: g('lain').value, lainMasuk: g('lainMasuk').checked,
     komitmen, baru: { amaun: g('b_amaun').value, kadar: g('b_kadar').value, tahun: g('b_tahun').value, jenis: g('b_jenis').value } };
 }
 function lukisBarisDsr(f, ubah) {
@@ -524,9 +545,13 @@ r('/dsr', async () => {
   <p class="tiny muted">Disimpan dalam akaun anda. <span id="dsimpan" class="ok"></span></p>
   <h2>1 · Pendapatan sebulan</h2>
   <div class="two"><div>${nIn('gaji', 'Gaji pokok (RM)', p.gaji)}</div><div>${nIn('elaun', 'Elaun tetap (RM)', p.elaun)}</div></div>
-  <label class="cb"><input type="checkbox" name="pencen" ${p.pencen ?? true ? 'checked' : ''}> Penjawat awam berpencen (tiada KWSP)</label>
-  ${nIn('pcb', 'PCB / cukai bulanan (RM) – lihat slip gaji', p.pcb)}
-  <p class="tiny muted">KWSP 11%, PERKESO 0.5% & SIP 0.2% dikira automatik.</p>
+  <div class="amaran-m">⚠️ <b>OT dan elaun yang tidak tetap tidak dikira.</b> Jumlahnya tidak konsisten setiap bulan, jadi bank tidak mengambil kira dalam DSR. Masukkan elaun tetap sahaja.</div>
+  <h2>Potongan gaji <span class="tiny muted">(ikut slip gaji)</span></h2>
+  <div class="two"><div>${nIn('kwsp', 'KWSP – bahagian anda (RM)', p.kwsp)}</div><div>${nIn('kwspMajikan', 'KWSP – bahagian majikan (RM)', p.kwspMajikan)}</div></div>
+  <p class="tiny muted">Bahagian majikan untuk rujukan sahaja – tidak dipotong dari gaji anda.</p>
+  <div class="two"><div>${nIn('perkeso', 'PERKESO (RM)', p.perkeso)}</div><div>${nIn('eis', 'SIP / EIS (RM)', p.eis)}</div></div>
+  ${nIn('pcb', 'PCB / cukai bulanan (RM)', p.pcb)}
+  <h2>Pendapatan lain</h2>
   ${nIn('lain', 'Pendapatan lain tetap (sewa, sampingan) (RM)', p.lain)}
   <label class="cb tiny"><input type="checkbox" name="lainMasuk" ${p.lainMasuk ? 'checked' : ''}> Kira pendapatan lain dalam DSR (perlu bukti, cth penyata bank)</label>
   <h2>2 · Komitmen hutang bulanan</h2>
@@ -563,9 +588,10 @@ function lukisDsr(f) {
   ${ada ? `<div class="dsr-baru" style="--z:${k.zonBaru.c}"><span>Selepas pinjaman baru (ansuran ${rm(k.baru)} sebulan)</span><b>${pct(k.dsrBaru)} · ${k.zonBaru.t}</b>${meterDsr(k.dsrBaru, k.zonBaru)}</div>` : ''}
   <table class="tb">
     <tr><td>Gaji kasar</td><td>${rm(k.kasar)}</td></tr>
-    ${k.wajib.kwsp ? `<tr class="mu"><td>− KWSP 11%</td><td>${rm(k.wajib.kwsp)}</td></tr>` : ''}
-    <tr class="mu"><td>− PERKESO</td><td>${rm(k.wajib.perkeso)}</td></tr><tr class="mu"><td>− SIP / EIS</td><td>${rm(k.wajib.eis)}</td></tr>
+    ${k.wajib.kwsp ? `<tr class="mu"><td>− KWSP (bahagian anda)</td><td>${rm(k.wajib.kwsp)}</td></tr>` : ''}
+    ${k.wajib.perkeso ? `<tr class="mu"><td>− PERKESO</td><td>${rm(k.wajib.perkeso)}</td></tr>` : ''}${k.wajib.eis ? `<tr class="mu"><td>− SIP / EIS</td><td>${rm(k.wajib.eis)}</td></tr>` : ''}
     ${k.pcb ? `<tr class="mu"><td>− PCB</td><td>${rm(k.pcb)}</td></tr>` : ''}
+    ${k.kwspMajikan ? `<tr class="mu"><td>KWSP majikan (rujukan, tidak ditolak)</td><td>${rm(k.kwspMajikan)}</td></tr>` : ''}
     ${k.lain ? `<tr class="mu"><td>+ Pendapatan lain</td><td>${rm(k.lain)}</td></tr>` : ''}
     <tr class="tot"><td>Gaji bersih</td><td>${rm(k.bersih)}</td></tr>
     ${k.rows.filter(x => x.bulanan).map(x => `<tr class="mu"><td>${esc(x.nama || K.JENIS_KOMITMEN.find(j => j.id === x.jenis)?.t)}</td><td>${rm(x.bulanan)}</td></tr>`).join('')}
@@ -575,9 +601,6 @@ function lukisDsr(f) {
   <div class="ruang2"><div><span>Boleh tambah ansuran (had 60%)</span><b>${rm(k.ruang60)}</b><small>≈ pinjaman ${rm0(k.maks60)}</small></div>
     <div><span>Boleh tambah ansuran (had 70%)</span><b>${rm(k.ruang70)}</b><small>≈ pinjaman ${rm0(k.maks70)}</small></div></div>
   <p class="tiny muted">Anggaran pinjaman maksimum guna kadar ${a.kadar}% ${jenisT}, ${a.tahun} tahun${ada ? ' (ikut pinjaman baru anda)' : ' – isi bahagian 3 untuk tukar andaian'}.</p>
-  ${v.pencen ? `<div class="pgaji ${k.potongGajiPct > 60 ? 'lebih' : ''}"><b>Had potongan gaji penjawat awam</b>
-    <span>Jumlah potongan dari gaji ${rm(k.potongGaji)} = <b>${pct(k.potongGajiPct)}</b> daripada gaji kasar (had 60%, gaji bersih mesti kekal sekurang-kurangnya 40%).</span>
-    ${k.potongGajiPct > 60 ? '<span class="warn">⚠️ Melebihi had 60% – potongan baru melalui ANGKASA mungkin tidak dapat diproses.</span>' : `<span>Baki ruang potongan: <b>${rm(Math.max(0, k.kasar * 0.6 - k.potongGaji))}</b> sebulan.</span>`}</div>` : ''}
   <div class="tip">${k.dsr >= 70 ? '🔴 DSR sangat tinggi. Utamakan langsai hutang kecil / faedah tinggi sebelum memohon pinjaman baru.' : k.dsr >= 60 ? '🟠 Kebanyakan bank berhenti meluluskan pada 60%–70%. Kurangkan komitmen dahulu.' : k.dsr >= 40 ? '🟡 Masih boleh, tetapi berhati-hati menambah hutang. Elak kad kredit & PayLater baru.' : '🟢 DSR sihat. Kekalkan bawah 40% untuk ruang kewangan kecemasan.'}</div>`;
 }
 ACTS.keHutang = async () => {
@@ -617,6 +640,12 @@ function bacaHutang(f) {
 }
 function lukisBarisHutang(f, ubah) { if (ubah) { const d = bacaHutang(f); f.querySelector('#hrows').innerHTML = d.hutang.map(barisHutang).join(''); } }
 r('/hutang', async () => {
+  const eb = await muat('ebook') || {};
+  if (!sudahBaca(eb)) return { title: 'Rancang Bebas Hutang', body: `
+<div class="card kunci-h"><div class="gembok">🔒</div><h2>Baca 2 ebook dahulu</h2>
+  <p class="small">Sebelum merancang, faham dahulu dua kaedah langsai hutang. Setiap ebook ± 5 minit.</p>
+  ${Object.values(EBOOK_HUTANG).map(e => `<a class="eb-pil ${eb[e.id] ? 'siap' : ''}" href="#/ebook/${e.id}" style="--c:${e.warna}"><span>${e.ikon}</span><b>${esc(e.tajuk)}<small>${esc(e.sub)}</small></b><em>${eb[e.id] ? '✅' : 'Baca ›'}</em></a>`).join('')}
+</div>` };
   const p = await muat('hutang') || {};
   pilihKaedah = p.kaedah === 'snowball' ? 'snowball' : 'avalanche';
   const hs = p.hutang?.length ? p.hutang : [{}, {}];
@@ -625,6 +654,7 @@ r('/hutang', async () => {
   <p class="small">Bayar <b>minimum</b> untuk semua hutang, kemudian serang satu hutang dengan duit lebih. Bila hutang itu selesai, bayarannya <b>bergolek</b> ke hutang seterusnya.</p>
   <div class="two kaedah2"><div><b>❄️ Snowball</b><span>Baki paling kecil dahulu. Cepat nampak hasil, lebih semangat.</span></div>
     <div><b>⛰️ Avalanche</b><span>Kadar faedah paling tinggi dahulu. Jumlah faedah paling rendah.</span></div></div></div>
+<div class="card vcard"><h3>🎬 Tonton dahulu: cara guna kalkulator</h3>${videoHtml()}</div>
 <form data-hutang class="card" onsubmit="return false">
   <p class="tiny muted">Disimpan dalam akaun anda. <span id="hsimpan" class="ok"></span></p>
   <h2>1 · Senarai hutang</h2>
@@ -636,7 +666,7 @@ r('/hutang', async () => {
 </form>
 <div id="huthasil"></div>
 <p class="tiny muted center">Anggaran panduan sahaja. Faedah dikira bulanan atas baki. Pinjaman kadar flat ditukar kepada kadar efektif anggaran; jumlah sebenar untuk langsai awal ikut penyata bank (rebat / ibra').</p>`,
-  after: () => lukisHutang(C.root.querySelector('form[data-hutang]')) };
+  after: () => { pasangVideo(C.root); lukisHutang(C.root.querySelector('form[data-hutang]')); } };
 });
 ACTS.tambahHutang = () => C.root.querySelector('#hrows').insertAdjacentHTML('beforeend', barisHutang({}));
 ACTS.kaedah = ({ k }) => { pilihKaedah = k; const f = C.root.querySelector('form[data-hutang]'); lukisHutang(f); simpanLewat('hutang', bacaHutang(f), 'hsimpan'); };
@@ -689,4 +719,119 @@ function lukisHutang(f) {
     <div class="scroll"><table class="tb jd"><tr class="hd"><td>Bulan</td>${X.hutang.map(h => `<td>${esc(h.nama)}</td>`).join('')}<td>Baki</td></tr>
     ${X.jadual.slice(0, 120).map(b => `<tr><td>${K.labelBulan(b.bulan)}</td>${X.hutang.map(h => `<td>${b.bayar[h.i] ? rm0(b.bayar[h.i]) : '–'}</td>`).join('')}<td>${rm0(Object.values(b.baki).reduce((a, x) => a + x, 0))}</td></tr>`).join('')}
     </table></div>${X.jadual.length > 120 ? '<p class="tiny muted">10 tahun pertama ditunjukkan.</p>' : ''}</details>`;
+}
+
+
+// ================= EBOOK SNOWBALL / AVALANCHE (pembaca muka demi muka) =================
+r('/ebook/:id', async ({ id }, q) => {
+  const e = EBOOK_HUTANG[id]; if (!e) return go('#/premium');
+  const n = e.muka.length, m = Math.min(n, Math.max(1, Number(q.m) || 1)), mk = e.muka[m - 1];
+  const eb = m === n ? await muat('ebook') || {} : {};
+  return { title: e.tajuk, back: '#/premium', cls: 'ebk', body: `
+<div class="eb" style="--eb:${e.warna};--eb2:${e.warna2}">
+  <div class="eb-atas"><span>${e.ikon} ${esc(e.tajuk)}</span><span>${m} / ${n}</span></div>
+  <div class="eb-prog"><i style="width:${m / n * 100}%"></i></div>
+  ${m === 1 ? `<div class="eb-kulit"><span class="ik">${e.ikon}</span><small>EBOOK ${id === 'snowball' ? '1' : '2'} · BIJAK KEWANGAN</small><h1>${esc(e.tajuk)}</h1><p>${esc(e.sub)}</p></div>` : ''}
+  <article class="eb-muka"><div class="eb-no">${String(m).padStart(2, '0')}</div><h2>${esc(mk.t)}</h2>${mk.h}</article>
+  <div class="eb-nav">
+    ${m > 1 ? `<a class="btn o" href="#/ebook/${id}?m=${m - 1}">← Sebelum</a>` : '<span></span>'}
+    ${m < n ? `<a class="btn" href="#/ebook/${id}?m=${m + 1}">Seterusnya →</a>`
+      : `<button class="btn gold" data-act="habisBaca" data-id="${id}">${eb[id] ? '✅ Sudah dibaca – kembali' : 'Saya dah habis baca ✓'}</button>`}
+  </div>
+</div>` };
+});
+ACTS.habisBaca = async ({ id }) => {
+  const eb = { ...(await muat('ebook') || {}), [id]: true };
+  delete eb.updatedAt;
+  await setDoc(dRef('ebook'), { ...eb, updatedAt: serverTimestamp() });
+  if (sudahBaca(eb)) { flash = '🔓 Tahniah! Rancang Bebas Hutang kini terbuka.'; go('#/hutang'); }
+  else { const lain = id === 'snowball' ? 'avalanche' : 'snowball'; flash = `✅ Selesai. Satu lagi: ${EBOOK_HUTANG[lain].tajuk}.`; go('#/premium'); }
+};
+ACTS.kuiz = (_, el) => el.classList.add('buka');
+
+// ================= RUANG BELAJAR FCPO =================
+const FCPO_EBOOK = [
+  { id: 'pemula', t: 'FCPO Untuk Pemula', s: '18 bab · asas, modal, kos & buka akaun' },
+  { id: 'advance', t: 'FCPO Advance', s: 'Indikator, backtest & psikologi' },
+  { id: 'claude', t: 'FCPO x Claude', s: 'Trading FCPO dengan AI' },
+];
+const FCPO_VIDEO = [
+  { v: 'oz62121uUgQ', t: 'Asas Candlestick', d: 'Belajar baca setiap batang candle – siapa yang menang, pembeli atau penjual.', c: ['Struktur candle: open, high, low, close', 'Candle bullish lawan bearish', 'Corak candle reversal yang biasa'] },
+  { v: 'OXjr9gPZwbA', t: 'Support & Resistance', d: 'Kenal paras harga di mana pasaran selalu berhenti, melantun atau pecah.', c: ['Cara lukis paras support & resistance', 'Breakout lawan false breakout', 'Guna paras untuk entry & stop loss'] },
+  { v: 'N_0gyHq68nw', t: 'Oscillator & Divergence', d: 'Guna oscillator untuk nampak momentum lemah sebelum harga berpusing.', c: ['Overbought & oversold', 'Bullish & bearish divergence', 'Bila isyarat oscillator tak boleh dipercayai'] },
+  { v: 'Bphikjw1aiw', t: 'Trendline & Chart Pattern', d: 'Lukis trendline dengan betul dan kenal corak carta yang popular.', c: ['Cara lukis trendline yang sah', 'Corak continuation & reversal', 'Sasaran harga dari corak carta'] },
+  { v: 'inLzHgTDfPc', t: 'Analisis Fundamental', d: 'Faham apa yang gerakkan harga sawit – dari laporan MPOB hingga soya luar negara.', c: ['Laporan MPOB & data eksport kargo', 'Pengaruh soya, minyak mentah & ringgit', 'Cara baca berita tanpa terpengaruh emosi'] },
+  { v: 'Aok__3h4PV4', t: 'Spread Trading & Platform QST', d: 'Kenali kalendar spread dan cara guna platform QST untuk trading.', c: ['Konsep kalendar spread FCPO', 'Kelebihan spread: risiko & margin lebih rendah', 'Asas navigasi platform QST'] },
+  { v: 'EzQuP2__hg0', t: 'Volume Profile', d: 'Lihat di paras harga mana dagangan paling banyak berlaku.', c: ['Point of Control (POC)', 'Value area tinggi & rendah', 'Guna volume profile untuk sasaran & entry'] },
+  { v: 'ceV3nJA71Wo', t: 'ORB – Opening Range Breakout', d: 'Strategi intraday berdasarkan julat harga awal sesi pagi.', c: ['Cara tanda opening range', 'Syarat entry breakout', 'Stop loss, sasaran & bila elak trade'] },
+];
+r('/fcpo', async (_, q) => {
+  const d = await muat('fcpo') || {}, siap = new Set(d.selesai || []);
+  const N = FCPO_VIDEO.length, done = FCPO_VIDEO.filter(x => siap.has(x.v)).length;
+  // Video dibuka satu demi satu: hanya boleh tonton video yang semua video sebelumnya sudah selesai.
+  const pertamaBelum = FCPO_VIDEO.findIndex(x => !siap.has(x.v)), hadBuka = pertamaBelum < 0 ? N - 1 : pertamaBelum;
+  const iMinta = q.v ? Math.min(N - 1, Math.max(0, Number(q.v) - 1)) : hadBuka;
+  const i = Math.min(iMinta, hadBuka), V = FCPO_VIDEO[i], ok = siap.has(V.v);
+  if (iMinta > hadBuka) flash = `🔒 Selesaikan Tutorial ${hadBuka + 1} dahulu untuk buka tutorial seterusnya.`;
+  return { title: 'Ruang Belajar FCPO', back: '#/', cls: 'fcpo', body: `
+<div class="fc-hero">
+  <span class="pill">🌴 KHAS UNTUK KLIEN</span>
+  <h2>Selamat datang ke <b>Ruang Belajar FCPO</b></h2>
+  <p>Nak belajar FCPO di luar, yuran kelas biasanya <s>RM1,999 – RM5,999</s>. Di sini saya sediakan <b class="emas">PERCUMA</b> untuk klien saya.</p>
+  <div class="fc-prog"><div class="row1"><span>Kemajuan anda</span><b>${Math.round(done / N * 100)}% · ${done}/${N}</b></div><i><em style="width:${done / N * 100}%"></em></i></div>
+</div>
+<h3 class="fc-h">📚 Ebook FCPO</h3>
+<div class="fc-ebook">${FCPO_EBOOK.map(e => `<a href="#/fcpo/baca/${e.id}"><img src="fcpo/kulit-${e.id}.jpg" alt="${esc(e.t)}" loading="lazy"><b>${esc(e.t)}</b><small>${esc(e.s)}</small></a>`).join('')}</div>
+<h3 class="fc-h">🎬 Starter Kit FCPO · ${N} tutorial</h3>
+<div class="fc-video"><iframe src="https://www.youtube-nocookie.com/embed/${V.v}?rel=0&modestbranding=1&playsinline=1" title="${esc(V.t)}" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" allowfullscreen></iframe></div>
+<div class="card fc-tut">
+  <span class="fc-no">TUTORIAL ${String(i + 1).padStart(2, '0')}</span>
+  <h2>${esc(V.t)}</h2><p class="muted">${esc(V.d)}</p>
+  <ul class="fc-cek">${V.c.map(x => `<li>${esc(x)}</li>`).join('')}</ul>
+  ${ok ? '<button class="btn o" disabled>✓ Sudah selesai</button>' : `<button class="btn fc-siap" data-act="fcpoSiap" data-v="${V.v}" data-i="${i + 1}">✓ Tandakan Selesai</button>`}
+  <div class="two fc-nav">${i > 0 ? `<a class="btn o" href="#/fcpo?v=${i}">← Sebelum</a>` : '<button class="btn o" disabled>← Sebelum</button>'}
+    ${i < N - 1 && ok ? `<a class="btn o" href="#/fcpo?v=${i + 2}">Seterusnya →</a>` : `<button class="btn o" disabled>${i < N - 1 ? '🔒 Seterusnya' : 'Seterusnya →'}</button>`}</div>
+  ${!ok && i < N - 1 ? '<p class="tiny muted center" style="margin:8px 0 0">Tonton & tandakan selesai untuk buka tutorial seterusnya.</p>' : ''}
+</div>
+<div class="card"><h3>Semua tutorial</h3>${FCPO_VIDEO.map((x, j) => j > hadBuka
+  ? `<div class="fc-li kunci"><span>🔒</span><b>${esc(x.t)}</b><em></em></div>`
+  : `<a class="fc-li ${j === i ? 'on' : ''} ${siap.has(x.v) ? 'ok' : ''}" href="#/fcpo?v=${j + 1}"><span>${siap.has(x.v) ? '✓' : j + 1}</span><b>${esc(x.t)}</b><em>›</em></a>`).join('')}</div>
+<p class="tiny muted center">Untuk tujuan pendidikan sahaja, bukan nasihat pelaburan. Trading futures berisiko tinggi.</p>` };
+});
+ACTS.fcpoSiap = async ({ v, i }) => {
+  const d = await muat('fcpo') || {}, s0 = new Set(d.selesai || []);
+  if (s0.has(v)) return papar();
+  const tambah = true; s0.add(v);
+  await setDoc(dRef('fcpo'), { selesai: [...s0], updatedAt: serverTimestamp() });
+  const N = FCPO_VIDEO.length, idx = Number(i);
+  if (tambah && idx < N) { flash = `✓ Tutorial ${idx} selesai. Teruskan!`; go(`#/fcpo?v=${idx + 1}`); }
+  else { if (tambah) flash = '🎉 Tahniah! Semua tutorial selesai.'; papar(); }
+};
+r('/fcpo/baca/:id', ({ id }) => {
+  const e = FCPO_EBOOK.find(x => x.id === id); if (!e) return go('#/fcpo');
+  return { title: e.t, back: '#/fcpo', cls: 'pdfv', body: `
+<div class="pdf-alat"><span id="pdfHal">Memuatkan…</span><a class="chip" href="fcpo/fcpo-${id}.pdf" download>⬇ Muat turun</a></div>
+<div id="pdfMuka" class="pdf-muka"></div>`, after: () => bacaPdf(`fcpo/fcpo-${id}.pdf`) };
+});
+async function bacaPdf(url) {
+  const box = document.getElementById('pdfMuka'), hal = document.getElementById('pdfHal');
+  try {
+    const lib = await pdfjs(), d = await lib.getDocument(url).promise;
+    if (!document.body.contains(box)) return;
+    hal.textContent = `${d.numPages} muka surat`;
+    const lebar = Math.min(box.clientWidth || 360, 900), dpr = Math.min(2, window.devicePixelRatio || 1);
+    const lukis = async (c) => {
+      if (c.dataset.siap) return; c.dataset.siap = 1;
+      const pg = await d.getPage(Number(c.dataset.n)), v0 = pg.getViewport({ scale: 1 }), vp = pg.getViewport({ scale: lebar / v0.width * dpr });
+      c.width = vp.width; c.height = vp.height;
+      await pg.render({ canvasContext: c.getContext('2d'), viewport: vp }).promise;
+    };
+    const p1 = await d.getPage(1), r1 = p1.getViewport({ scale: 1 });
+    const io = new IntersectionObserver(es => es.forEach(x => { if (x.isIntersecting) lukis(x.target); }), { rootMargin: '600px' });
+    for (let n = 1; n <= d.numPages; n++) {
+      const c = document.createElement('canvas'); c.dataset.n = n;
+      c.style.aspectRatio = `${r1.width} / ${r1.height}`;
+      box.appendChild(c); io.observe(c);
+    }
+  } catch (err) { console.error(err); if (hal) hal.textContent = '⚠️ Ebook gagal dimuatkan. Cuba muat turun.'; }
 }

@@ -30,6 +30,9 @@ Menu klien: **Home | Premium Akses**. Halaman Premium mengandungi:
 Apps Kewangan Anda · Info Tax · Simpan Segala Resit · Tax Saya · Perlindungan Saya · **Kira DSR** · **Rancang Bebas Hutang (Snowball / Avalanche)**.
 - Data yang klien isi disimpan di `ut_premium/{IC}` – **hanya klien itu boleh baca** (agent / admin pun tidak).
 - Selepas kemas kini ini, **Publish semula `firestore.rules`** (ada blok `ut_premium` baru).
+- **Rancang Bebas Hutang** dikunci sehingga klien habis baca 2 ebook (Bola Salji Hutang & Runtuhan Faedah) – isi dalam `klien/ebook-hutang.js`.
+- **BELAJAR FCPO** (kad di Home): 3 ebook PDF dalam `klien/fcpo/` + 8 video playlist "Starterkit FCPO" (senarai dalam `FCPO_VIDEO`, `klien/premium.js`). Kemajuan disimpan per klien.
+  Nota: fail PDF di GitHub Pages boleh dibuka sesiapa yang tahu alamat penuhnya.
 - Gaya diambil dari apps Ebook: jika `ebook/style.css` berubah, jalankan `node alat/bina-premium-css.mjs`.
 
 ## Ujian
