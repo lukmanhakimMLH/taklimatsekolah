@@ -181,6 +181,11 @@ function lukisApp() {
       <a href="#/" class="on"><span class="ic">🏠</span>Home</a>
       <a href="#/premium" class="pa"><span class="ic">⭐</span>Premium Akses</a>
     </nav>
+    <a class="fcpo-kad" href="#/fcpo">
+      <span class="ik">🌴</span>
+      <span class="tx"><small>RUANG BELAJAR</small><b>BELAJAR FCPO</b><span class="hg"><s>RM1,999</s> <em>PERCUMA</em></span></span>
+      <span class="ra">›</span>
+    </a>
     <section>${home()}</section>
   </main>`;
 }

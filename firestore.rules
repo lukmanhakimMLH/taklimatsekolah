@@ -337,11 +337,11 @@ service cloud.firestore {
       allow get: if utIcOk(ic);
       allow write: if utAdmin() && utIcOk(ic);
     }
-    // ---- PREMIUM AKSES klien (Tax Saya, Perlindungan, DSR, Pelan Hutang, Resit) – KLIEN SENDIRI SAHAJA ----
+    // ---- PREMIUM AKSES klien (Tax Saya, Perlindungan, DSR, Pelan Hutang, Ebook, FCPO, Resit) – KLIEN SENDIRI SAHAJA ----
     // Dikunci ikut No. IC (bukan uid) supaya data kekal selepas agent reset kata laluan. Admin tidak boleh baca.
     match /ut_premium/{ic}/data/{jenis} {
       allow read, delete: if utPemilik(ic);
-      allow create, update: if utPemilik(ic) && jenis in ['tax', 'lindung', 'dsr', 'hutang']
+      allow create, update: if utPemilik(ic) && jenis in ['tax', 'lindung', 'dsr', 'hutang', 'ebook', 'fcpo']
         && request.resource.data.keys().size() < 40;
     }
     match /ut_premium/{ic}/resit/{id} {

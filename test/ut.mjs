@@ -16,7 +16,7 @@ const SHOTS = process.env.SHOTS || '';
 let n = 0;
 const ok = m => console.log(`  ✓ ${++n}. ${m}`);
 
-const MIME = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.webmanifest': 'application/json', '.png': 'image/png', '.svg': 'image/svg+xml' };
+const MIME = { '.pdf': 'application/pdf', '.jpg': 'image/jpeg', '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.webmanifest': 'application/json', '.png': 'image/png', '.svg': 'image/svg+xml' };
 const server = http.createServer((req, res) => {
   const f = path.join(ROOT, decodeURIComponent(req.url.split('?')[0]).replace(/\/$/, '/index.html'));
   if (!f.startsWith(ROOT) || !fs.existsSync(f)) { res.writeHead(404); return res.end(); }
@@ -118,12 +118,13 @@ try {
   assert.equal(await K.locator('text=Agent anda').count(), 0);
   await K.click('nav.menu a.pa'); await K.waitForSelector('.pv .bt-dsr');
   const kad = await K.locator('.pv .bt b').allTextContents();
-  assert.deepEqual(kad, ['PREMIUM AKSES', 'Apps Kewangan Anda', 'Info Tax', 'Simpan Segala Resit Di Sini', 'Tax Saya', 'Perlindungan Saya', 'Kira DSR', 'Rancang Bebas Hutang']);
+  assert.deepEqual(kad, ['PREMIUM AKSES', 'Apps Kewangan Anda', 'Info Tax', 'Simpan Segala Resit Di Sini', 'Tax Saya', 'Perlindungan Saya', 'Kira DSR', 'Ebook: Bola Salji Hutang', 'Ebook: Runtuhan Faedah', 'Rancang Bebas Hutang']);
+  assert.match(await K.locator('.pv .bt-hutang').textContent(), /🔒/);
   for (const t of ['Pencen', 'Ajak Rakan', 'Buku Digital']) assert.equal(await K.locator(`.pv :text("${t}")`).count(), 0, t);
   assert.ok(!(await K.locator('header').isVisible()));
   if (SHOTS) await K.screenshot({ path: path.join(SHOTS, 'klien-premium.png'), fullPage: true });
   await K.click('.pv-top .bk'); await K.waitForSelector('.fund');
-  ok('Menu Home | Premium Akses; halaman Premium: 7 kad (tiada Pencen / Ajak Rakan / Buku Digital), butang kembali');
+  ok('Menu Home | Premium Akses; halaman Premium: kad lengkap + 2 ebook (tiada Pencen / Ajak Rakan / Buku Digital), butang kembali');
 
   // 4b. Kira DSR
   await K.goto('/klien/?emu#/dsr'); await K.waitForSelector('form[data-dsr]');
@@ -151,7 +152,24 @@ try {
   if (SHOTS) await K.screenshot({ path: path.join(SHOTS, 'klien-dsr.png'), fullPage: true });
   ok('Kira DSR: potongan KWSP / PERKESO / SIP diisi sendiri, amaran OT, kad kredit 5%, DSR 22.8% (Sihat) → 43.5% selepas pinjaman baru; disimpan');
 
-  // 4c. Rancang Bebas Hutang (dari DSR)
+  // 4c. Rancang Bebas Hutang dikunci sehingga 2 ebook dibaca
+  await K.click('[data-act=keHutang]'); await K.waitForSelector('.kunci-h');
+  assert.equal(await K.locator('form[data-hutang]').count(), 0);
+  for (const [id, n] of [['snowball', 9], ['avalanche', 9]]) {
+    await K.click(`.eb-pil[href="#/ebook/${id}"]`); await K.waitForSelector('.eb-muka');
+    for (let m = 1; m < n; m++) { await K.click('.eb-nav a.btn:not(.o)'); await K.waitForSelector(`.eb-atas:has-text("${m + 1} / ${n}")`); }
+    if (SHOTS && id === 'snowball') await K.screenshot({ path: path.join(SHOTS, 'klien-ebook-akhir.png'), fullPage: true });
+    await K.click('[data-act=habisBaca]');
+    if (id === 'snowball') { await K.waitForSelector('.flash:has-text("Satu lagi")'); await K.goto('/klien/?emu#/hutang'); await K.waitForSelector('.eb-pil.siap'); }
+  }
+  await K.waitForSelector('.flash:has-text("Rancang Bebas Hutang kini terbuka")');
+  await K.waitForSelector('form[data-hutang]');
+  const ebDoc = (await get(`ut_premium/${IC}/data/ebook`)).body.fields;
+  assert.ok(ebDoc.snowball.booleanValue && ebDoc.avalanche.booleanValue);
+  ok('Rancang Bebas Hutang dikunci → baca Ebook Snowball (9 muka) & Avalanche (9 muka) → dibuka');
+
+  // 4c2. Rancang Bebas Hutang (dari DSR)
+  await K.goto('/klien/?emu#/dsr'); await K.waitForSelector('form[data-dsr]');
   await K.click('[data-act=keHutang]'); await K.waitForSelector('form[data-hutang]');
   assert.equal(await K.locator('.hrow').count(), 2);
   const h0 = K.locator('.hrow').nth(0), h1 = K.locator('.hrow').nth(1);
@@ -198,6 +216,28 @@ try {
     assert.doesNotMatch(await K.locator('.pv').textContent(), /penjawat awam|berpencen|ANGKASA/i, pg);
   }
   ok('Tax Saya (KWSP had RM4,000), Perlindungan Saya, Simpan Resit (upload) & Info Tax berfungsi; tiada kandungan penjawat awam');
+
+  // 4d2. Ruang Belajar FCPO
+  await K.goto('/klien/?emu'); await K.waitForSelector('.fcpo-kad');
+  assert.match(await K.locator('.fcpo-kad').textContent(), /BELAJAR FCPO[\s\S]*RM1,999[\s\S]*PERCUMA/);
+  const yKad = (await K.locator('.fcpo-kad').boundingBox()).y, yFund = (await K.locator('.kpis').boundingBox()).y;
+  assert.ok(yKad < yFund, 'kad FCPO sebelum portfolio');
+  await K.click('.fcpo-kad'); await K.waitForSelector('.fc-hero');
+  assert.match(await K.locator('.fc-hero').textContent(), /Selamat datang ke Ruang Belajar FCPO[\s\S]*RM1,999 – RM5,999[\s\S]*PERCUMA/);
+  assert.equal(await K.locator('.fc-ebook a').count(), 3);
+  assert.equal(await K.locator('.fc-li').count(), 8);
+  assert.match(await K.locator('.fc-video iframe').getAttribute('src'), /embed\/oz62121uUgQ/);
+  assert.match(await K.locator('.fc-prog').textContent(), /0\/8/);
+  if (SHOTS) await K.screenshot({ path: path.join(SHOTS, 'klien-fcpo.png'), fullPage: true });
+  await K.click('[data-act=fcpoSiap]');
+  await K.waitForSelector('.fc-no:text("TUTORIAL 02")');
+  assert.match(await K.locator('.fc-prog').textContent(), /1\/8/);
+  assert.match(await K.locator('.fc-video iframe').getAttribute('src'), /embed\/OXjr9gPZwbA/);
+  const fcDoc = (await get(`ut_premium/${IC}/data/fcpo`)).body.fields;
+  assert.equal(fcDoc.selesai.arrayValue.values[0].stringValue, 'oz62121uUgQ');
+  await K.click('.fc-ebook a >> nth=0'); await K.waitForSelector('.pdf-alat');
+  const pdf = await K.request.get('/klien/fcpo/fcpo-pemula.pdf'); assert.equal(pdf.status(), 200);
+  ok('Kad BELAJAR FCPO (RM1,999 → PERCUMA) sebelum portfolio; 3 ebook, 8 tutorial video, Tandakan Selesai → kemajuan 1/8 disimpan');
 
   // 4e. Data premium: klien sahaja (agent / orang lain tidak boleh baca)
   const tokAgent = (await signIn('agent@contoh.my', 'rahsia123')).idToken;

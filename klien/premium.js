@@ -6,6 +6,7 @@ import {
 } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
 import * as TAX from '../ebook/tax.js';
 import * as K from './kira-hutang.js';
+import { EBOOK_HUTANG } from './ebook-hutang.js';
 
 // Apps klien untuk pekerja SWASTA (mencarum KWSP): teks pelepasan penjawat awam ditukar.
 const UBAH_PEL = {
@@ -120,8 +121,11 @@ const BUTANG = [
   { id: 'taxsaya', ikon: '🧮', tajuk: 'Tax Saya', sub: 'Kira cukai & rekod resit anda', href: '#/tax-saya', lebar: true },
   { id: 'lindung', ikon: '🛡️', tajuk: 'Perlindungan Saya', sub: 'Jurang perlindungan keluarga', href: '#/perlindungan' },
   { id: 'dsr', ikon: '📊', tajuk: 'Kira DSR', sub: 'Nisbah hutang & kelayakan pinjaman', href: '#/dsr' },
+  { id: 'ebsnow', ikon: '📘', tajuk: 'Ebook: Bola Salji Hutang', sub: 'Kaedah Snowball', href: '#/ebook/snowball' },
+  { id: 'ebaval', ikon: '📙', tajuk: 'Ebook: Runtuhan Faedah', sub: 'Kaedah Avalanche', href: '#/ebook/avalanche' },
   { id: 'hutang', ikon: '❄️', tajuk: 'Rancang Bebas Hutang', sub: 'Snowball & Avalanche – bila hutang habis', href: '#/hutang', lebar: true },
 ];
+const sudahBaca = e => !!(e?.snowball && e?.avalanche);
 const butangHtml = b => `<a class="bt bt-${b.id}" href="${b.href}"><span class="ri">${b.ikon}</span><span class="tx"><b>${esc(b.tajuk)}</b><span class="s">${esc(b.sub)}</span></span><span class="ra">›</span></a>`;
 function susunButang(list) {
   const out = []; let pasang = [];
@@ -129,10 +133,16 @@ function susunButang(list) {
   list.forEach(b => { if (b.lebar) { tutup(); out.push(`<div class="btg satu">${butangHtml(b)}</div>`); } else pasang.push(b); });
   tutup(); return out.join('');
 }
-r('/premium', () => ({ title: 'Premium Akses', back: '#/', body: `
+r('/premium', async () => {
+  const eb = await muat('ebook') || {};
+  const B = BUTANG.map(b => b.id === 'ebsnow' ? { ...b, sub: eb.snowball ? '✅ Sudah dibaca' : 'Kaedah Snowball · wajib baca' }
+    : b.id === 'ebaval' ? { ...b, sub: eb.avalanche ? '✅ Sudah dibaca' : 'Kaedah Avalanche · wajib baca' }
+    : b.id === 'hutang' && !sudahBaca(eb) ? { ...b, ikon: '🔒', sub: 'Baca kedua-dua ebook di atas untuk buka' } : b);
+  return { title: 'Premium Akses', back: '#/', body: `
 <div class="btg satu"><div class="bt bt-pakses"><span class="ri">⭐</span><span class="tx"><b>PREMIUM AKSES</b><span class="s">✅ Akses penuh – klien Bijak Kewangan</span></span><span class="ra">✓</span></div></div>
-${susunButang(BUTANG)}
-<p class="tiny muted center">Maklumat yang anda isi di sini hanya boleh dilihat oleh anda.</p>` }));
+${susunButang(B)}
+<p class="tiny muted center">Maklumat yang anda isi di sini hanya boleh dilihat oleh anda.</p>` };
+});
 
 // ---------------- APPS KEWANGAN ANDA ----------------
 r('/rancang', () => ({ title: 'Apps Kewangan Anda', cls: 'penuh', body: `<iframe class="rframe" src="${esc(RANCANG + '?nama=' + encodeURIComponent(C.nama))}" title="Rancang Kewangan"></iframe>` }));
@@ -629,6 +639,12 @@ function bacaHutang(f) {
 }
 function lukisBarisHutang(f, ubah) { if (ubah) { const d = bacaHutang(f); f.querySelector('#hrows').innerHTML = d.hutang.map(barisHutang).join(''); } }
 r('/hutang', async () => {
+  const eb = await muat('ebook') || {};
+  if (!sudahBaca(eb)) return { title: 'Rancang Bebas Hutang', body: `
+<div class="card kunci-h"><div class="gembok">🔒</div><h2>Baca 2 ebook dahulu</h2>
+  <p class="small">Sebelum merancang, faham dahulu dua kaedah langsai hutang. Setiap ebook ± 5 minit.</p>
+  ${Object.values(EBOOK_HUTANG).map(e => `<a class="eb-pil ${eb[e.id] ? 'siap' : ''}" href="#/ebook/${e.id}" style="--c:${e.warna}"><span>${e.ikon}</span><b>${esc(e.tajuk)}<small>${esc(e.sub)}</small></b><em>${eb[e.id] ? '✅' : 'Baca ›'}</em></a>`).join('')}
+</div>` };
   const p = await muat('hutang') || {};
   pilihKaedah = p.kaedah === 'snowball' ? 'snowball' : 'avalanche';
   const hs = p.hutang?.length ? p.hutang : [{}, {}];
@@ -701,4 +717,112 @@ function lukisHutang(f) {
     <div class="scroll"><table class="tb jd"><tr class="hd"><td>Bulan</td>${X.hutang.map(h => `<td>${esc(h.nama)}</td>`).join('')}<td>Baki</td></tr>
     ${X.jadual.slice(0, 120).map(b => `<tr><td>${K.labelBulan(b.bulan)}</td>${X.hutang.map(h => `<td>${b.bayar[h.i] ? rm0(b.bayar[h.i]) : '–'}</td>`).join('')}<td>${rm0(Object.values(b.baki).reduce((a, x) => a + x, 0))}</td></tr>`).join('')}
     </table></div>${X.jadual.length > 120 ? '<p class="tiny muted">10 tahun pertama ditunjukkan.</p>' : ''}</details>`;
+}
+
+
+// ================= EBOOK SNOWBALL / AVALANCHE (pembaca muka demi muka) =================
+r('/ebook/:id', async ({ id }, q) => {
+  const e = EBOOK_HUTANG[id]; if (!e) return go('#/premium');
+  const n = e.muka.length, m = Math.min(n, Math.max(1, Number(q.m) || 1)), mk = e.muka[m - 1];
+  const eb = m === n ? await muat('ebook') || {} : {};
+  return { title: e.tajuk, back: '#/premium', cls: 'ebk', body: `
+<div class="eb" style="--eb:${e.warna};--eb2:${e.warna2}">
+  <div class="eb-atas"><span>${e.ikon} ${esc(e.tajuk)}</span><span>${m} / ${n}</span></div>
+  <div class="eb-prog"><i style="width:${m / n * 100}%"></i></div>
+  ${m === 1 ? `<div class="eb-kulit"><span class="ik">${e.ikon}</span><small>EBOOK ${id === 'snowball' ? '1' : '2'} · BIJAK KEWANGAN</small><h1>${esc(e.tajuk)}</h1><p>${esc(e.sub)}</p></div>` : ''}
+  <article class="eb-muka"><div class="eb-no">${String(m).padStart(2, '0')}</div><h2>${esc(mk.t)}</h2>${mk.h}</article>
+  <div class="eb-nav">
+    ${m > 1 ? `<a class="btn o" href="#/ebook/${id}?m=${m - 1}">← Sebelum</a>` : '<span></span>'}
+    ${m < n ? `<a class="btn" href="#/ebook/${id}?m=${m + 1}">Seterusnya →</a>`
+      : `<button class="btn gold" data-act="habisBaca" data-id="${id}">${eb[id] ? '✅ Sudah dibaca – kembali' : 'Saya dah habis baca ✓'}</button>`}
+  </div>
+</div>` };
+});
+ACTS.habisBaca = async ({ id }) => {
+  const eb = { ...(await muat('ebook') || {}), [id]: true };
+  delete eb.updatedAt;
+  await setDoc(dRef('ebook'), { ...eb, updatedAt: serverTimestamp() });
+  if (sudahBaca(eb)) { flash = '🔓 Tahniah! Rancang Bebas Hutang kini terbuka.'; go('#/hutang'); }
+  else { const lain = id === 'snowball' ? 'avalanche' : 'snowball'; flash = `✅ Selesai. Satu lagi: ${EBOOK_HUTANG[lain].tajuk}.`; go('#/premium'); }
+};
+ACTS.kuiz = (_, el) => el.classList.add('buka');
+
+// ================= RUANG BELAJAR FCPO =================
+const FCPO_EBOOK = [
+  { id: 'pemula', t: 'FCPO Untuk Pemula', s: '18 bab · asas, modal, kos & buka akaun' },
+  { id: 'advance', t: 'FCPO Advance', s: 'Indikator, backtest & psikologi' },
+  { id: 'claude', t: 'FCPO x Claude', s: 'Trading FCPO dengan AI' },
+];
+const FCPO_VIDEO = [
+  { v: 'oz62121uUgQ', t: 'Asas Candlestick', d: 'Belajar baca setiap batang candle – siapa yang menang, pembeli atau penjual.', c: ['Struktur candle: open, high, low, close', 'Candle bullish lawan bearish', 'Corak candle reversal yang biasa'] },
+  { v: 'OXjr9gPZwbA', t: 'Support & Resistance', d: 'Kenal paras harga di mana pasaran selalu berhenti, melantun atau pecah.', c: ['Cara lukis paras support & resistance', 'Breakout lawan false breakout', 'Guna paras untuk entry & stop loss'] },
+  { v: 'N_0gyHq68nw', t: 'Oscillator & Divergence', d: 'Guna oscillator untuk nampak momentum lemah sebelum harga berpusing.', c: ['Overbought & oversold', 'Bullish & bearish divergence', 'Bila isyarat oscillator tak boleh dipercayai'] },
+  { v: 'Bphikjw1aiw', t: 'Trendline & Chart Pattern', d: 'Lukis trendline dengan betul dan kenal corak carta yang popular.', c: ['Cara lukis trendline yang sah', 'Corak continuation & reversal', 'Sasaran harga dari corak carta'] },
+  { v: 'inLzHgTDfPc', t: 'Analisis Fundamental', d: 'Faham apa yang gerakkan harga sawit – dari laporan MPOB hingga soya luar negara.', c: ['Laporan MPOB & data eksport kargo', 'Pengaruh soya, minyak mentah & ringgit', 'Cara baca berita tanpa terpengaruh emosi'] },
+  { v: 'Aok__3h4PV4', t: 'Spread Trading & Platform QST', d: 'Kenali kalendar spread dan cara guna platform QST untuk trading.', c: ['Konsep kalendar spread FCPO', 'Kelebihan spread: risiko & margin lebih rendah', 'Asas navigasi platform QST'] },
+  { v: 'EzQuP2__hg0', t: 'Volume Profile', d: 'Lihat di paras harga mana dagangan paling banyak berlaku.', c: ['Point of Control (POC)', 'Value area tinggi & rendah', 'Guna volume profile untuk sasaran & entry'] },
+  { v: 'ceV3nJA71Wo', t: 'ORB – Opening Range Breakout', d: 'Strategi intraday berdasarkan julat harga awal sesi pagi.', c: ['Cara tanda opening range', 'Syarat entry breakout', 'Stop loss, sasaran & bila elak trade'] },
+];
+r('/fcpo', async (_, q) => {
+  const d = await muat('fcpo') || {}, siap = new Set(d.selesai || []);
+  const N = FCPO_VIDEO.length, done = FCPO_VIDEO.filter(x => siap.has(x.v)).length;
+  const iAuto = Math.max(0, FCPO_VIDEO.findIndex(x => !siap.has(x.v)));
+  const i = q.v ? Math.min(N - 1, Math.max(0, Number(q.v) - 1)) : iAuto, V = FCPO_VIDEO[i], ok = siap.has(V.v);
+  return { title: 'Ruang Belajar FCPO', back: '#/', cls: 'fcpo', body: `
+<div class="fc-hero">
+  <span class="pill">🌴 KHAS UNTUK KLIEN</span>
+  <h2>Selamat datang ke <b>Ruang Belajar FCPO</b></h2>
+  <p>Nak belajar FCPO di luar, yuran kelas biasanya <s>RM1,999 – RM5,999</s>. Di sini saya sediakan <b class="emas">PERCUMA</b> untuk klien saya.</p>
+  <div class="fc-prog"><div class="row1"><span>Kemajuan anda</span><b>${Math.round(done / N * 100)}% · ${done}/${N}</b></div><i><em style="width:${done / N * 100}%"></em></i></div>
+</div>
+<h3 class="fc-h">📚 Ebook FCPO</h3>
+<div class="fc-ebook">${FCPO_EBOOK.map(e => `<a href="#/fcpo/baca/${e.id}"><img src="fcpo/kulit-${e.id}.jpg" alt="${esc(e.t)}" loading="lazy"><b>${esc(e.t)}</b><small>${esc(e.s)}</small></a>`).join('')}</div>
+<h3 class="fc-h">🎬 Starter Kit FCPO · ${N} tutorial</h3>
+<div class="fc-video"><iframe src="https://www.youtube-nocookie.com/embed/${V.v}?rel=0&modestbranding=1&playsinline=1" title="${esc(V.t)}" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" allowfullscreen></iframe></div>
+<div class="card fc-tut">
+  <span class="fc-no">TUTORIAL ${String(i + 1).padStart(2, '0')}</span>
+  <h2>${esc(V.t)}</h2><p class="muted">${esc(V.d)}</p>
+  <ul class="fc-cek">${V.c.map(x => `<li>${esc(x)}</li>`).join('')}</ul>
+  <button class="btn ${ok ? 'o' : 'fc-siap'}" data-act="fcpoSiap" data-v="${V.v}" data-i="${i + 1}">${ok ? '✓ Sudah selesai (tekan untuk batal)' : '✓ Tandakan Selesai'}</button>
+  <div class="two fc-nav">${i > 0 ? `<a class="btn o" href="#/fcpo?v=${i}">← Sebelum</a>` : '<button class="btn o" disabled>← Sebelum</button>'}
+    ${i < N - 1 ? `<a class="btn o" href="#/fcpo?v=${i + 2}">Seterusnya →</a>` : '<button class="btn o" disabled>Seterusnya →</button>'}</div>
+</div>
+<div class="card"><h3>Semua tutorial</h3>${FCPO_VIDEO.map((x, j) => `<a class="fc-li ${j === i ? 'on' : ''} ${siap.has(x.v) ? 'ok' : ''}" href="#/fcpo?v=${j + 1}"><span>${siap.has(x.v) ? '✓' : j + 1}</span><b>${esc(x.t)}</b><em>›</em></a>`).join('')}</div>
+<p class="tiny muted center">Untuk tujuan pendidikan sahaja, bukan nasihat pelaburan. Trading futures berisiko tinggi.</p>` };
+});
+ACTS.fcpoSiap = async ({ v, i }) => {
+  const d = await muat('fcpo') || {}, s0 = new Set(d.selesai || []);
+  const tambah = !s0.has(v); tambah ? s0.add(v) : s0.delete(v);
+  await setDoc(dRef('fcpo'), { selesai: [...s0], updatedAt: serverTimestamp() });
+  const N = FCPO_VIDEO.length, idx = Number(i);
+  if (tambah && idx < N) { flash = `✓ Tutorial ${idx} selesai. Teruskan!`; go(`#/fcpo?v=${idx + 1}`); }
+  else { if (tambah) flash = '🎉 Tahniah! Semua tutorial selesai.'; papar(); }
+};
+r('/fcpo/baca/:id', ({ id }) => {
+  const e = FCPO_EBOOK.find(x => x.id === id); if (!e) return go('#/fcpo');
+  return { title: e.t, back: '#/fcpo', cls: 'pdfv', body: `
+<div class="pdf-alat"><span id="pdfHal">Memuatkan…</span><a class="chip" href="fcpo/fcpo-${id}.pdf" download>⬇ Muat turun</a></div>
+<div id="pdfMuka" class="pdf-muka"></div>`, after: () => bacaPdf(`fcpo/fcpo-${id}.pdf`) };
+});
+async function bacaPdf(url) {
+  const box = document.getElementById('pdfMuka'), hal = document.getElementById('pdfHal');
+  try {
+    const lib = await pdfjs(), d = await lib.getDocument(url).promise;
+    if (!document.body.contains(box)) return;
+    hal.textContent = `${d.numPages} muka surat`;
+    const lebar = Math.min(box.clientWidth || 360, 900), dpr = Math.min(2, window.devicePixelRatio || 1);
+    const lukis = async (c) => {
+      if (c.dataset.siap) return; c.dataset.siap = 1;
+      const pg = await d.getPage(Number(c.dataset.n)), v0 = pg.getViewport({ scale: 1 }), vp = pg.getViewport({ scale: lebar / v0.width * dpr });
+      c.width = vp.width; c.height = vp.height;
+      await pg.render({ canvasContext: c.getContext('2d'), viewport: vp }).promise;
+    };
+    const p1 = await d.getPage(1), r1 = p1.getViewport({ scale: 1 });
+    const io = new IntersectionObserver(es => es.forEach(x => { if (x.isIntersecting) lukis(x.target); }), { rootMargin: '600px' });
+    for (let n = 1; n <= d.numPages; n++) {
+      const c = document.createElement('canvas'); c.dataset.n = n;
+      c.style.aspectRatio = `${r1.width} / ${r1.height}`;
+      box.appendChild(c); io.observe(c);
+    }
+  } catch (err) { console.error(err); if (hal) hal.textContent = '⚠️ Ebook gagal dimuatkan. Cuba muat turun.'; }
 }
