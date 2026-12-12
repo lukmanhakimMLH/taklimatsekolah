@@ -100,3 +100,15 @@ Ebook Percuma → Polisi Takaful FWD → **⭐ Premium Akses** (status akses / p
 cd test && npm install && npm run test:ebook
 ```
 17 senario: admin pertama, muat naik PDF, daftar peserta, IC berganda, peraturan keselamatan, mesej kunci, semakan gaji, SPEKAR, laporan SPEKAR, CBM, baca ebook, bayar RM999, tamat 1 tahun, klien takaful, peranan penceramah, akaun Firebase sedia ada.
+
+## Bebas Hutang: Ebook Snowball & Avalanche + Rancang Bebas Hutang (premium)
+- Papan utama: selepas **Buku Digital Premium** ada 2 kotak ebook: ❄️ **Bola Salji Hutang** (Snowball) dan ⛰️ **Runtuhan Faedah** (Avalanche). Kandungan disesuaikan untuk penjawat awam: koperasi melalui potongan ANGKASA, gaji bersih 40%, rebat (ibra') bila langsai awal, pinjaman overlap, BKK / bonus.
+- Di bawahnya ada **Rancang Bebas Hutang**. Kalkulator ini terbuka selepas KEDUA-DUA ebook ditanda "Saya dah habis baca".
+- Dalam kalkulator ada **video kartun cara guna** (7 babak, kapsyen, suara Bahasa Melayu jika peranti ada suara ms/id). Video ini animasi dalam apps, tanpa fail video.
+- Butang **📥 Isi dari semakan saya** memasukkan:
+  - pinjaman SPEKAR (baki = ansuran × bulan berbaki, kadar 0%);
+  - pinjaman CBM, kecuali pinjaman rumah, akaun penjamin, dan koperasi yang sudah ada dalam SPEKAR;
+  - kad kredit, PayLater dan kereta daripada Semakan Gaji.
+- Kalkulator membandingkan bayar minimum, Snowball dan Avalanche. Kadar flat ditukar kepada kadar sebenar (2N × flat ÷ (N+1)).
+- Data disimpan dalam `eb_hutang/{uid}` dan hanya pemilik boleh baca. **Publish `firestore.rules` terkini.**
+- Premium Akses: baris bawah kini "Khas untuk client takaful saya", dan status akses dipaparkan sebagai baris kedua.

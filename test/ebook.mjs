@@ -627,6 +627,71 @@ try {
   assert.match(await E.locator('.mbox').textContent(), /Pencen Saya/);
   ok('Pencen Saya: lantik 2025, gaji RM4,000 → 301 bulan, pencen RM2,007, ganjaran RM90,300, GCR RM22,500; banding 55/58/60; bersara pilihan (mula 55, syarat 10 tahun); bukan skim pencen; dikunci akaun percuma');
 
+  // 24. Bebas Hutang: ebook Snowball & Avalanche → kalkulator (dikunci sehingga 2 ebook dibaca) + video kartun + isi dari semakan
+  const smK = (await get('eb_semakan/800315014322')).body.fields;
+  await patch('eb_semakan/900202031234', { kadKredit: { integerValue: 200 }, payLater: { integerValue: 150 }, spekar: smK.spekar, cbm: smK.cbm });
+  await P.goto(URL0 + '#/'); await P.reload(); await P.waitForSelector('.btg:has(.bt-snowball):has(.bt-avalanche)');
+  const pak = await P.locator('.bt-pakses').textContent();
+  assert.match(pak, /Khas untuk client takaful saya/); assert.match(pak, /Klien Takaful – akses tanpa had/);
+  assert.equal(await P.locator('.btg.satu .bt-bebashutang').count(), 1);
+  await P.click('.bt-bebashutang'); await P.waitForSelector('.kunci-h');
+  assert.equal(await P.locator('.eb-pil').count(), 2); assert.equal(await P.locator('#vid').count(), 0);
+  await P.click('.eb-pil >> nth=0'); await P.waitForSelector('.eb-kulit');
+  assert.match(await P.locator('.eb-muka').textContent(), /Cikgu Aina/);
+  await P.click('a:has-text("Seterusnya")'); await P.waitForSelector('.eb-muka h2:has-text("Gaji bersih 40%")');
+  await shot(P, 'eb-26-ebook-snowball');
+  await P.goto(URL0 + '#/ebook-hutang/snowball?m=10'); await P.waitForSelector('[data-act=habisBacaH]');
+  await P.click('.eb-kuiz p >> nth=0'); assert.equal(await P.locator('.eb-kuiz span.buka').count(), 1);
+  await P.click('[data-act=habisBacaH]'); await P.waitForSelector('.flash:has-text("Satu lagi: Runtuhan Faedah")');
+  await P.goto(URL0 + '#/ebook-hutang/avalanche?m=9'); await P.waitForSelector('[data-act=habisBacaH]');
+  await P.click('[data-act=habisBacaH]'); await P.waitForSelector('.flash:has-text("Rancang Bebas Hutang kini terbuka")');
+  // video kartun sebelum isi
+  await P.waitForSelector('#vid .vid-play'); assert.equal(await P.locator('#vid .sc').count(), 7);
+  assert.ok(await P.evaluate(() => document.getElementById('vid').getBoundingClientRect().top < document.querySelector('form[data-hutang]').getBoundingClientRect().top), 'video di atas borang');
+  await P.click('#vid .vid-play'); await P.waitForSelector('#vid.main');
+  await P.click('[data-act=vidLangkah][data-d="1"]'); await P.waitForTimeout(2600);
+  assert.match(await P.locator('.vid-cap').textContent(), /Langkah satu: sediakan dokumen/);
+  assert.equal(await P.locator('#vid .sc.on').count(), 1);
+  await shot(P, 'eb-27-video');
+  await P.click('#vid .pp'); assert.match(await P.locator('#vid .pp').textContent(), /Sambung/);
+  // kalkulator: contoh Cikgu Aina
+  const H = [['PayLater', 600, 100, 0], ['Kad kredit', 3000, 150, 18], ['PTPTN', 9000, 150, 1], ['Koperasi', 12000, 300, 8]];
+  await P.click('[data-act=tambahHutang]'); await P.click('[data-act=tambahHutang]');
+  for (const [i, [nm, b, m, k]] of H.entries()) {
+    const r0 = P.locator('.hrow').nth(i);
+    await r0.locator('[name=nama]').fill(nm); await r0.locator('[name=baki]').fill(String(b)); await r0.locator('[name=minimum]').fill(String(m)); await r0.locator('[name=kadar]').fill(String(k));
+  }
+  await P.fill('#h-lebih', '200');
+  let hh = await P.locator('#huthasil').textContent();
+  assert.match(hh, /5 thn 2 bln/); assert.match(hh, /2 thn 6 bln/); assert.match(hh, /RM2,834/); assert.match(hh, /RM1,949/); assert.match(hh, /RM1,537/);
+  await P.click('[data-act=kaedah][data-k=snowball]');
+  assert.match(await P.locator('.susun li').first().textContent(), /PayLater.*bulan ke-2/s);
+  await P.waitForSelector('#hsimpan:has-text("Disimpan")'); await P.waitForTimeout(900);
+  await shot(P, 'eb-28-kalkulator');
+  let hd = (await get(`eb_hutang/${tP.localId}`, bearer(tP))).body.fields;
+  assert.equal(hd.kaedah.stringValue, 'snowball'); assert.equal(hd.hutang.arrayValue.values.length, 4); assert.equal(hd.baca.mapValue.fields.avalanche.booleanValue, true);
+  assert.equal((await get(`eb_hutang/${tP.localId}`, bearer(tC))).status, 403);
+  // kadar flat → kadar sebenar
+  await P.locator('.hrow').nth(3).locator('[name=jenisKadar]').selectOption('flat');
+  await P.locator('.hrow').nth(3).locator('[name=kadar]').fill('4.5'); await P.locator('.hrow').nth(3).locator('[name=tempoh]').fill('5');
+  assert.match(await P.locator('.hrow').nth(3).locator('.kef').textContent(), /8\.85%/);
+  // isi dari semakan (SPEKAR + CBM + Semakan Gaji)
+  await P.click('[data-act=isiHutangSemakan]'); await P.waitForSelector('.flash:has-text("dimasukkan dari semakan")');
+  const nRow = await P.locator('.hrow').count(); assert.equal(nRow, 6, 'tambah 2 pinjaman SPEKAR; koperasi CBM (sudah dlm SPEKAR), rumah & kad/PayLater sedia ada tidak ditambah');
+  assert.equal(await P.locator('.hrow:has(.sumber:has-text("Dari SPEKAR"))').count(), 2);
+  assert.ok(await P.locator('.hrow:has([value=PayLater]) .sumber').count() === 0, 'PayLater sedia ada tidak ditindih');
+  assert.equal(await P.locator('.isi-sm').count(), 0);
+  await shot(P, 'eb-29-isi-semakan');
+  await P.waitForSelector('#hsimpan:has-text("Disimpan")'); await P.waitForTimeout(900);
+  hd = (await get(`eb_hutang/${tP.localId}`, bearer(tP))).body.fields;
+  assert.equal(hd.hutang.arrayValue.values.length, nRow);
+  // akaun percuma dikunci
+  await E.goto(URL0 + '#/'); await E.reload(); await E.waitForSelector('.bt-snowball.kunci'); await E.click('.bt-snowball');
+  assert.match(await E.locator('.mbox').textContent(), /Bola Salji Hutang/);
+  await E.goto(URL0 + '#/hutang'); await E.waitForSelector('.mbox:has-text("Rancang Bebas Hutang")');
+  assert.equal(await E.locator('form[data-hutang]').count(), 0);
+  ok('Bebas Hutang: Premium Akses "Khas untuk client takaful saya"; 2 ebook (penjawat awam) → kalkulator dibuka; video kartun 7 babak di atas borang; contoh Cikgu Aina 62 → 30 bulan, faedah RM2,834/RM1,949/RM1,537; flat 4.5% ≈ 8.85%; isi dari SPEKAR/CBM/Semakan Gaji (tiada pendua, tiada pinjaman rumah); data pemilik sahaja; dikunci akaun percuma');
+
   console.log(`\nSEMUA ${n} UJIAN LULUS`);
 } catch (e) {
   console.error('\n✗ GAGAL:', e); process.exitCode = 1;
