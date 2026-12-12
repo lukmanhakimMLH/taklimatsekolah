@@ -733,10 +733,13 @@ r('/ebook/:id', async ({ id }, q) => {
   <div class="eb-prog"><i style="width:${m / n * 100}%"></i></div>
   ${m === 1 ? `<div class="eb-kulit"><span class="ik">${e.ikon}</span><small>EBOOK ${id === 'snowball' ? '1' : '2'} · BIJAK KEWANGAN</small><h1>${esc(e.tajuk)}</h1><p>${esc(e.sub)}</p></div>` : ''}
   <article class="eb-muka"><div class="eb-no">${String(m).padStart(2, '0')}</div><h2>${esc(mk.t)}</h2>${mk.h}</article>
+  ${mk.kuiz ? `<form class="eb-kz" data-kuiz="${id}" onsubmit="return false"><h3>🧠 KUIZ · ${mk.kuiz.length} SOALAN</h3><p class="small muted" style="margin:0">Pilih satu jawapan untuk setiap soalan.</p>
+    ${mk.kuiz.map((q0, k) => `<div class="sl"><b>${k + 1}. ${esc(q0.s)}</b>${q0.p.map((x, pi) => `<label><input type="radio" name="s${k}" value="${pi}"> ${esc(x)}</label>`).join('')}</div>`).join('')}
+    <button type="button" class="btn" data-act="hantarKuiz" data-id="${id}">Hantar jawapan</button><div class="kz-out"></div></form>` : ''}
   <div class="eb-nav">
     ${m > 1 ? `<a class="btn o" href="#/ebook/${id}?m=${m - 1}">← Sebelum</a>` : '<span></span>'}
     ${m < n ? `<a class="btn" href="#/ebook/${id}?m=${m + 1}">Seterusnya →</a>`
-      : `<button class="btn gold" data-act="habisBaca" data-id="${id}">${eb[id] ? '✅ Sudah dibaca – kembali' : 'Saya dah habis baca ✓'}</button>`}
+      : `<button class="btn gold" id="btnHabis" data-act="habisBaca" data-id="${id}" ${mk.kuiz && !eb[id] ? 'disabled' : ''}>${eb[id] ? '✅ Sudah dibaca – kembali' : mk.kuiz ? '🔒 Lulus kuiz dahulu' : 'Saya dah habis baca ✓'}</button>`}
   </div>
 </div>` };
 });
@@ -747,7 +750,25 @@ ACTS.habisBaca = async ({ id }) => {
   if (sudahBaca(eb)) { flash = '🔓 Tahniah! Rancang Bebas Hutang kini terbuka.'; go('#/hutang'); }
   else { const lain = id === 'snowball' ? 'avalanche' : 'snowball'; flash = `✅ Selesai. Satu lagi: ${EBOOK_HUTANG[lain].tajuk}.`; go('#/premium'); }
 };
-ACTS.kuiz = (_, el) => el.classList.add('buka');
+ACTS.hantarKuiz = ({ id }, el) => {
+  const e = EBOOK_HUTANG[id], f = el.closest('form'), soal = e.muka.at(-1).kuiz, out = f.querySelector('.kz-out');
+  const jwp = soal.map((_, k) => f.querySelector(`input[name=s${k}]:checked`)?.value);
+  const kosong = jwp.findIndex(x => x == null);
+  if (kosong >= 0) { out.innerHTML = `<div class="kz-hasil gagal">Sila jawab soalan ${kosong + 1} dahulu.</div>`; return; }
+  let betul = 0;
+  soal.forEach((q0, k) => {
+    f.querySelectorAll(`input[name=s${k}]`).forEach(r => r.closest('label').classList.remove('betul', 'salah'));
+    const pilih = f.querySelector(`input[name=s${k}]:checked`);
+    if (Number(pilih.value) === q0.j) { betul++; pilih.closest('label').classList.add('betul'); } else pilih.closest('label').classList.add('salah');
+  });
+  const N = soal.length, btn = document.getElementById('btnHabis');
+  if (betul === N) {
+    out.innerHTML = `<div class="kz-hasil lulus"><b>${betul}/${N} 🎉</b>Tahniah! Anda dah faham kaedah ${id === 'snowball' ? 'Snowball' : 'Avalanche'}.</div>`;
+    if (btn) { btn.disabled = false; btn.textContent = 'Saya dah habis baca ✓'; btn.scrollIntoView({ behavior: 'smooth', block: 'center' }); }
+  } else {
+    out.innerHTML = `<div class="kz-hasil gagal"><b>${betul}/${N}</b>Hampir! Jawapan bertanda ✗ belum tepat. Baca semula muka berkaitan, tukar jawapan dan hantar sekali lagi.</div>`;
+  }
+};
 
 // ================= RUANG BELAJAR FCPO =================
 const FCPO_EBOOK = [

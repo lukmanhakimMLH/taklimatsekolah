@@ -70,7 +70,7 @@ const SNOWBALL = {
     { t: 'Apa itu kaedah Snowball?', h: `
       <div class="eb-salji" aria-hidden="true">
         <svg viewBox="0 0 320 130"><path d="M0 120 Q160 40 320 18 L320 130 L0 130z" fill="#e8f3ff"/>
-          <g class="bola"><circle cx="0" cy="0" r="10" fill="#fff" stroke="#9cc8f0" stroke-width="2"/></g>
+          <circle cx="0" cy="0" r="6" fill="#fff" stroke="#9cc8f0" stroke-width="2"><animateMotion dur="3.2s" repeatCount="indefinite" path="M20 112 Q160 54 292 28"/><animate attributeName="r" values="5;24" dur="3.2s" repeatCount="indefinite"/></circle>
           <circle cx="60" cy="98" r="7" fill="#fff" stroke="#9cc8f0" stroke-width="2"/><circle cx="150" cy="70" r="13" fill="#fff" stroke="#9cc8f0" stroke-width="2"/>
           <circle cx="250" cy="40" r="22" fill="#fff" stroke="#9cc8f0" stroke-width="2"/>
           <text x="60" y="122" font-size="10" text-anchor="middle" fill="#2f80c9">kecil</text><text x="250" y="78" font-size="10" text-anchor="middle" fill="#2f80c9">BESAR</text></svg>
@@ -136,13 +136,13 @@ const SNOWBALL = {
       <div class="eb-5">${[['✂️', 'Simpan kad kredit', 'Bukan potong pun tak apa, tapi keluarkan dari dompet & app.'], ['🛑', 'Padam app PayLater', 'Satu klik "beli sekarang" boleh rosakkan pelan berbulan-bulan.'],
         ['🛟', 'Dana kecemasan RM1,000', 'Supaya kereta rosak tak buat anda berhutang semula.'], ['📆', 'Auto-debit tarikh gaji', 'Bayar hutang dahulu, baru belanja.'], ['🎉', 'Raikan setiap kemenangan', 'Hutang habis? Hadiahkan diri sesuatu yang kecil (bukan berhutang!).']]
         .map(([i, t, d]) => `<div><span>${i}</span><b>${t}</b><small>${d}</small></div>`).join('')}</div>
-      <h4>Semak kefahaman</h4>
-      <div class="eb-kuiz">
-        <p><b>1.</b> Dalam Snowball, hutang mana diserang dahulu? <span>Baki paling kecil</span></p>
-        <p><b>2.</b> Hutang pertama habis. Apa jadi pada bayarannya? <span>Bergolek ke hutang seterusnya</span></p>
-        <p><b>3.</b> Bolehkah bajet hutang dikurangkan bila satu hutang habis? <span>Tidak – kekalkan</span></p>
-      </div>
-      <p class="tiny muted">Tekan jawapan untuk lihat.</p>` },
+      <p>Seterusnya, jawab kuiz ringkas di bawah untuk pastikan anda dah faham.</p>`,
+      kuiz: [
+        { s: 'Dalam kaedah Snowball, hutang mana diserang dahulu?', p: ['Kadar faedah paling tinggi', 'Baki paling kecil', 'Baki paling besar', 'Hutang paling lama'], j: 1 },
+        { s: 'Hutang pertama dah habis. Apa jadi pada bayarannya?', p: ['Simpan untuk belanja', 'Bergolek ke hutang seterusnya', 'Kurangkan bajet hutang', 'Guna untuk hutang baru'], j: 1 },
+        { s: 'Kak Aina ada jumlah minimum RM700 dan duit lebih RM200. Berapa bajet hutang sebulan?', p: ['RM200', 'RM500', 'RM700', 'RM900'], j: 3 },
+        { s: 'Apakah kelemahan utama kaedah Snowball?', p: ['Lambat nampak hasil', 'Jumlah faedah mungkin lebih tinggi', 'Susah difahami', 'Perlu tukar kadar flat'], j: 1 },
+      ] },
   ],
 };
 
@@ -238,7 +238,13 @@ const AVALANCHE = {
       <p>Tahniah! Anda dah faham kedua-dua kaedah. Sekarang masa untuk rancang hutang <b>anda sendiri</b>.</p>
       <h4>Sediakan maklumat ini:</h4>
       <div class="eb-cek">${['Baki semasa setiap hutang (dari penyata / app bank)', 'Kadar faedah & jenis (flat atau baki berkurang)', 'Bayaran minimum sebulan', 'Berapa duit lebih yang realistik setiap bulan', 'Duit sekali gus yang dijangka (bonus, duit raya)'].map(x => `<div>☐ ${x}</div>`).join('')}</div>
-      ${kotak('ingat', '🚀 Langkah seterusnya', 'Tekan "Saya dah habis baca" di bawah. Bila kedua-dua ebook selesai, <b>Rancang Bebas Hutang</b> akan terbuka.')}` },
+      ${kotak('ingat', '🚀 Langkah seterusnya', 'Jawab kuiz di bawah, kemudian tekan "Saya dah habis baca". Bila kedua-dua ebook selesai, <b>Rancang Bebas Hutang</b> akan terbuka.')}`,
+      kuiz: [
+        { s: 'Kaedah Avalanche serang hutang mana dahulu?', p: ['Baki paling kecil', 'Kadar faedah paling tinggi', 'Bayaran minimum paling rendah', 'Pinjaman paling baru'], j: 1 },
+        { s: 'Pinjaman 4.5% FLAT selama 5 tahun. Kadar sebenarnya lebih kurang…', p: ['2.3%', '4.5%', '8.9%', '18%'], j: 2 },
+        { s: 'Kad kredit 18% dengan baki RM8,000. Berapa faedah sebulan?', p: ['RM18', 'RM80', 'RM120', 'RM320'], j: 2 },
+        { s: 'Apakah kelebihan utama Avalanche berbanding Snowball?', p: ['Hutang pertama habis lebih cepat', 'Jumlah faedah paling rendah', 'Tak perlu bayar minimum', 'Tiada beza langsung'], j: 1 },
+      ] },
   ],
 };
 

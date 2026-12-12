@@ -39,3 +39,5 @@ Apps Kewangan Anda · Info Tax · Simpan Segala Resit · Tax Saya · Perlindunga
 ```bash
 cd test && npm install && npm run test:ut
 ```
+
+- Video kartun Rancang Bebas Hutang bersuara (suara Kak Aina): fail `klien/suara/video-hutang.mp3`. Kalau ubah ayat sari kata dalam `video-hutang.js`, suara perlu dijana semula.
