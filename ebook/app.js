@@ -1947,12 +1947,15 @@ new MutationObserver(() => { const f = $app.querySelector('form[data-pencen]:not
 
 // ================= BEBAS HUTANG: EBOOK SNOWBALL / AVALANCHE + KALKULATOR + VIDEO KARTUN =================
 // Data pemilik sahaja: eb_hutang/{uid} = { baca: {snowball, avalanche}, hutang: [...], lebih, sekali, bulanSekali, kaedah }.
-const sudahBacaH = d => !!(d?.baca?.snowball && d?.baca?.avalanche);
+// Sandaran tempatan (localStorage) supaya peserta tidak tersekat jika simpanan Firestore gagal (cth rules belum dipublish).
+const bacaLokal = () => { try { return JSON.parse(localStorage.getItem(`bacaH:${me?.id}`) || '{}'); } catch { return {}; } };
+const bacaGabung = d => ({ ...bacaLokal(), ...(d?.baca || {}) });
+const sudahBacaH = d => { const b = bacaGabung(d); return !!(b.snowball && b.avalanche); };
 r('/ebook-hutang/:id', async ({ id }, q) => {
   const e = EBOOK_HUTANG[id]; if (!e) return go('#/');
   if (kunciPenuh(e.tajuk)) return;
   const n = e.muka.length, m = Math.min(n, Math.max(1, Number(q.m) || 1)), mk = e.muka[m - 1];
-  const d = m === n ? await DB.hutang(me.id).catch(() => null) : null, siap = !!d?.baca?.[id];
+  const d = m === n ? await DB.hutang(me.id).catch(() => null) : null, siap = !!bacaGabung(d)[id];
   return { title: e.tajuk, back: '#/', body: `<div class="hb">
 <div class="eb" style="--eb:${e.warna};--eb2:${e.warna2}">
   <div class="eb-atas"><span>${e.ikon} ${esc(e.tajuk)}</span><span>${m} / ${n}</span></div>
@@ -1969,8 +1972,9 @@ r('/ebook-hutang/:id', async ({ id }, q) => {
 ACTS.kuiz = (_, el) => el.querySelector('span')?.classList.add('buka');
 ACTS.habisBacaH = async ({ id }) => {
   const lama = await DB.hutang(me.id).catch(() => null) || {};
-  const baca = { ...(lama.baca || {}), [id]: true };
-  await DB.hutangSimpan(me.id, { baca });
+  const baca = { ...bacaGabung(lama), [id]: true };
+  try { localStorage.setItem(`bacaH:${me.id}`, JSON.stringify(baca)); } catch { /* storan penuh */ }
+  await DB.hutangSimpan(me.id, { baca }).catch(e => console.warn('simpan tanda baca gagal', e));
   if (sudahBacaH({ baca })) { setFlash('🔓 Tahniah! Rancang Bebas Hutang kini terbuka.'); go('#/hutang'); }
   else { const lain = id === 'snowball' ? 'avalanche' : 'snowball'; setFlash(`✅ Selesai. Satu lagi: ${EBOOK_HUTANG[lain].tajuk}.`); go(`#/ebook-hutang/${lain}`); }
 };
@@ -2033,11 +2037,12 @@ let semakanH = null;
 r('/hutang', async () => {
   if (kunciPenuh('Rancang Bebas Hutang')) return;
   const [d, sm] = await Promise.all([DB.hutang(me.id).catch(() => null), me.ic ? (semakan || DB.getSemakan(me.ic).catch(() => null)) : null]);
-  const p = d || {};
+  let pl = null; try { pl = JSON.parse(localStorage.getItem(`pelanH:${me.id}`) || 'null'); } catch { /* rosak */ }
+  const p = d?.hutang?.length ? d : { ...(pl || {}), ...(d || {}), hutang: pl?.hutang || [] };
   if (!sudahBacaH(p)) return { title: 'Rancang Bebas Hutang', back: '#/', body: `<div class="hb">
 <div class="card kunci-h"><div class="gembok">🔒</div><h2>Baca 2 ebook dahulu</h2>
   <p class="small">Sebelum merancang, faham dahulu dua kaedah langsai hutang. Setiap ebook ± 5 minit.</p>
-  ${Object.values(EBOOK_HUTANG).map(e => `<a class="eb-pil ${p.baca?.[e.id] ? 'siap' : ''}" href="#/ebook-hutang/${e.id}" style="--c:${e.warna}"><span>${e.ikon}</span><b>${esc(e.tajuk)}<small>${esc(e.sub)}</small></b><em>${p.baca?.[e.id] ? '✅' : 'Baca ›'}</em></a>`).join('')}
+  ${Object.values(EBOOK_HUTANG).map(e => `<a class="eb-pil ${bacaGabung(p)[e.id] ? 'siap' : ''}" href="#/ebook-hutang/${e.id}" style="--c:${e.warna}"><span>${e.ikon}</span><b>${esc(e.tajuk)}<small>${esc(e.sub)}</small></b><em>${bacaGabung(p)[e.id] ? '✅' : 'Baca ›'}</em></a>`).join('')}
 </div></div>` };
   semakanH = sm;
   pilihKaedah = p.kaedah === 'snowball' ? 'snowball' : 'avalanche';
@@ -2135,7 +2140,8 @@ function simpanHutang(f) {
   clearTimeout(hutangTimer);
   hutangTimer = setTimeout(async () => {
     const v = bacaHutang(f), t = document.getElementById('hsimpan');
-    try { await DB.hutangSimpan(me.id, { ...v, hutang: v.hutang.slice(0, 30) }); if (t) t.textContent = '✓ Disimpan'; } catch (e) { console.warn(e); if (t) t.textContent = '⚠️ Gagal simpan'; }
+    try { localStorage.setItem(`pelanH:${me.id}`, JSON.stringify(v)); } catch { /* storan penuh */ }
+    try { await DB.hutangSimpan(me.id, { ...v, hutang: v.hutang.slice(0, 30) }); if (t) t.textContent = '✓ Disimpan'; } catch (e) { console.warn(e); if (t) t.textContent = '⚠️ Disimpan dalam telefon ini sahaja'; }
   }, 700);
 }
 ['input', 'change'].forEach(ev => document.addEventListener(ev, e => {
