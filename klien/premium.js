@@ -766,8 +766,11 @@ const FCPO_VIDEO = [
 r('/fcpo', async (_, q) => {
   const d = await muat('fcpo') || {}, siap = new Set(d.selesai || []);
   const N = FCPO_VIDEO.length, done = FCPO_VIDEO.filter(x => siap.has(x.v)).length;
-  const iAuto = Math.max(0, FCPO_VIDEO.findIndex(x => !siap.has(x.v)));
-  const i = q.v ? Math.min(N - 1, Math.max(0, Number(q.v) - 1)) : iAuto, V = FCPO_VIDEO[i], ok = siap.has(V.v);
+  // Video dibuka satu demi satu: hanya boleh tonton video yang semua video sebelumnya sudah selesai.
+  const pertamaBelum = FCPO_VIDEO.findIndex(x => !siap.has(x.v)), hadBuka = pertamaBelum < 0 ? N - 1 : pertamaBelum;
+  const iMinta = q.v ? Math.min(N - 1, Math.max(0, Number(q.v) - 1)) : hadBuka;
+  const i = Math.min(iMinta, hadBuka), V = FCPO_VIDEO[i], ok = siap.has(V.v);
+  if (iMinta > hadBuka) flash = `🔒 Selesaikan Tutorial ${hadBuka + 1} dahulu untuk buka tutorial seterusnya.`;
   return { title: 'Ruang Belajar FCPO', back: '#/', cls: 'fcpo', body: `
 <div class="fc-hero">
   <span class="pill">🌴 KHAS UNTUK KLIEN</span>
@@ -783,16 +786,20 @@ r('/fcpo', async (_, q) => {
   <span class="fc-no">TUTORIAL ${String(i + 1).padStart(2, '0')}</span>
   <h2>${esc(V.t)}</h2><p class="muted">${esc(V.d)}</p>
   <ul class="fc-cek">${V.c.map(x => `<li>${esc(x)}</li>`).join('')}</ul>
-  <button class="btn ${ok ? 'o' : 'fc-siap'}" data-act="fcpoSiap" data-v="${V.v}" data-i="${i + 1}">${ok ? '✓ Sudah selesai (tekan untuk batal)' : '✓ Tandakan Selesai'}</button>
+  ${ok ? '<button class="btn o" disabled>✓ Sudah selesai</button>' : `<button class="btn fc-siap" data-act="fcpoSiap" data-v="${V.v}" data-i="${i + 1}">✓ Tandakan Selesai</button>`}
   <div class="two fc-nav">${i > 0 ? `<a class="btn o" href="#/fcpo?v=${i}">← Sebelum</a>` : '<button class="btn o" disabled>← Sebelum</button>'}
-    ${i < N - 1 ? `<a class="btn o" href="#/fcpo?v=${i + 2}">Seterusnya →</a>` : '<button class="btn o" disabled>Seterusnya →</button>'}</div>
+    ${i < N - 1 && ok ? `<a class="btn o" href="#/fcpo?v=${i + 2}">Seterusnya →</a>` : `<button class="btn o" disabled>${i < N - 1 ? '🔒 Seterusnya' : 'Seterusnya →'}</button>`}</div>
+  ${!ok && i < N - 1 ? '<p class="tiny muted center" style="margin:8px 0 0">Tonton & tandakan selesai untuk buka tutorial seterusnya.</p>' : ''}
 </div>
-<div class="card"><h3>Semua tutorial</h3>${FCPO_VIDEO.map((x, j) => `<a class="fc-li ${j === i ? 'on' : ''} ${siap.has(x.v) ? 'ok' : ''}" href="#/fcpo?v=${j + 1}"><span>${siap.has(x.v) ? '✓' : j + 1}</span><b>${esc(x.t)}</b><em>›</em></a>`).join('')}</div>
+<div class="card"><h3>Semua tutorial</h3>${FCPO_VIDEO.map((x, j) => j > hadBuka
+  ? `<div class="fc-li kunci"><span>🔒</span><b>${esc(x.t)}</b><em></em></div>`
+  : `<a class="fc-li ${j === i ? 'on' : ''} ${siap.has(x.v) ? 'ok' : ''}" href="#/fcpo?v=${j + 1}"><span>${siap.has(x.v) ? '✓' : j + 1}</span><b>${esc(x.t)}</b><em>›</em></a>`).join('')}</div>
 <p class="tiny muted center">Untuk tujuan pendidikan sahaja, bukan nasihat pelaburan. Trading futures berisiko tinggi.</p>` };
 });
 ACTS.fcpoSiap = async ({ v, i }) => {
   const d = await muat('fcpo') || {}, s0 = new Set(d.selesai || []);
-  const tambah = !s0.has(v); tambah ? s0.add(v) : s0.delete(v);
+  if (s0.has(v)) return papar();
+  const tambah = true; s0.add(v);
   await setDoc(dRef('fcpo'), { selesai: [...s0], updatedAt: serverTimestamp() });
   const N = FCPO_VIDEO.length, idx = Number(i);
   if (tambah && idx < N) { flash = `✓ Tutorial ${idx} selesai. Teruskan!`; go(`#/fcpo?v=${idx + 1}`); }

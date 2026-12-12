@@ -229,15 +229,21 @@ try {
   assert.match(await K.locator('.fc-video iframe').getAttribute('src'), /embed\/oz62121uUgQ/);
   assert.match(await K.locator('.fc-prog').textContent(), /0\/8/);
   if (SHOTS) await K.screenshot({ path: path.join(SHOTS, 'klien-fcpo.png'), fullPage: true });
+  // video seterusnya dikunci selagi video semasa belum selesai
+  assert.equal(await K.locator('.fc-li.kunci').count(), 7);
+  assert.ok(await K.locator('.fc-nav button:has-text("Seterusnya")').isDisabled());
+  await K.goto('/klien/?emu#/fcpo?v=5'); await K.waitForSelector('.flash:has-text("Selesaikan Tutorial 1")');
+  assert.match(await K.locator('.fc-no').textContent(), /TUTORIAL 01/);
   await K.click('[data-act=fcpoSiap]');
   await K.waitForSelector('.fc-no:text("TUTORIAL 02")');
   assert.match(await K.locator('.fc-prog').textContent(), /1\/8/);
   assert.match(await K.locator('.fc-video iframe').getAttribute('src'), /embed\/OXjr9gPZwbA/);
+  assert.equal(await K.locator('.fc-li.kunci').count(), 6);
   const fcDoc = (await get(`ut_premium/${IC}/data/fcpo`)).body.fields;
   assert.equal(fcDoc.selesai.arrayValue.values[0].stringValue, 'oz62121uUgQ');
   await K.click('.fc-ebook a >> nth=0'); await K.waitForSelector('.pdf-alat');
   const pdf = await K.request.get('/klien/fcpo/fcpo-pemula.pdf'); assert.equal(pdf.status(), 200);
-  ok('Kad BELAJAR FCPO (RM1,999 → PERCUMA) sebelum portfolio; 3 ebook, 8 tutorial video, Tandakan Selesai → kemajuan 1/8 disimpan');
+  ok('Kad BELAJAR FCPO (RM1,999 → PERCUMA) sebelum portfolio; 3 ebook, 8 tutorial video, video seterusnya dikunci sehingga selesai; Tandakan Selesai → kemajuan 1/8 disimpan');
 
   // 4e. Data premium: klien sahaja (agent / orang lain tidak boleh baca)
   const tokAgent = (await signIn('agent@contoh.my', 'rahsia123')).idToken;

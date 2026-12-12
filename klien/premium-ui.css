@@ -238,3 +238,4 @@
 .pv .pdf-alat{position:sticky;top:calc(48px + env(safe-area-inset-top));z-index:5;display:flex;justify-content:space-between;align-items:center;background:var(--bg);padding:8px 0}
 .pv .pdf-muka canvas{display:block;width:100%;background:#fff;border-radius:6px;box-shadow:0 3px 12px rgba(0,0,0,.12);margin-bottom:10px}
 .pv .eb-dua>div>span{display:block;margin-top:2px}
+.pv .fc-li.kunci{opacity:.5}.pv .fc-li.kunci span{background:#efeae0;font-size:12px}
