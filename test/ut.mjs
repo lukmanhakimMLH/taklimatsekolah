@@ -249,7 +249,23 @@ try {
   assert.match(await K.locator('.fc-hero').textContent(), /Selamat datang ke Ruang Belajar FCPO[\s\S]*RM1,999 – RM5,999[\s\S]*PERCUMA/);
   assert.equal(await K.locator('.fc-ebook a').count(), 3);
   assert.equal(await K.locator('.fc-li').count(), 8);
-  assert.match(await K.locator('.fc-video iframe').getAttribute('src'), /embed\/oz62121uUgQ/);
+  assert.equal(await K.locator('[data-yt]').getAttribute('data-yt'), 'oz62121uUgQ');
+  // player terkunci: tiada pautan keluar ke YouTube; atas/bawah ditutup sebelum main; ada butang skrin penuh
+  assert.equal(await K.locator('.yt a[href*="youtube"]').count(), 0);
+  assert.equal(await K.locator('.yt-tudung').count(), 2);
+  // skrin penuh gantian (iPhone): tutup seluruh skrin & putar ke landskap bila menegak
+  await K.evaluate(() => { Object.defineProperty(document, 'fullscreenEnabled', { value: false, configurable: true }); Object.defineProperty(document, 'webkitFullscreenEnabled', { value: false, configurable: true }); });
+  await K.goto('/klien/?emu#/'); await K.goto('/klien/?emu#/fcpo'); await K.waitForSelector('[data-yt]');
+  await K.click('.yt-kawal [data-yt-act=penuh]'); await K.waitForSelector('.yt.penuh');
+  const bb = await K.locator('.yt').boundingBox(), vp = K.viewportSize();
+  assert.ok(Math.abs(bb.width - vp.width) < 2 && Math.abs(bb.height - vp.height) < 2, 'skrin penuh: ' + JSON.stringify(bb));
+  if (SHOTS) await K.screenshot({ path: path.join(SHOTS, 'klien-fcpo-penuh.png') });
+  await K.click('.yt-keluar'); await K.waitForSelector('.yt:not(.penuh)');
+  // banner buka akaun FCPO (Telegram) di bawah sekali
+  const tg = K.locator('.fc-akaun');
+  assert.equal(await tg.getAttribute('href'), 'https://t.me/+Bkfrl7Z3GvZhMGM9');
+  assert.match(await tg.textContent(), /BUKA AKAUN FCPO SINI[\s\S]*Telegram/);
+  assert.equal(await K.evaluate(() => document.querySelector('.fc-akaun').nextElementSibling), null, 'banner di bawah sekali');
   assert.match(await K.locator('.fc-prog').textContent(), /0\/8/);
   if (SHOTS) await K.screenshot({ path: path.join(SHOTS, 'klien-fcpo.png'), fullPage: true });
   // video seterusnya dikunci selagi video semasa belum selesai
@@ -260,13 +276,13 @@ try {
   await K.click('[data-act=fcpoSiap]');
   await K.waitForSelector('.fc-no:text("TUTORIAL 02")');
   assert.match(await K.locator('.fc-prog').textContent(), /1\/8/);
-  assert.match(await K.locator('.fc-video iframe').getAttribute('src'), /embed\/OXjr9gPZwbA/);
+  assert.equal(await K.locator('[data-yt]').getAttribute('data-yt'), 'OXjr9gPZwbA');
   assert.equal(await K.locator('.fc-li.kunci').count(), 6);
   const fcDoc = (await get(`ut_premium/${IC}/data/fcpo`)).body.fields;
   assert.equal(fcDoc.selesai.arrayValue.values[0].stringValue, 'oz62121uUgQ');
   await K.click('.fc-ebook a >> nth=0'); await K.waitForSelector('.pdf-alat');
   const pdf = await K.request.get('/klien/fcpo/fcpo-pemula.pdf'); assert.equal(pdf.status(), 200);
-  ok('Kad BELAJAR FCPO (RM1,999 → PERCUMA) sebelum portfolio; 3 ebook, 8 tutorial video, video seterusnya dikunci sehingga selesai; Tandakan Selesai → kemajuan 1/8 disimpan');
+  ok('Kad BELAJAR FCPO (RM1,999 → PERCUMA) sebelum portfolio; 3 ebook, 8 tutorial video, video seterusnya dikunci sehingga selesai; player terkunci (tiada pautan ke YouTube) + skrin penuh; banner Buka Akaun FCPO (Telegram); Tandakan Selesai → kemajuan 1/8 disimpan');
 
   // 4e. Data premium: klien sahaja (agent / orang lain tidak boleh baca)
   const tokAgent = (await signIn('agent@contoh.my', 'rahsia123')).idToken;

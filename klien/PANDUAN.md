@@ -41,3 +41,6 @@ cd test && npm install && npm run test:ut
 ```
 
 - Video kartun Rancang Bebas Hutang bersuara (suara Kak Aina): fail `klien/suara/video-hutang.mp3`. Kalau ubah ayat sari kata dalam `video-hutang.js`, suara perlu dijana semula.
+
+- FCPO: video YouTube guna player terkunci (`klien/yt-player.js`) – klien tak boleh tekan keluar ke YouTube; ada butang skrin penuh (iPhone: skrin penuh dalam apps, auto landskap).
+- Banner "BUKA AKAUN FCPO SINI" di bawah halaman FCPO → Telegram (tukar pautan di `FCPO_TELEGRAM` dalam `premium.js`).
