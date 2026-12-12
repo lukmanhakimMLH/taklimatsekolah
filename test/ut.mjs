@@ -177,6 +177,7 @@ try {
   await K.fill('form[data-kal] [name=gaji]', '6000');
   await K.waitForSelector('#kalhasil .kh-top b');
   assert.match(await K.locator('#kalhasil').textContent(), /Cukai setahun/);
+  assert.match(await K.locator('#kalhasil').textContent(), /KWSP\s*RM4,000\.00/); // 11% × 72,000 = 7,920 → had RM4,000
   await K.waitForSelector('#kalsimpan:text("Disimpan")');
   await K.goto('/klien/?emu#/perlindungan'); await K.waitForSelector('form[data-lindung]');
   await K.fill('#l-gaji', '5000'); await K.fill('#l-anak', '2'); await K.fill('#l-bongsu', '5');
@@ -191,7 +192,12 @@ try {
   await K.waitForSelector('.flash:has-text("Resit disimpan")');
   assert.match(await K.locator('.rs-top').textContent(), /899/);
   await K.goto('/klien/?emu#/tax'); await K.waitForSelector('.taxhero');
-  ok('Tax Saya, Perlindungan Saya, Simpan Resit (upload) & Info Tax berfungsi');
+  assert.match(await K.locator('.pv').textContent(), /Khas pekerja swasta/);
+  for (const pg of ['#/tax', '#/tax-saya', '#/dsr', '#/resit/baru']) {
+    await K.goto('/klien/?emu' + pg); await K.waitForSelector('.pv-top .tt'); await K.waitForTimeout(300);
+    assert.doesNotMatch(await K.locator('.pv').textContent(), /penjawat awam|berpencen|ANGKASA/i, pg);
+  }
+  ok('Tax Saya (KWSP had RM4,000), Perlindungan Saya, Simpan Resit (upload) & Info Tax berfungsi; tiada kandungan penjawat awam');
 
   // 4e. Data premium: klien sahaja (agent / orang lain tidak boleh baca)
   const tokAgent = (await signIn('agent@contoh.my', 'rahsia123')).idToken;
