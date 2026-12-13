@@ -253,6 +253,21 @@ service cloud.firestore {
         && (ebPenuh() || ebMe().role in ['admin', 'penceramah']) && request.resource.data.keys().size() < 20
         && (!('hutang' in request.resource.data) || request.resource.data.hutang.size() <= 30);
     }
+    // Polisi Takaful (cth Khairat Pusaka FWD): admin sahaja isi; pemilik & admin baca
+    match /eb_polisi/{uid} {
+      allow read: if signedIn() && (request.auth.uid == uid || ebAdmin());
+      allow create, update: if ebAdmin() && request.resource.data.keys().hasOnly(['senarai', 'oleh', 'updatedAt'])
+        && request.resource.data.senarai is list && request.resource.data.senarai.size() <= 5;
+      allow delete: if ebAdmin();
+    }
+    // Maklumat ejen (dipapar dalam halaman Amanah untuk waris)
+    match /eb_meta/ejen {
+      allow read: if ebHas();
+      allow write: if ebAdmin() && request.resource.data.keys().hasOnly(['nama', 'kod', 'telefon', 'at'])
+        && request.resource.data.nama is string && request.resource.data.nama.size() <= 80
+        && request.resource.data.kod is string && request.resource.data.kod.size() <= 30
+        && request.resource.data.telefon is string && request.resource.data.telefon.size() <= 20;
+    }
     // Mata ganjaran (Ajak Rakan): admin rekod (+30 bila rakan jadi Premium, − bila hadiah diserahkan); pemilik baca
     match /eb_mata/{uid}/log/{id} {
       allow read: if signedIn() && (request.auth.uid == uid || ebAdmin());

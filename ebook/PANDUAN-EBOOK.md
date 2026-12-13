@@ -112,3 +112,13 @@ cd test && npm install && npm run test:ebook
 - Kalkulator membandingkan bayar minimum, Snowball dan Avalanche. Kadar flat ditukar kepada kadar sebenar (2N × flat ÷ (N+1)).
 - Data disimpan dalam `eb_hutang/{uid}` dan hanya pemilik boleh baca. **Publish `firestore.rules` terkini.**
 - Premium Akses: baris bawah kini "Khas untuk client takaful saya", dan status akses dipaparkan sebagai baris kedua.
+
+## Piramid Kewangan Islam (percuma)
+- Kad biru "EBOOK PERCUMA · PIRAMID KEWANGAN ISLAM" di papan utama (ganti butang lama FWD). Semua peserta boleh baca, termasuk akaun percuma.
+- 9 muka, edisi penjawat awam: semak tingkat piramid sendiri, pelan 30 hari, kuiz pilihan 4 soalan, butang WhatsApp.
+
+## Polisi Takaful Saya (premium)
+- Butang "📜 Polisi Takaful Saya" (akses penuh sahaja). Klien nampak ringkasan polisi Khairat Pusaka (Hibah Takaful) FWD: berwarna, bergambar, ada bahagian "Amanah untuk waris", kongsi WhatsApp & simpan PDF/cetak.
+- Admin isi: Admin → Peserta → (nama) → kad "📜 Polisi Takaful" → Tambah polisi. Isi manfaat asas + Haji & Umrah; manfaat lain dikira automatik (boleh laras jika sijil berbeza). Maksimum 5 polisi seorang.
+- Maklumat ejen (nama, kod, telefon): Admin → Info → "Maklumat ejen".
+- Data: `eb_polisi/{uid}` (klien baca sendiri, admin sahaja tulis), `eb_meta/ejen`. **Publish semula `firestore.rules` selepas kemas kini ini.**

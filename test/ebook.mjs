@@ -226,12 +226,13 @@ try {
   await P.click('.mbox button:has-text("Tutup")');
   await P.click('.bt-pakses.kunci'); assert.match(await P.locator('.mbox').textContent(), /Premium Akses/);
   await P.click('.mbox button:has-text("Tutup")');
-  await P.click('.bt-fwd'); assert.match(await P.locator('.mbox').textContent(), /FWD Takaful/);
-  assert.equal(await P.locator('.bt-fwd.kunci').count(), 0);
+  assert.equal(await P.locator('.bt-fwd').count(), 0);
+  assert.equal(await P.locator('a.piramid-kad[href="#/piramid"]').count(), 1);
+  await P.click('.bt-polisi.kunci'); assert.match(await P.locator('.mbox').textContent(), /plan takaful/);
   await P.click('.mbox button:has-text("Tutup")');
   await P.goto(URL0 + '#/rancang'); await P.waitForSelector('.mbox');
   assert.equal(await P.locator('iframe.rframe').count(), 0);
-  ok('Ebook premium & Apps Kewangan dikunci (butang FWD Takaful terbuka): "Maaf anda belum subscribe… RM999 setahun"');
+  ok('Ebook premium & Apps Kewangan dikunci (Polisi Takaful dikunci, kad Piramid percuma): "Maaf anda belum subscribe… RM999 setahun"');
 
   // 7. Penceramah isi semakan
   await A.goto(URL0 + '#/admin/semakan');
@@ -694,6 +695,46 @@ try {
   await E.goto(URL0 + '#/hutang'); await E.waitForSelector('.mbox:has-text("Rancang Bebas Hutang")');
   assert.equal(await E.locator('form[data-hutang]').count(), 0);
   ok('Bebas Hutang: Premium Akses "Khas untuk client takaful saya"; 2 ebook (penjawat awam) → kalkulator dibuka; video kartun 7 babak di atas borang; contoh Cikgu Aina 62 → 30 bulan, faedah RM2,834/RM1,949/RM1,537; flat 4.5% ≈ 8.85%; isi dari SPEKAR/CBM/Semakan Gaji (tiada pendua, tiada pinjaman rumah); data pemilik sahaja; dikunci akaun percuma');
+
+  // 31. Piramid Kewangan Islam (percuma) + Polisi Takaful Saya (premium)
+  await E.goto(URL0 + '#/'); await E.reload(); await E.waitForSelector('a.piramid-kad');
+  await E.click('a.piramid-kad'); await E.waitForSelector('.eb[data-pir] .eb-kulit:has-text("EBOOK PERCUMA")');
+  assert.equal(await E.locator('.mbox').count(), 0, 'piramid tidak dikunci untuk akaun percuma');
+  await shot(E, 'eb-30-piramid');
+  await E.goto(URL0 + '#/piramid?m=7'); await E.waitForSelector('[data-semak] .pr-hasil');
+  for (const nm of ['s0_0', 's0_1']) await E.check(`[data-semak] [name=${nm}]`);
+  assert.match(await E.locator('.pr-hasil').textContent(), /Tingkat 1/);
+  assert.match(await E.locator('.eb').innerHTML(), /SPEKAR|Semakan Gaji|potongan gaji/i);
+  await E.goto(URL0 + '#/piramid?m=9'); await E.waitForSelector('.eb-kz');
+  await E.click('[data-act=hantarKuiz]'); assert.match(await E.locator('.kz-hasil').textContent(), /soalan 1/);
+  for (const [k, v] of [[0, 2], [1, 1], [2, 1], [3, 0]]) await E.check(`.eb-kz [name=s${k}][value="${v}"]`);
+  await E.click('[data-act=hantarKuiz]'); assert.match(await E.locator('.kz-hasil').textContent(), /4\/4/);
+  await E.click('[data-act=habisBacaH]'); await E.waitForSelector('.flash:has-text("Piramid Kewangan Islam")');
+  // Polisi: akaun percuma dikunci
+  await E.goto(URL0 + '#/polisi'); await E.waitForSelector('.mbox:has-text("Polisi Takaful Saya")');
+  assert.equal(await E.locator('.pl').count(), 0);
+  // Klien tanpa polisi → mesej
+  await P.goto(URL0 + '#/polisi'); await P.waitForSelector('.pl-tiada:has-text("belum dimasukkan")');
+  // Admin isi maklumat ejen + polisi
+  await A.goto(URL0 + '#/admin/pengumuman'); await A.waitForSelector('form[data-f=ejen]');
+  await A.fill('#ej-nama', 'Ejen Contoh'); await A.fill('#ej-kod', 'AG0001'); await A.fill('#ej-tel', '0123456789');
+  await A.click('form[data-f=ejen] button'); await A.waitForSelector('.flash:has-text("Maklumat ejen disimpan")');
+  await A.goto(URL0 + '#/admin/peserta/' + tP.localId); await A.waitForSelector('a:has-text("Tambah polisi")');
+  await A.click('a:has-text("Tambah polisi")'); await A.waitForSelector('form[data-f=polisi]');
+  await A.fill('#pl-asas', '60000'); await A.fill('#pl-haji', '50000'); await A.fill('#pl-tarikh', '2024-03-01');
+  assert.equal(await A.locator('#m-h3').getAttribute('placeholder'), '150000');
+  await A.click('form[data-f=polisi] button.gold'); await A.waitForSelector('.flash:has-text("Polisi disimpan")');
+  await P.goto(URL0 + '#/'); await P.goto(URL0 + '#/polisi'); await P.waitForSelector('.pl');
+  const pt = await P.locator('.pl').textContent();
+  for (const x of ['RM120,000', 'RM180,000', 'RM300,000', 'RM15,000', 'RM6,000', 'RM100,000', 'RM150,000', 'RM200,000', 'RM25,000', 'Ejen Contoh', 'AG0001']) assert.ok(pt.includes(x), 'polisi papar ' + x);
+  await shot(P, 'eb-31-polisi');
+  assert.equal(await P.locator('[data-act=kongsiWaris]').count(), 1);
+  // rules
+  assert.equal((await get(`eb_polisi/${tP.localId}`, bearer(tP))).status, 200);
+  assert.equal((await get(`eb_polisi/${tP.localId}`, bearer(tC))).status, 403);
+  assert.equal((await patch(`eb_polisi/${tP.localId}`, { senarai: { arrayValue: {} } }, bearer(tP))).status, 403);
+  assert.equal((await patch('eb_meta/ejen', { nama: { stringValue: 'Godam' } }, bearer(tP))).status, 403);
+  ok('Piramid Kewangan Islam (percuma, penjawat awam): kad ganti butang FWD → baca → semak tingkat → kuiz 4/4 → habis; Polisi Takaful Saya: dikunci akaun percuma, "belum dimasukkan", admin isi 60k/50k → klien nampak RM120k/180k/300k & Haji RM100k–200k + ejen; data pemilik/admin sahaja');
 
   console.log(`\nSEMUA ${n} UJIAN LULUS`);
 } catch (e) {
