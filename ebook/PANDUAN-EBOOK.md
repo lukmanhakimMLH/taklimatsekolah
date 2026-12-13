@@ -127,3 +127,8 @@ cd test && npm install && npm run test:ebook
 - Papan utama berhenti di butang **PREMIUM AKSES**. Semua butang premium (Apps Kewangan, Polisi Takaful Saya, Info Tax, Resit, Tax Saya, Perlindungan, Pencen, Buku Digital, Snowball/Avalanche, Rancang Bebas Hutang) ada dalam halaman `#/premium-akses`.
 - Akaun percuma boleh buka halaman ini dan nampak semua kemudahan (berkunci 🔒) dengan mesej "Anda perlu subscribe plan takaful atau bayar RM999" + butang WhatsApp.
 - Butang tambahan dari `config.js` (`butang`) juga dipapar di halaman ini.
+
+## Tanda klien takaful sebelum aktif & paparan polisi admin
+- Admin → Kelulusan → (borang) → **⭐ Tandakan sebagai KLIEN TAKAFUL**: bila peserta aktifkan akaun, akses terus "klien" (Premium Akses dibuka). Jika peserta sudah aktif, kad ini memaut ke halaman peserta.
+- Admin → Peserta → (nama) → kad Polisi Takaful → **👁️ Lihat macam client**: paparan sama seperti client.
+- Rules baharu: `eb_aktif` (admin boleh ubah `klien`) & `eb_users` create (akses `klien` jika token ditanda). **Publish semula `firestore.rules`.**

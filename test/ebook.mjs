@@ -729,6 +729,9 @@ try {
   await A.fill('#pl-asas', '60000'); await A.fill('#pl-haji', '50000'); await A.fill('#pl-tarikh', '2024-03-01');
   assert.equal(await A.locator('#m-h3').getAttribute('placeholder'), '150000');
   await A.click('form[data-f=polisi] button.gold'); await A.waitForSelector('.flash:has-text("Polisi disimpan")');
+  await A.click('a:has-text("Lihat macam client")'); await A.waitForSelector('.pl');
+  assert.match(await A.locator('.pl').textContent(), /RM120,000[^]*Siti Aminah/);
+  assert.match(await A.locator('.pl-admin').textContent(), /Paparan client/);
   await P.goto(URL0 + '#/'); await P.goto(URL0 + '#/polisi'); await P.waitForSelector('.pl');
   const pt = await P.locator('.pl').textContent();
   for (const x of ['RM120,000', 'RM180,000', 'RM300,000', 'RM15,000', 'RM6,000', 'RM100,000', 'RM150,000', 'RM200,000', 'RM25,000', 'Ejen Contoh', 'AG0001']) assert.ok(pt.includes(x), 'polisi papar ' + x);
@@ -740,6 +743,41 @@ try {
   assert.equal((await patch(`eb_polisi/${tP.localId}`, { senarai: { arrayValue: {} } }, bearer(tP))).status, 403);
   assert.equal((await patch('eb_meta/ejen', { nama: { stringValue: 'Godam' } }, bearer(tP))).status, 403);
   ok('Piramid Kewangan Islam (percuma, penjawat awam): kad ganti butang FWD → baca → semak tingkat → kuiz 4/4 → habis; Polisi Takaful Saya: dikunci akaun percuma, "belum dimasukkan", admin isi 60k/50k → klien nampak RM120k/180k/300k & Haji RM100k–200k + ejen; data pemilik/admin sahaja');
+
+  // 32. Tandakan borang sebagai klien takaful sebelum peserta aktif
+  const vK = { nama: 'Klien Contoh', ic: '850505105555', telefon: '0135555555', agensi: 'SK Contoh', jawatan: 'Guru', email: 'klien5@x.my' };
+  const BK = await isiBorang(vK); await BK.waitForSelector(':text("sedang disemak")'); await BK.context().close();
+  await A.goto(URL0 + '#/admin'); await A.goto(URL0 + '#/admin/kelulusan/' + vK.ic); await A.waitForSelector('[data-act=klienMohon]');
+  await A.click('[data-act=klienMohon][data-v="1"]'); await A.waitForSelector('.flash:has-text("Ditandakan sebagai klien takaful")');
+  const urlK = await luluskan(vK.ic);
+  await A.waitForSelector('.kl-kad:has-text("Ditandakan sebagai KLIEN TAKAFUL")');
+  await shot(A, 'eb-32-tanda-klien');
+  const tokK = urlK.split('/aktif/')[1];
+  assert.equal((await get(`eb_aktif/${tokK}`)).body.fields.klien.booleanValue, true);
+  assert.equal((await patch(`eb_aktif/${tokK}`, { klien: { booleanValue: false } }, bearer(tP))).status, 403, 'peserta tidak boleh ubah tanda klien');
+  // token biasa (bukan klien) tidak boleh cipta profil akses klien
+  const KL = await halaman();
+  await KL.goto(urlK); await KL.waitForSelector('form[data-f=aktif]');
+  await KL.fill('#a-jawatan', vK.jawatan); await KL.fill('#a-email', vK.email); await KL.fill('#a-pw', 'rahsia123'); await KL.fill('#a-pw2', 'rahsia123');
+  await KL.click('button:has-text("AKTIFKAN")'); await KL.waitForSelector('.bt-pakses');
+  assert.match(await KL.locator('.bt-pakses').textContent(), /Klien Takaful – akses tanpa had/);
+  await KL.click('.bt-pakses'); await KL.waitForSelector('.bt-polisi:not(.kunci)');
+  await A.goto(URL0 + '#/admin/kelulusan'); await A.goto(URL0 + '#/admin/kelulusan/' + vK.ic); await A.waitForSelector('.kl-kad a:has-text("Buka halaman peserta")');
+  await A.click('.kl-kad a'); await A.waitForSelector('.pa-skrg:has-text("KLIEN TAKAFUL")');
+  // peserta biasa (token tanpa klien) cuba cipta profil akses klien → ditolak
+  const vX = { nama: 'Cuba Godam', ic: '860606106666', telefon: '0136666666', agensi: 'SK Lain', jawatan: 'Guru', email: 'godam6@x.my' };
+  const BX = await isiBorang(vX); await BX.waitForSelector(':text("sedang disemak")'); await BX.context().close();
+  const tokX = (await luluskan(vX.ic)).split('/aktif/')[1];
+  const sx = await j(`${AUTH}/accounts:signUp?key=x`, { method: 'POST', body: JSON.stringify({ email: vX.email, password: 'rahsia123', returnSecureToken: true }) });
+  const tX = sx.body;
+  const commit = await j(`${FS.replace(/\/documents$/, '')}/documents:commit`, { method: 'POST', headers: bearer(tX), body: JSON.stringify({ writes: [
+    { update: { name: `projects/${PROJ}/databases/(default)/documents/eb_users/${tX.localId}`, fields: { nama: { stringValue: vX.nama }, telefon: { stringValue: vX.telefon }, email: { stringValue: vX.email }, ic: { stringValue: vX.ic }, jawatan: { stringValue: 'Guru' }, agensi: { stringValue: vX.agensi }, role: { stringValue: 'peserta' }, akses: { stringValue: 'klien' }, token: { stringValue: tokX } } } },
+    { update: { name: `projects/${PROJ}/databases/(default)/documents/eb_ic/${vX.ic}`, fields: { uid: { stringValue: tX.localId } } } },
+    { update: { name: `projects/${PROJ}/databases/(default)/documents/eb_aktif/${tokX}`, fields: { guna: { stringValue: tX.localId } } }, updateMask: { fieldPaths: ['guna'] } },
+  ] }) });
+  if (commit.status !== 403) console.log(JSON.stringify(commit.body).slice(0, 400));
+  assert.equal(commit.status, 403, 'akses klien tanpa tanda admin ditolak');
+  ok('Tanda klien takaful pada borang (sebelum aktif): peserta aktifkan akaun → terus Klien Takaful (Premium Akses dibuka); pautan ke halaman peserta; peserta tidak boleh ubah tanda / cipta akses klien sendiri');
 
   console.log(`\nSEMUA ${n} UJIAN LULUS`);
 } catch (e) {

@@ -177,6 +177,7 @@ service cloud.firestore {
     match /eb_aktif/{t} {
       allow get: if true;
       allow list, create, delete: if ebAdmin();
+      allow update: if ebAdmin() && changed().hasOnly(['klien']) && request.resource.data.klien is bool && !('guna' in resource.data);
       allow update: if signedIn() && changed().hasOnly(['guna', 'gunaAt']) && !('guna' in resource.data)
         && request.resource.data.guna == request.auth.uid
         && getAfter(/databases/$(db)/documents/eb_users/$(request.auth.uid)).data.ic == resource.data.ic;
@@ -202,7 +203,10 @@ service cloud.firestore {
       allow create: if signedIn() && request.auth.uid == uid
         && ebProfilOk(request.resource.data)
         && request.resource.data.ic.matches('^[0-9]{12}$')
-        && request.resource.data.akses == 'free'
+        && (request.resource.data.akses == 'free'
+            // admin tandakan "klien takaful" pada borang sebelum peserta aktif
+            || (request.resource.data.akses == 'klien' && request.resource.data.role == 'peserta' && ebAktifSah(request.resource.data)
+                && get(/databases/$(db)/documents/eb_aktif/$(request.resource.data.token)).data.get('klien', false) == true))
         && getAfter(/databases/$(db)/documents/eb_ic/$(request.resource.data.ic)).data.uid == uid
         && ((request.resource.data.role == 'peserta' && ebAktifSah(request.resource.data))
             || (request.resource.data.role == 'admin' && getAfter(/databases/$(db)/documents/eb_meta/admin).data.uid == uid));
