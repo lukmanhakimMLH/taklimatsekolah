@@ -695,3 +695,5 @@ body.tertutup .lapor{filter:blur(30px)}
 .pa-status{font-weight:700;background:rgba(255,255,255,.12);border-radius:10px;padding:8px}
 .pa-kunci{margin-top:10px;background:#fff7e0;color:#5b4310;border-radius:12px;padding:12px;font-size:14px;text-align:left}
 .pa-btn{display:grid;gap:8px;margin-top:10px}
+.pl-admin{background:#fff7e0;border:1px dashed #b8893b;font-size:13.5px;display:grid;gap:8px}
+.pa-skrg{background:#f4f1ea;border-radius:10px;padding:8px 10px;margin:0 0 8px}
