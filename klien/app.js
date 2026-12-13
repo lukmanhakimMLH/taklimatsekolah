@@ -186,6 +186,13 @@ function lukisApp() {
       <span class="tx"><small>RUANG BELAJAR</small><b>BELAJAR FCPO</b><span class="hg"><s>RM1,999</s> <em>PERCUMA</em></span></span>
       <span class="ra">›</span>
     </a>
+    <a class="piramid-kad" href="#/ebook/piramid">
+      <svg class="pk-pir" viewBox="0 0 60 54" aria-hidden="true">${['#1e3a8a', '#1769aa', '#0e8a80', '#3b8f2f', '#c08a12'].map((c, i) => {
+        const yb = 52 - i * 10, yt = yb - 9, w = y => (y - 2) / 50 * 28;
+        return `<path style="animation-delay:${i * .18}s" d="${i === 4 ? `M30 2 L${30 + w(yb)} ${yb} L${30 - w(yb)} ${yb}Z` : `M${30 - w(yt)} ${yt} L${30 + w(yt)} ${yt} L${30 + w(yb)} ${yb} L${30 - w(yb)} ${yb}Z`}" fill="${c}" stroke="#f3dc95" stroke-width=".8"/>`; }).join('')}</svg>
+      <span class="tx"><small>EBOOK PERCUMA</small><b>PIRAMID KEWANGAN ISLAM</b><span class="hg">Cipta · Lindung · Kembang · Agih · Sucikan</span></span>
+      <span class="ra">›</span>
+    </a>
     <section>${home()}</section>
   </main>`;
 }

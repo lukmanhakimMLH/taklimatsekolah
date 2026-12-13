@@ -44,3 +44,5 @@ cd test && npm install && npm run test:ut
 
 - FCPO: video YouTube guna player terkunci (`klien/yt-player.js`) – klien tak boleh tekan keluar ke YouTube; ada butang skrin penuh (iPhone: skrin penuh dalam apps, auto landskap).
 - Banner "BUKA AKAUN FCPO SINI" di bawah halaman FCPO → Telegram (tukar pautan di `FCPO_TELEGRAM` dalam `premium.js`).
+
+- Ebook "Piramid Kewangan Islam" (`klien/ebook-piramid.js`): kad di Home bawah BELAJAR FCPO, 9 muka bergerak, baca sahaja (kuiz pilihan). Butang WhatsApp guna nombor `WHATSAPP` dalam `premium.js`. Semakan piramid (muka 7) tidak disimpan.
