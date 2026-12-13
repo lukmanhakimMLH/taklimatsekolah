@@ -728,6 +728,12 @@ try {
   await A.click('a:has-text("Tambah polisi")'); await A.waitForSelector('form[data-f=polisi]');
   await A.fill('#pl-asas', '60000'); await A.fill('#pl-haji', '50000'); await A.fill('#pl-tarikh', '2024-03-01');
   assert.equal(await A.locator('#m-h3').getAttribute('placeholder'), '150000');
+  await A.click('[data-act=tambahPenerima]'); await A.click('[data-act=tambahPenerima]');
+  await A.locator('.pn-row').nth(0).locator('.pn-n').fill('Isteri Contoh'); await A.locator('.pn-row').nth(0).locator('.pn-h').selectOption('isteri'); await A.locator('.pn-row').nth(0).locator('.pn-p').fill('60');
+  await A.locator('.pn-row').nth(1).locator('.pn-n').fill('Anak Contoh'); await A.locator('.pn-row').nth(1).locator('.pn-h').selectOption('anakL'); await A.locator('.pn-row').nth(1).locator('.pn-p').fill('30');
+  assert.match(await A.locator('.pn-jum').textContent(), /90%.*mesti 100%/);
+  await A.click('form[data-f=polisi] button.gold'); await A.waitForSelector('.flash.err:has-text("mesti 100%")');
+  await A.locator('.pn-row').nth(1).locator('.pn-p').fill('40'); assert.match(await A.locator('.pn-jum').textContent(), /✓ Jumlah: 100%/);
   await A.click('form[data-f=polisi] button.gold'); await A.waitForSelector('.flash:has-text("Polisi disimpan")');
   await A.click('a:has-text("Lihat macam client")'); await A.waitForSelector('.pl');
   assert.match(await A.locator('.pl').textContent(), /RM120,000[^]*Siti Aminah/);
@@ -736,6 +742,15 @@ try {
   const pt = await P.locator('.pl').textContent();
   for (const x of ['RM120,000', 'RM180,000', 'RM300,000', 'RM15,000', 'RM6,000', 'RM100,000', 'RM150,000', 'RM200,000', 'RM25,000', 'Ejen Contoh', 'AG0001']) assert.ok(pt.includes(x), 'polisi papar ' + x);
   assert.match(await P.locator('.pl-bonus').textContent(), /RM1,500 setiap 2 tahun[^]*10 kali dalam 20 tahun[^]*RM15,000[^]*RM2,000 setiap kali[^]*5 kali[^]*RM10,000[^]*sehingga RM25,000/);
+  // Penerima hibah: 60k/50k → sebab biasa RM110,000; kemalangan RM170,000 → isteri 60% RM102,000, anak RM68,000
+  await P.waitForSelector('.pl-hibah.hidup'); await P.locator('.pl-hibah').scrollIntoViewIfNeeded();
+  await P.waitForFunction(() => document.querySelector('.pl-dn-t b')?.textContent === 'RM110,000');
+  assert.equal(await P.locator('.pl-tab button').count(), 5);
+  await P.click('.pl-tab button:has-text("Kemalangan") >> nth=0');
+  await P.waitForFunction(() => [...document.querySelectorAll('.pl-pk em')].map(e => e.textContent).join() === 'RM102,000,RM68,000');
+  assert.match(await P.locator('.pl-dn-t').textContent(), /RM170,000/);
+  assert.match(await P.locator('.pl-jadual').textContent(), /Luar negara[^]*RM350,000[^]*RM210,000[^]*RM140,000/);
+  await shot(P, 'eb-33-penerima');
   await shot(P, 'eb-31-polisi');
   assert.equal(await P.locator('[data-act=kongsiWaris]').count(), 1);
   // rules

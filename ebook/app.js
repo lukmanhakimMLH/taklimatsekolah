@@ -7,7 +7,7 @@ import * as KH from './hutang.js?v=1';
 import { EBOOK_HUTANG } from './ebook-hutang.js?v=1';
 import { VIDEO_HUTANG } from './video-hutang.js?v=2';
 import { PIRAMID, pasangPiramid } from './ebook-piramid.js?v=1';
-import * as POL from './polisi.js?v=2';
+import * as POL from './polisi.js?v=3';
 
 const CFG = window.EB_CONFIG || {};
 const HARGA = CFG.harga || 999;
@@ -2306,8 +2306,9 @@ ${POL.polisiHtml(p, { nama: me.nama, ic: fmtIc(me.ic), ejen, tarikhTeks: tarikhP
 <p class="tiny muted center">Simpan dokumen ini bersama dokumen penting keluarga.</p>` };
 });
 ACTS.kongsiWaris = () => { if (!polisiCache) return; window.open(`https://wa.me/?text=${encodeURIComponent(POL.teksWaris(polisiCache.p, { nama: polisiCache.nama || me.nama, ejen: polisiCache.ejen }))}`, '_blank', 'noopener'); };
-ACTS.cetakPolisi = () => { document.body.classList.add('cetak-pl'); setTimeout(() => { window.print(); document.body.classList.remove('cetak-pl'); }, 50); };
+ACTS.cetakPolisi = () => { document.querySelectorAll('.pl-jadual').forEach(d => { d.open = true; }); document.body.classList.add('cetak-pl'); setTimeout(() => { window.print(); document.body.classList.remove('cetak-pl'); }, 50); };
 
+new MutationObserver(() => { $app.querySelectorAll('.pl-hibah:not([data-siap])').forEach(e => { e.dataset.siap = 1; POL.pasangHibah(e); }); }).observe($app, { childList: true, subtree: true });
 // --- Admin: lihat halaman polisi seperti yang client nampak ---
 r('/admin/polisi-lihat/:uid', async ({ uid }, q) => {
   const [p, d, ej] = await Promise.all([DB.getUser(uid), DB.polisi(uid).catch(() => null), DB.ejen().catch(() => null)]);
@@ -2317,7 +2318,7 @@ r('/admin/polisi-lihat/:uid', async ({ uid }, q) => {
   const i = Math.min(senarai.length - 1, Math.max(0, Number(q.p) || 0)), x = senarai[i];
   polisiCache = { p: x, ejen, nama: p.nama };
   return { title: 'Paparan client', back: `#/admin/peserta/${uid}`, body: `
-<div class="card pl-admin"><b>👁️ Paparan client: ${esc(p.nama)}</b>Ini yang client nampak dalam Polisi Takaful Saya.<a class="btn sm o" href="#/admin/polisi/${uid}/${i}">✏️ Ubah polisi ini</a></div>
+<div class="card pl-admin"><b>👁️ Paparan client: ${esc(p.nama)}</b>Ini yang client nampak dalam Polisi Takaful Saya.${(x.penerima || []).length ? '' : '<span class="warn">⚠️ Penerima hibah belum diisi: bahagian "Siapa terima & berapa" tidak dipapar kepada client.</span>'}<a class="btn sm o" href="#/admin/polisi/${uid}/${i}">✏️ Ubah polisi ini</a></div>
 ${senarai.length > 1 ? `<div class="seg tahun">${senarai.map((y, j) => `<a class="${j === i ? 'on' : ''}" href="#/admin/polisi-lihat/${uid}?p=${j}">Polisi ${j + 1} · ${rm0(y.asas)}</a>`).join('')}</div>` : ''}
 ${POL.polisiHtml(x, { nama: p.nama, ic: fmtIc(p.ic), ejen, tarikhTeks: tarikhPanjang(x.tarikh) })}
 <div class="pl-butang">
@@ -2329,7 +2330,7 @@ ${POL.polisiHtml(x, { nama: p.nama, ic: fmtIc(p.ic), ejen, tarikhTeks: tarikhPan
 // --- Admin: isi polisi peserta ---
 const polisiAdminHtml = (uid, senarai) => `<div class="card"><h3>📜 Polisi Takaful</h3>
   ${senarai.length ? senarai.map((x, i) => `<div class="li pl-li"><div class="row1"><b>${esc(POL.PRODUK[x.produk]?.nama || 'Polisi')} · ${rm0(x.asas)}</b><a class="chip" href="#/admin/polisi/${uid}/${i}">Ubah</a></div>
-    <div class="s">${x.haji > 0 ? `Haji & Umrah ${rm0(x.haji)} · ` : ''}${x.tarikh ? tarikh(new Date(x.tarikh + 'T00:00:00')) : ''}${x.sijil ? ` · ${esc(x.sijil)}` : ''}</div></div>`).join('') : '<p class="small muted">Belum ada polisi. Peserta (akses penuh) akan nampak halaman polisi selepas anda isi.</p>'}
+    <div class="s">${(x.penerima || []).length ? `👥 ${x.penerima.length} penerima · ` : '⚠️ Penerima hibah belum diisi · '}${x.haji > 0 ? `Haji & Umrah ${rm0(x.haji)} · ` : ''}${x.tarikh ? tarikh(new Date(x.tarikh + 'T00:00:00')) : ''}${x.sijil ? ` · ${esc(x.sijil)}` : ''}</div></div>`).join('') : '<p class="small muted">Belum ada polisi. Peserta (akses penuh) akan nampak halaman polisi selepas anda isi.</p>'}
   ${senarai.length ? `<a class="btn sm gold" href="#/admin/polisi-lihat/${uid}">👁️ Lihat macam client</a>` : ''}
   ${senarai.length < 5 ? `<a class="btn sm" href="#/admin/polisi/${uid}/baru">＋ Tambah polisi</a>` : ''}</div>`;
 r('/admin/polisi/:uid/:i', async ({ uid, i }) => {
@@ -2349,6 +2350,10 @@ r('/admin/polisi/:uid/:i', async ({ uid, i }) => {
   <div class="two"><div><label for="pl-tarikh">Tarikh polisi</label><input id="pl-tarikh" name="tarikh" type="date" value="${esc(x.tarikh || '')}"></div>
     <div><label for="pl-tempoh">Tempoh (tahun)</label><input id="pl-tempoh" name="tempoh" type="number" min="1" max="80" step="1" value="${esc(x.tempoh || '')}"></div></div>
   <label for="pl-sijil">No. sijil (pilihan)</label><input id="pl-sijil" name="sijil" maxlength="40" value="${esc(x.sijil || '')}">
+  <div class="pl-pnf"><h4>👥 Penerima Hibah</h4><p class="tiny muted">Isi ikut sijil FWD. Jumlah peratus mesti 100%.</p>
+    <div class="pn-list">${(x.penerima || []).map(barisPenerima).join('')}</div>
+    <button type="button" class="btn sm o" data-act="tambahPenerima">＋ Tambah penerima</button>
+    <p class="pn-jum tiny"></p></div>
   <details class="pl-laras"><summary>Laraskan manfaat (biarkan kosong = ikut kiraan automatik)</summary>
     <p class="tiny muted">Nilai kelabu ialah kiraan automatik daripada manfaat asas & Haji/Umrah. Isi hanya jika sijil klien berbeza.</p>
     <h4>Bahagian 1</h4>${P.utama.map(y => baris(y.k, y.tag + ' (' + y.x + '×)')).join('')}${P.lain.filter(y => y.v).map(y => baris(y.k, y.t)).join('')}
@@ -2358,6 +2363,23 @@ r('/admin/polisi/:uid/:i', async ({ uid, i }) => {
   ${baru ? '' : `<button type="button" class="btn r" data-act="padamPolisi" data-uid="${uid}" data-i="${esc(i)}" data-confirm="Padam polisi ini?">Padam polisi</button>`}
 </form>` };
 }, 'admin');
+function barisPenerima(x = {}) {
+  return `<div class="pn-row"><input class="pn-n" maxlength="80" placeholder="Nama penerima" value="${esc(x.n || '')}" aria-label="Nama penerima">
+  <select class="pn-h" aria-label="Hubungan">${Object.entries(POL.HUBUNGAN).map(([k, v]) => `<option value="${k}" ${x.h === k ? 'selected' : ''}>${v[1]} ${v[0]}</option>`).join('')}</select>
+  <input class="pn-p" type="number" min="1" max="100" step="0.5" inputmode="decimal" placeholder="%" value="${esc(x.p ?? '')}" aria-label="Peratus">
+  <button type="button" class="pn-x" data-act="buangPenerima" aria-label="Buang">✕</button></div>`;
+}
+const jumPenerima = f => [...f.querySelectorAll('.pn-row')].reduce((t, r) => t + (Number(r.querySelector('.pn-p').value) || 0), 0);
+function semakPenerima(f) {
+  const el = f.querySelector('.pn-jum'); if (!el) return;
+  const n = f.querySelectorAll('.pn-row').length, j = Math.round(jumPenerima(f) * 100) / 100;
+  el.className = 'pn-jum tiny ' + (!n ? 'muted' : j === 100 ? 'ok' : 'warn');
+  el.textContent = !n ? 'Belum ada penerima.' : j === 100 ? '✓ Jumlah: 100%' : `Jumlah: ${j}% (mesti 100%)`;
+}
+ACTS.tambahPenerima = (_, el) => { const f = el.closest('form'), l = f.querySelector('.pn-list'); if (l.children.length >= 10) return; l.insertAdjacentHTML('beforeend', barisPenerima()); l.lastElementChild.querySelector('.pn-n').focus(); semakPenerima(f); };
+ACTS.buangPenerima = (_, el) => { const f = el.closest('form'); el.closest('.pn-row').remove(); semakPenerima(f); };
+document.addEventListener('input', e => { const f = e.target.closest?.('form[data-f=polisi]'); if (f && e.target.classList.contains('pn-p')) semakPenerima(f); });
+new MutationObserver(() => { const f = $app.querySelector('form[data-f=polisi]:not([data-pn])'); if (f) { f.dataset.pn = 1; semakPenerima(f); } }).observe($app, { childList: true });
 // kemas kini nilai kelabu bila manfaat asas / haji berubah
 document.addEventListener('input', e => {
   const f = e.target.closest?.('form[data-f=polisi]'); if (!f || !['asas', 'haji'].includes(e.target.name)) return;
@@ -2368,7 +2390,10 @@ FORMS.polisi = async (v, f) => {
   const uid = f.dataset.uid, i = f.dataset.i, asas = Number(v.asas) || 0, haji = Number(v.haji) || 0;
   if (asas < 1000) throw { mesej: 'Isi manfaat asas.' };
   const m = {}; Object.keys(v).filter(k => k.startsWith('m_') && v[k] !== '').forEach(k => { m[k.slice(2)] = Number(v[k]) || 0; });
-  const x = { produk: 'khairat', asas, haji, tarikh: v.tarikh || '', tempoh: Number(v.tempoh) || '', sijil: (v.sijil || '').trim(), m };
+  const penerima = [...f.querySelectorAll('.pn-row')].map(r => ({ n: r.querySelector('.pn-n').value.trim(), h: r.querySelector('.pn-h').value, p: Number(r.querySelector('.pn-p').value) || 0 })).filter(r => r.n || r.p);
+  if (penerima.some(r => !r.n || r.p <= 0)) throw { mesej: 'Lengkapkan nama & peratus setiap penerima (atau buang baris kosong).' };
+  if (penerima.length && Math.round(penerima.reduce((t, r) => t + r.p, 0) * 100) / 100 !== 100) throw { mesej: 'Jumlah peratus penerima hibah mesti 100%.' };
+  const x = { produk: 'khairat', asas, haji, tarikh: v.tarikh || '', tempoh: Number(v.tempoh) || '', sijil: (v.sijil || '').trim(), m, penerima: penerima.slice(0, 10) };
   const senarai = [...((await DB.polisi(uid).catch(() => null))?.senarai || [])];
   if (i === 'baru') senarai.push(x); else senarai[Number(i)] = x;
   await DB.polisiSimpan(uid, senarai.slice(0, 5), me);

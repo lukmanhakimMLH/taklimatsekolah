@@ -72,6 +72,75 @@ export function nilaiLalai(asas, haji) {
 }
 export const nilai = (p, k) => { const v = p.m?.[k]; return v === '' || v == null ? nilaiLalai(p.asas, p.haji)[k] : Number(v); };
 
+// ---------- Penerima hibah: pecahan ikut kes ----------
+export const HUBUNGAN = { isteri: ['Isteri', '👩'], suami: ['Suami', '👨'], anakL: ['Anak lelaki', '👦'], anakP: ['Anak perempuan', '👧'], ibu: ['Ibu', '👵'], bapa: ['Bapa', '👴'], adik: ['Adik-beradik', '🧑'], lain: ['Lain-lain', '🙂'] };
+const WARNA = ['#1f6b55', '#b8893b', '#3f7fbf', '#c2477a', '#6b4fd8', '#e4572e', '#0e8a80', '#8a6d1f', '#4b5563', '#a3415a'];
+export function senaraiKes(p) {
+  const h1 = Number(p.haji) > 0 ? nilai(p, 'h1') : 0, asas = Number(p.asas) || 0, plus = h1 ? ` + Haji & Umrah ${rm(h1)}` : '';
+  const k = [
+    { ik: '🕊️', t: 'Sebab biasa', jum: asas + h1, asal: `Manfaat asas ${rm(asas)}${plus}` },
+    { ik: '🚗', t: 'Kemalangan', jum: nilai(p, 'kemalangan') + h1, asal: `Kemalangan ${rm(nilai(p, 'kemalangan'))}${plus}` },
+    { ik: '🚌', t: 'Kemalangan awam', jum: nilai(p, 'awam') + h1, asal: `Pengangkutan / bangunan awam ${rm(nilai(p, 'awam'))}${plus}` },
+    { ik: '✈️', t: 'Luar negara', jum: nilai(p, 'luar') + h1, asal: `Kemalangan luar negara ${rm(nilai(p, 'luar'))}${plus}` },
+  ];
+  if (h1) k.push({ ik: '🕋', t: 'Semasa Haji/Umrah', jum: asas + nilai(p, 'h2'), asal: `Manfaat asas ${rm(asas)} + Haji & Umrah ${rm(nilai(p, 'h2'))} (berganda)` });
+  return k;
+}
+const penerima = p => (p.penerima || []).filter(x => x && x.n && Number(x.p) > 0);
+function donutSvg(pn) {
+  const R = 70, C = 2 * Math.PI * R; let a = 0;
+  return `<svg viewBox="0 0 200 200" class="pl-dn" aria-hidden="true"><circle cx="100" cy="100" r="${R}" fill="none" stroke="#eee6d3" stroke-width="26"/>${pn.map((x, i) => {
+    const l = C * Number(x.p) / 100, s = `<circle class="pl-dn-s" cx="100" cy="100" r="${R}" fill="none" stroke="${WARNA[i % WARNA.length]}" stroke-width="26" style="--l:${(l - 2).toFixed(1)};--C:${C.toFixed(1)};--o:${(-a).toFixed(1)};--d:${(i * .35).toFixed(2)}s" transform="rotate(-90 100 100)"/>`; a += l; return s; }).join('')}</svg>`;
+}
+function hibahHtml(p, no) {
+  const pn = penerima(p); if (!pn.length) return '';
+  const K = senaraiKes(p), k0 = K[0];
+  return `<section class="pl-bhg pl-hibah" data-kes='${esc(JSON.stringify(K.map(k => [k.jum, k.ik + ' ' + k.t, k.asal])))}'>
+  <small class="pl-lbl">BAHAGIAN ${no}</small><h2>Siapa terima & berapa</h2><i class="pl-gold"></i>
+  <p class="pl-hb-sub">Pilih kes untuk lihat berapa setiap penerima hibah akan terima.</p>
+  <div class="pl-tab">${K.map((k, i) => `<button type="button" class="${i ? '' : 'on'}" data-i="${i}">${k.ik} ${esc(k.t)}</button>`).join('')}</div>
+  <div class="pl-dnw">${donutSvg(pn)}<div class="pl-dn-t"><small>${k0.ik} ${esc(k0.t)}</small><b data-jum="${k0.jum}">${rm(k0.jum)}</b></div></div>
+  <p class="pl-asal">${esc(k0.asal)}</p>
+  <div class="pl-pen">${pn.map((x, i) => { const H = HUBUNGAN[x.h] || HUBUNGAN.lain; return `<div class="pl-pk" style="--c:${WARNA[i % WARNA.length]};--d:${(.3 + i * .18).toFixed(2)}s" data-p="${Number(x.p)}"><span class="pl-av">${H[1]}</span><div><b>${esc(x.n)}</b><small>${H[0]} · ${Number(x.p)}%</small><i style="--w:${Number(x.p)}%"></i></div><em>${rm(k0.jum * x.p / 100)}</em></div>`; }).join('')}</div>
+  <details class="pl-jadual"><summary>📋 Jadual semua kes</summary><div class="pl-jw"><table><tr><th>Kes</th><th>Jumlah</th>${pn.map(x => `<th>${esc(x.n.split(' ').slice(0, 2).join(' '))}<br>${Number(x.p)}%</th>`).join('')}</tr>
+    ${K.map(k => `<tr><td>${k.ik} ${esc(k.t)}</td><td><b>${rm(k.jum)}</b></td>${pn.map(x => `<td>${rm(k.jum * x.p / 100)}</td>`).join('')}</tr>`).join('')}</table></div></details>
+  <p class="pl-nota2">* Anggaran sahaja. Amaun sebenar tertakluk kepada sijil & syarat ${esc(KHAIRAT.syarikat)}. Hibah dibayar terus kepada penerima, bukan melalui faraid.${Number(p.haji) > 0 ? ' Bonus tunai (wang tunai berkala & elaun Haji/Umrah) dibayar kepada pemegang polisi sendiri, bukan penerima hibah.' : ''}</p>
+</section>`;
+}
+// Interaktif: tukar kes, kira naik, syiling terbang
+export function pasangHibah(sec) {
+  const K = JSON.parse(sec.dataset.kes || '[]'), kurang = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const naik = (el, dari, ke) => {
+    if (kurang) { el.textContent = rm(ke); return; }
+    const t0 = performance.now(), T = 900;
+    const f = t => { const x = Math.min(1, (t - t0) / T), e = 1 - Math.pow(1 - x, 3); el.textContent = rm(dari + (ke - dari) * e); if (x < 1) requestAnimationFrame(f); };
+    requestAnimationFrame(f);
+  };
+  const syiling = () => {
+    if (kurang) return;
+    const w = sec.querySelector('.pl-dnw'), r0 = w.getBoundingClientRect(), x0 = r0.left + r0.width / 2, y0 = r0.top + r0.height / 2;
+    sec.querySelectorAll('.pl-pk .pl-av').forEach((av, i) => {
+      const r = av.getBoundingClientRect();
+      for (let k = 0; k < 3; k++) {
+        const c = document.createElement('span'); c.className = 'pl-syl'; c.textContent = '🪙';
+        c.style.cssText = `left:${x0 - r0.left + w.offsetLeft}px;top:${y0 - r0.top + w.offsetTop}px;--dx:${r.left + r.width / 2 - x0}px;--dy:${r.top + r.height / 2 - y0}px;animation-delay:${(i * .15 + k * .12).toFixed(2)}s`;
+        sec.appendChild(c); setTimeout(() => c.remove(), 2200);
+      }
+    });
+  };
+  const pilih = (i, mula) => {
+    const k = K[i]; if (!k) return;
+    sec.querySelectorAll('.pl-tab button').forEach(b => b.classList.toggle('on', +b.dataset.i === i));
+    const b = sec.querySelector('.pl-dn-t b'), lama = Number(b.dataset.jum) || 0;
+    sec.querySelector('.pl-dn-t small').textContent = k[1]; sec.querySelector('.pl-asal').textContent = k[2];
+    naik(b, mula ? 0 : lama, k[0]); b.dataset.jum = k[0];
+    sec.querySelectorAll('.pl-pk').forEach(c => { const em = c.querySelector('em'), pc = Number(c.dataset.p); naik(em, mula ? 0 : lama * pc / 100, k[0] * pc / 100); });
+    setTimeout(syiling, mula ? 700 : 50);
+  };
+  sec.querySelectorAll('.pl-tab button').forEach(btn => btn.addEventListener('click', () => pilih(+btn.dataset.i)));
+  sec.classList.add('hidup'); pilih(0, true);
+}
+
 // ---------- halaman polisi (paparan klien & cetakan) ----------
 // Bonus tunai (daripada perlindungan Haji & Umrah): wang tunai berkala setiap 2 tahun + elaun Haji/Umrah 5 kali
 export function bonus(p) {
@@ -118,6 +187,8 @@ ${haji ? `<section class="pl-bhg">
   <ol class="pl-num">${P.haji.map((x, i) => `<li><span>${i + 1}</span><div><b>${esc(x.t)}</b>${x.d ? `<small>${esc(typeof x.d === 'function' ? x.d(nilai(p, x.k)) : x.d)}</small>` : ''}</div><em>${rm(nilai(p, x.k))}${x.u ? `<small>${x.u}</small>` : ''}</em></li>`).join('')}</ol>
 </section>` : ''}
 
+${hibahHtml(p, haji ? 3 : 2)}
+
 <p class="pl-nota">Perkara penting: Manfaat kematian tidak dibayar jika berlaku bunuh diri dalam tempoh setahun pertama. Perlindungan hilang upaya kekal dan manfaat kemalangan berganda terpakai sehingga umur 75 tahun. Jumlah simpanan semasa matang bergantung kepada prestasi dana dan tidak dijamin. Ringkasan untuk rujukan mudah; manfaat penuh tertakluk kepada sijil dan Helaian Pendedahan Produk (PDS).</p>
 
 <section class="pl-bhg pl-amanah-s">
@@ -143,7 +214,13 @@ Saya ada polisi ${KHAIRAT.nama} (${KHAIRAT.jenis}) ${KHAIRAT.syarikat}${p.sijil 
 • Manfaat asas: ${rm(p.asas)} (meninggal dunia / hilang upaya kekal)
 • Kemalangan: ${rm(nilai(p, 'kemalangan'))}${haji ? `\n• Tambahan Haji & Umrah: ${rm(nilai(p, 'h1'))}\n• Bonus tunai: ${rm(nilai(p, 'h7'))} setiap 2 tahun + elaun Haji/Umrah ${rm(nilai(p, 'h8'))} (sehingga 5 kali)` : ''}
 
-Sekiranya berlaku sesuatu kepada saya, sila hubungi ejen saya untuk membuat tuntutan:
+${penerima(p).length ? `Penerima hibah:
+${penerima(p).map(x => `• ${x.n} (${(HUBUNGAN[x.h] || HUBUNGAN.lain)[0]}) ${Number(x.p)}%`).join('\n')}
+
+Anggaran yang diterima:
+${senaraiKes(p).map(k => `${k.ik} ${k.t}: ${rm(k.jum)} → ${penerima(p).map(x => rm(k.jum * x.p / 100)).join(' / ')}`).join('\n')}
+
+` : ''}Sekiranya berlaku sesuatu kepada saya, sila hubungi ejen saya untuk membuat tuntutan:
 ${ejen.nama ? `${ejen.nama}${ejen.kod ? ` (Kod Ejen: ${ejen.kod})` : ''}\n` : ''}${ejen.telefon ? `Tel: ${ejen.telefon}` : ''}
 
 Simpan mesej ini bersama dokumen penting keluarga.`;

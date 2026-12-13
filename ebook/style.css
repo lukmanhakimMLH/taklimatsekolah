@@ -705,3 +705,42 @@ body.tertutup .lapor{filter:blur(30px)}
 .pl-bn em{font-style:normal;font-family:Georgia,serif;font-weight:700;color:#e9d08b;font-size:18px;text-align:right;white-space:nowrap}
 .pl-bn-jum{margin:8px 0 0;background:rgba(233,208,139,.18);border-radius:10px;padding:8px 10px;font-size:13.5px}
 .pl-bn-jum b{color:#f3dc95}
+/* Penerima hibah */
+.pl-hibah{position:relative;overflow:hidden}
+.pl-hb-sub{font-size:13px;color:#3d4556;margin:0 0 10px}
+.pl-tab{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:8px}
+.pl-tab button{font:inherit;font-size:12px;font-weight:600;padding:7px 11px;border-radius:999px;background:#fff;border:1px solid #e5dcc6;color:#1b2333;cursor:pointer;transition:background .25s,color .25s,transform .15s}
+.pl-tab button:active{transform:scale(.95)}.pl-tab button.on{background:#0f3d33;color:#fff;border-color:#0f3d33}
+.pl-dnw{position:relative;width:210px;height:210px;margin:4px auto 0}
+.pl-dn{width:100%;height:100%}
+.pl-dn-s{stroke-dasharray:var(--l) var(--C);stroke-dashoffset:var(--o)}
+.pl-hibah.hidup .pl-dn-s{animation:plLukis 1s cubic-bezier(.3,.7,.3,1) both;animation-delay:var(--d)}
+@keyframes plLukis{from{stroke-dasharray:0 var(--C)}}
+.pl-dn-t{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center}
+.pl-dn-t small{font-size:11px;color:#6b7280}.pl-dn-t b{font-family:Georgia,serif;font-size:23px;color:#0f3d33}
+.pl-asal{text-align:center;font-size:11.5px;color:#6b7280;margin:2px 0 12px}
+.pl-pk{display:grid;grid-template-columns:44px 1fr auto;gap:10px;align-items:center;background:#fff;border-radius:14px;padding:10px 12px;margin-bottom:8px;border-left:5px solid var(--c);animation:plMasuk .6s ease both;animation-delay:var(--d)}
+.pl-av{width:42px;height:42px;border-radius:50%;background:color-mix(in srgb,var(--c) 16%,#fff);display:grid;place-items:center;font-size:22px}
+.pl-pk b{display:block;font-size:14px}.pl-pk small{font-size:11.5px;color:#6b7280}
+.pl-pk i{display:block;height:5px;border-radius:3px;background:var(--c);margin-top:5px;width:var(--w)}
+.pl-hibah.hidup .pl-pk i{animation:plBar 1s ease both;animation-delay:calc(var(--d) + .2s)}
+@keyframes plBar{from{width:0}}
+.pl-pk em{font-style:normal;font-family:Georgia,serif;font-weight:700;color:#0f3d33;font-size:18px;white-space:nowrap}
+.pl-syl{position:absolute;font-size:16px;pointer-events:none;z-index:2;transform:translate(-50%,-50%);animation:plSyiling 1s cubic-bezier(.4,.1,.6,1) both}
+@keyframes plSyiling{0%{opacity:0;transform:translate(-50%,-50%) scale(.4)}15%{opacity:1}85%{opacity:1}100%{opacity:0;transform:translate(calc(-50% + var(--dx)),calc(-50% + var(--dy))) scale(.9)}}
+.pl-jadual{margin-top:8px;background:#fff;border-radius:12px;padding:8px 10px}
+.pl-jadual summary{font-weight:700;font-size:13px;cursor:pointer;color:#0f3d33}
+.pl-jw{overflow-x:auto;margin-top:8px}
+.pl-jadual table{width:100%;border-collapse:collapse;font-size:11.5px}
+.pl-jadual th,.pl-jadual td{padding:6px 5px;border-bottom:1px solid #eee6d3;text-align:right;white-space:nowrap}
+.pl-jadual th:first-child,.pl-jadual td:first-child{text-align:left}
+.pl-jadual th{background:#0f3d33;color:#e9d08b;font-size:10.5px}
+.pl-nota2{font-size:10.5px;color:#6b7280;margin:10px 0 0;line-height:1.5}
+.pl-admin .warn{display:block;color:#b42318;font-weight:700}
+.pl-pnf{margin:14px 0;border:1px solid var(--line);border-radius:12px;padding:10px 12px;background:#fbfaf6}
+.pl-pnf h4{margin:0 0 2px}
+.pn-row{display:grid;grid-template-columns:1.5fr 1.1fr 64px 30px;gap:6px;align-items:center;margin-bottom:6px}
+.pn-row input,.pn-row select{margin:0;min-width:0}
+.pn-x{border:0;background:#fde8e8;color:#b42318;border-radius:8px;height:34px;font-weight:800;cursor:pointer}
+.pn-jum.ok{color:#1f6b55;font-weight:700}.pn-jum.warn{color:#b42318;font-weight:700}
+@media print{body.cetak-pl .pl-tab,body.cetak-pl .pl-syl{display:none!important}body.cetak-pl .pl-jadual summary{display:none}}
