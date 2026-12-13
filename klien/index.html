@@ -53,6 +53,15 @@ body.premium header,body.premium #root{display:none}
 .fcpo-kad{position:relative;overflow:hidden;display:flex;align-items:center;gap:12px;margin-bottom:12px;padding:14px 16px;border-radius:16px;text-decoration:none;color:#fff;
   background:radial-gradient(120% 160% at 100% 0%,#2f8f5b 0%,#0b4431 55%,#062a1d 100%);border:1px solid #b8862b;box-shadow:0 6px 18px rgba(11,68,49,.25)}
 .fcpo-kad::after{content:"";position:absolute;right:-30px;top:-30px;width:120px;height:120px;border-radius:50%;background:rgba(242,201,76,.12)}
+.piramid-kad{position:relative;overflow:hidden;display:flex;align-items:center;gap:12px;margin-bottom:12px;padding:14px 16px;border-radius:16px;text-decoration:none;color:#fff;background:radial-gradient(120% 160% at 100% 0%,#24408f 0%,#13235a 55%,#0a1436 100%);border:1px solid #c9a24a;box-shadow:0 6px 18px rgba(19,35,90,.3)}
+.piramid-kad .pk-pir{flex:none;width:52px;height:47px}
+.piramid-kad .pk-pir path{transform-box:fill-box;transform-origin:center bottom;animation:pkNaik 3.6s ease-in-out infinite}
+@keyframes pkNaik{0%{opacity:0;transform:translateY(6px)}12%,80%{opacity:1;transform:none}100%{opacity:0}}
+.piramid-kad .tx{flex:1;display:flex;flex-direction:column}
+.piramid-kad small{font-size:10.5px;letter-spacing:.2em;color:#e9d08b;font-weight:700}
+.piramid-kad b{font-size:16px;letter-spacing:.05em}
+.piramid-kad .hg{font-size:11.5px;opacity:.85;margin-top:2px}
+.piramid-kad .ra{font-size:26px;color:#e9d08b}
 .fcpo-kad .ik{font-size:34px;line-height:1}
 .fcpo-kad .tx{flex:1;display:flex;flex-direction:column}
 .fcpo-kad small{font-size:10.5px;letter-spacing:.2em;color:#e9d08b;font-weight:700}

@@ -284,6 +284,30 @@ try {
   const pdf = await K.request.get('/klien/fcpo/fcpo-pemula.pdf'); assert.equal(pdf.status(), 200);
   ok('Kad BELAJAR FCPO (RM1,999 → PERCUMA) sebelum portfolio; 3 ebook, 8 tutorial video, video seterusnya dikunci sehingga selesai; player terkunci (tiada pautan ke YouTube) + skrin penuh; banner Buka Akaun FCPO (Telegram); Tandakan Selesai → kemajuan 1/8 disimpan');
 
+  // 4f. Ebook Piramid Kewangan Islam (baca sahaja, di bawah kad FCPO)
+  await K.goto('/klien/?emu#/'); await K.waitForSelector('.piramid-kad');
+  const yF = (await K.locator('.fcpo-kad').boundingBox()).y, yP = (await K.locator('.piramid-kad').boundingBox()).y, yK = (await K.locator('.kpis').boundingBox()).y;
+  assert.ok(yF < yP && yP < yK, 'kad piramid di bawah FCPO, sebelum portfolio');
+  await K.click('.piramid-kad'); await K.waitForSelector('.eb-kulit:has-text("Piramid Kewangan Islam")');
+  assert.equal(await K.locator('.eb-muka .pr-pir .pr-t').count(), 5);
+  for (let m = 1; m <= 9; m++) {
+    if (m > 1) { await K.click('.eb-nav a:has-text("Seterusnya")'); await K.waitForSelector(`.eb-atas:has-text("${m} / 9")`); }
+    if (m === 3 || m === 4) assert.match(await K.locator('.pr-wa').first().getAttribute('href'), /^https:\/\/wa\.me\/60197784918\?text=.*(takaful|pelaburan)/);
+    if (m === 7) {
+      assert.match(await K.locator('.pr-hasil').textContent(), /Belum ada tingkat lengkap/);
+      for (const n of ['s0_0', 's0_1', 's1_0', 's1_1', 's2_0']) await K.check(`[name=${n}]`);
+      assert.match(await K.locator('.pr-hasil').textContent(), /Tingkat 2: Lindung Harta[\s\S]*5\/10[\s\S]*Kembang Harta/);
+      assert.equal(await K.locator('.pr-semak .pr-t.padam').count(), 3);
+    }
+    await K.waitForTimeout(2600);
+    if (SHOTS) await K.screenshot({ path: path.join(SHOTS, `piramid-${m}.png`), fullPage: true });
+  }
+  // baca sahaja: butang habis tidak dikunci walaupun kuiz belum dijawab
+  assert.equal(await K.locator('#btnHabis').isDisabled(), false);
+  await K.click('#btnHabis'); await K.waitForSelector('.flash:has-text("habis baca Piramid Kewangan Islam")');
+  assert.equal((await get(`ut_premium/${IC}/data/ebook`)).body.fields.piramid.booleanValue, true);
+  ok('Ebook Piramid Kewangan Islam: kad di bawah FCPO, 9 muka bergerak, butang WhatsApp (takaful / pelaburan), semakan piramid interaktif, baca sahaja → disimpan');
+
   // 4e. Data premium: klien sahaja (agent / orang lain tidak boleh baca)
   const tokAgent = (await signIn('agent@contoh.my', 'rahsia123')).idToken;
   const tokK0 = (await signIn(`${IC}@klien-ut.app`, 'klien123')).idToken;
