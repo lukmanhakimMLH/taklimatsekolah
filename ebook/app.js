@@ -2295,7 +2295,7 @@ r('/polisi', async (_, q) => {
   ${wa ? `<a class="btn" href="${esc(wa)}" target="_blank" rel="noopener">💬 Hubungi ejen melalui WhatsApp</a>` : ''}</div>` };
   }
   const i = Math.min(senarai.length - 1, Math.max(0, Number(q.p) || 0)), p = senarai[i];
-  polisiCache = { p, ejen };
+  polisiCache = { p, ejen, nama: me.nama };
   return { title: 'Polisi Takaful Saya', back: '#/premium-akses', body: `${nota}
 ${senarai.length > 1 ? `<div class="seg tahun">${senarai.map((x, j) => `<a class="${j === i ? 'on' : ''}" href="#/polisi?p=${j}">Polisi ${j + 1} · ${rm0(x.asas)}</a>`).join('')}</div>` : ''}
 ${POL.polisiHtml(p, { nama: me.nama, ic: fmtIc(me.ic), ejen, tarikhTeks: tarikhPanjang(p.tarikh) })}
@@ -2305,13 +2305,32 @@ ${POL.polisiHtml(p, { nama: me.nama, ic: fmtIc(me.ic), ejen, tarikhTeks: tarikhP
 </div>
 <p class="tiny muted center">Simpan dokumen ini bersama dokumen penting keluarga.</p>` };
 });
-ACTS.kongsiWaris = () => { if (!polisiCache) return; window.open(`https://wa.me/?text=${encodeURIComponent(POL.teksWaris(polisiCache.p, { nama: me.nama, ejen: polisiCache.ejen }))}`, '_blank', 'noopener'); };
+ACTS.kongsiWaris = () => { if (!polisiCache) return; window.open(`https://wa.me/?text=${encodeURIComponent(POL.teksWaris(polisiCache.p, { nama: polisiCache.nama || me.nama, ejen: polisiCache.ejen }))}`, '_blank', 'noopener'); };
 ACTS.cetakPolisi = () => { document.body.classList.add('cetak-pl'); setTimeout(() => { window.print(); document.body.classList.remove('cetak-pl'); }, 50); };
+
+// --- Admin: lihat halaman polisi seperti yang client nampak ---
+r('/admin/polisi-lihat/:uid', async ({ uid }, q) => {
+  const [p, d, ej] = await Promise.all([DB.getUser(uid), DB.polisi(uid).catch(() => null), DB.ejen().catch(() => null)]);
+  if (!p) return go('#/admin');
+  const senarai = d?.senarai || [], ejen = ejenLalai(ej);
+  if (!senarai.length) return go(`#/admin/peserta/${uid}`);
+  const i = Math.min(senarai.length - 1, Math.max(0, Number(q.p) || 0)), x = senarai[i];
+  polisiCache = { p: x, ejen, nama: p.nama };
+  return { title: 'Paparan client', back: `#/admin/peserta/${uid}`, body: `
+<div class="card pl-admin"><b>👁️ Paparan client: ${esc(p.nama)}</b>Ini yang client nampak dalam Polisi Takaful Saya.<a class="btn sm o" href="#/admin/polisi/${uid}/${i}">✏️ Ubah polisi ini</a></div>
+${senarai.length > 1 ? `<div class="seg tahun">${senarai.map((y, j) => `<a class="${j === i ? 'on' : ''}" href="#/admin/polisi-lihat/${uid}?p=${j}">Polisi ${j + 1} · ${rm0(y.asas)}</a>`).join('')}</div>` : ''}
+${POL.polisiHtml(x, { nama: p.nama, ic: fmtIc(p.ic), ejen, tarikhTeks: tarikhPanjang(x.tarikh) })}
+<div class="pl-butang">
+  <button class="btn gold" data-act="kongsiWaris">📲 Kongsi dengan waris (WhatsApp)</button>
+  <button class="btn o" data-act="cetakPolisi">🖨️ Simpan PDF / cetak</button>
+</div>` };
+}, 'admin');
 
 // --- Admin: isi polisi peserta ---
 const polisiAdminHtml = (uid, senarai) => `<div class="card"><h3>📜 Polisi Takaful</h3>
   ${senarai.length ? senarai.map((x, i) => `<div class="li pl-li"><div class="row1"><b>${esc(POL.PRODUK[x.produk]?.nama || 'Polisi')} · ${rm0(x.asas)}</b><a class="chip" href="#/admin/polisi/${uid}/${i}">Ubah</a></div>
     <div class="s">${x.haji > 0 ? `Haji & Umrah ${rm0(x.haji)} · ` : ''}${x.tarikh ? tarikh(new Date(x.tarikh + 'T00:00:00')) : ''}${x.sijil ? ` · ${esc(x.sijil)}` : ''}</div></div>`).join('') : '<p class="small muted">Belum ada polisi. Peserta (akses penuh) akan nampak halaman polisi selepas anda isi.</p>'}
+  ${senarai.length ? `<a class="btn sm gold" href="#/admin/polisi-lihat/${uid}">👁️ Lihat macam client</a>` : ''}
   ${senarai.length < 5 ? `<a class="btn sm" href="#/admin/polisi/${uid}/baru">＋ Tambah polisi</a>` : ''}</div>`;
 r('/admin/polisi/:uid/:i', async ({ uid, i }) => {
   const [p, d] = await Promise.all([DB.getUser(uid), DB.polisi(uid).catch(() => null)]);

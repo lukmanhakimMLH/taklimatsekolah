@@ -729,6 +729,9 @@ try {
   await A.fill('#pl-asas', '60000'); await A.fill('#pl-haji', '50000'); await A.fill('#pl-tarikh', '2024-03-01');
   assert.equal(await A.locator('#m-h3').getAttribute('placeholder'), '150000');
   await A.click('form[data-f=polisi] button.gold'); await A.waitForSelector('.flash:has-text("Polisi disimpan")');
+  await A.click('a:has-text("Lihat macam client")'); await A.waitForSelector('.pl');
+  assert.match(await A.locator('.pl').textContent(), /RM120,000[^]*Siti Aminah/);
+  assert.match(await A.locator('.pl-admin').textContent(), /Paparan client/);
   await P.goto(URL0 + '#/'); await P.goto(URL0 + '#/polisi'); await P.waitForSelector('.pl');
   const pt = await P.locator('.pl').textContent();
   for (const x of ['RM120,000', 'RM180,000', 'RM300,000', 'RM15,000', 'RM6,000', 'RM100,000', 'RM150,000', 'RM200,000', 'RM25,000', 'Ejen Contoh', 'AG0001']) assert.ok(pt.includes(x), 'polisi papar ' + x);
@@ -765,9 +768,9 @@ try {
   const vX = { nama: 'Cuba Godam', ic: '860606106666', telefon: '0136666666', agensi: 'SK Lain', jawatan: 'Guru', email: 'godam6@x.my' };
   const BX = await isiBorang(vX); await BX.waitForSelector(':text("sedang disemak")'); await BX.context().close();
   const tokX = (await luluskan(vX.ic)).split('/aktif/')[1];
-  const sx = await j(`http://127.0.0.1:9099/identitytoolkit.googleapis.com/v1/accounts:signUp?key=demo`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ email: vX.email, password: 'rahsia123', returnSecureToken: true }) });
+  const sx = await j(`${AUTH}/accounts:signUp?key=x`, { method: 'POST', body: JSON.stringify({ email: vX.email, password: 'rahsia123', returnSecureToken: true }) });
   const tX = sx.body;
-  const commit = await j(`${FS.replace(/\/documents$/, '')}/documents:commit`, { method: 'POST', headers: { ...bearer(tX), 'content-type': 'application/json' }, body: JSON.stringify({ writes: [
+  const commit = await j(`${FS.replace(/\/documents$/, '')}/documents:commit`, { method: 'POST', headers: bearer(tX), body: JSON.stringify({ writes: [
     { update: { name: `projects/${PROJ}/databases/(default)/documents/eb_users/${tX.localId}`, fields: { nama: { stringValue: vX.nama }, telefon: { stringValue: vX.telefon }, email: { stringValue: vX.email }, ic: { stringValue: vX.ic }, jawatan: { stringValue: 'Guru' }, agensi: { stringValue: vX.agensi }, role: { stringValue: 'peserta' }, akses: { stringValue: 'klien' }, token: { stringValue: tokX } } } },
     { update: { name: `projects/${PROJ}/databases/(default)/documents/eb_ic/${vX.ic}`, fields: { uid: { stringValue: tX.localId } } } },
     { update: { name: `projects/${PROJ}/databases/(default)/documents/eb_aktif/${tokX}`, fields: { guna: { stringValue: tX.localId } } }, updateMask: { fieldPaths: ['guna'] } },
