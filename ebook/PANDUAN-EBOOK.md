@@ -132,3 +132,8 @@ cd test && npm install && npm run test:ebook
 - Admin → Kelulusan → (borang) → **⭐ Tandakan sebagai KLIEN TAKAFUL**: bila peserta aktifkan akaun, akses terus "klien" (Premium Akses dibuka). Jika peserta sudah aktif, kad ini memaut ke halaman peserta.
 - Admin → Peserta → (nama) → kad Polisi Takaful → **👁️ Lihat macam client**: paparan sama seperti client.
 - Rules baharu: `eb_aktif` (admin boleh ubah `klien`) & `eb_users` create (akses `klien` jika token ditanda). **Publish semula `firestore.rules`.**
+
+## Penerima Hibah (pecahan ikut kes)
+- Admin isi dalam borang polisi: bahagian **👥 Penerima Hibah** (nama, hubungan, %), jumlah mesti 100%, maksimum 10 orang.
+- Client nampak "Siapa terima & berapa": pilih kes (sebab biasa, kemalangan, awam, luar negara, Haji/Umrah) → bulatan berwarna, jumlah & amaun setiap penerima (animasi), jadual semua kes. Termasuk dalam mesej WhatsApp waris & cetakan PDF.
+- Kiraan: kes + tambahan Haji & Umrah (sebarang sebab); kes Haji/Umrah = manfaat asas + manfaat Haji berganda. Anggaran sahaja.
