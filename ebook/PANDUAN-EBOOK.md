@@ -122,3 +122,8 @@ cd test && npm install && npm run test:ebook
 - Admin isi: Admin → Peserta → (nama) → kad "📜 Polisi Takaful" → Tambah polisi. Isi manfaat asas + Haji & Umrah; manfaat lain dikira automatik (boleh laras jika sijil berbeza). Maksimum 5 polisi seorang.
 - Maklumat ejen (nama, kod, telefon): Admin → Info → "Maklumat ejen".
 - Data: `eb_polisi/{uid}` (klien baca sendiri, admin sahaja tulis), `eb_meta/ejen`. **Publish semula `firestore.rules` selepas kemas kini ini.**
+
+## Halaman Premium Akses
+- Papan utama berhenti di butang **PREMIUM AKSES**. Semua butang premium (Apps Kewangan, Polisi Takaful Saya, Info Tax, Resit, Tax Saya, Perlindungan, Pencen, Buku Digital, Snowball/Avalanche, Rancang Bebas Hutang) ada dalam halaman `#/premium-akses`.
+- Akaun percuma boleh buka halaman ini dan nampak semua kemudahan (berkunci 🔒) dengan mesej "Anda perlu subscribe plan takaful atau bayar RM999" + butang WhatsApp.
+- Butang tambahan dari `config.js` (`butang`) juga dipapar di halaman ini.

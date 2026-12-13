@@ -216,6 +216,13 @@ try {
   ok('Peraturan: halaman ebook tertutup, peserta tidak boleh ubah akses / semakan sendiri');
 
   // 6. Klik ebook premium & Rancang Kewangan → mesej takaful / RM999
+  assert.equal(await P.locator('.bt-rancang, .bt-tax, .bt-polisi').count(), 0, 'papan utama berhenti di Premium Akses');
+  assert.equal(await P.locator('.bt-fwd').count(), 0);
+  assert.equal(await P.locator('a.piramid-kad[href="#/piramid"]').count(), 1);
+  await P.click('.bt-pakses'); await P.waitForSelector('.pa-kunci');
+  assert.match(await P.locator('.pa-kunci').textContent(), /subscribe plan takaful.*bayar RM999/s);
+  assert.ok((await P.locator('.btg a.bt').evaluateAll(a => a.map(x => x.className))).join(' ').match(/bt-polisi[^]*bt-tax/), 'Polisi di atas Info Tax');
+  await shot(P, 'eb-2b-premium-akses');
   await P.click('.rancang');
   const m = await P.locator('.mbox').textContent();
   assert.match(m, /belum subscribe mana-mana plan takaful/); assert.match(m, /RM999/); assert.match(m, /setahun/);
@@ -224,10 +231,6 @@ try {
   await P.click('.bt-buku.kunci');
   assert.match(await P.locator('.mbox').textContent(), /plan takaful/);
   await P.click('.mbox button:has-text("Tutup")');
-  await P.click('.bt-pakses.kunci'); assert.match(await P.locator('.mbox').textContent(), /Premium Akses/);
-  await P.click('.mbox button:has-text("Tutup")');
-  assert.equal(await P.locator('.bt-fwd').count(), 0);
-  assert.equal(await P.locator('a.piramid-kad[href="#/piramid"]').count(), 1);
   await P.click('.bt-polisi.kunci'); assert.match(await P.locator('.mbox').textContent(), /plan takaful/);
   await P.click('.mbox button:has-text("Tutup")');
   await P.goto(URL0 + '#/rancang'); await P.waitForSelector('.mbox');
@@ -351,10 +354,11 @@ try {
   assert.match(await P.locator('.profil').textContent(), /AKSES PENUH · hingga/);
   assert.equal(await P.locator('.bt-buku.kunci, .bt-pakses.kunci').count(), 0);
   assert.match(await P.locator('.bt-pakses').textContent(), /AKTIF hingga/);
+  await P.click('.bt-pakses'); await P.waitForSelector('.pa-status:has-text("AKTIF hingga")');
   await P.click('.bt-buku'); await P.waitForSelector('.pr-hero');
   assert.equal(await P.locator('.grid .ebk:not(.kunci)').count(), 1);
   await shot(P, 'eb-14-buku-premium');
-  await P.goto(URL0 + '#/');
+  await P.goto(URL0 + '#/premium-akses');
   await P.click('.rancang'); await P.waitForSelector('iframe.rframe');
   assert.equal((await get(`eb_ebooks/${idB}/hal/1`, bearer(tP))).status, 200);
   ok('Bayaran RM999 direkod: semua ebook + Rancang Kewangan dibuka (sah 1 tahun)');
@@ -362,7 +366,7 @@ try {
   // 10. Tamat tempoh → dikunci semula
   await patch(`eb_users/${tP.localId}`, { aksesHingga: { timestampValue: new Date(Date.now() - 86400000).toISOString() } });
   assert.equal((await get(`eb_ebooks/${idB}/hal/1`, bearer(tP))).status, 403);
-  await P.goto(URL0 + '#/'); await P.reload(); await P.waitForSelector('.rancang.kunci');
+  await P.goto(URL0 + '#/premium-akses'); await P.reload(); await P.waitForSelector('.rancang.kunci');
   await P.click('.rancang'); assert.match(await P.locator('.mbox').textContent(), /telah tamat/);
   ok('Akses bayaran tamat selepas 1 tahun → dikunci semula');
 
@@ -429,7 +433,7 @@ try {
   ok('Info Tax & Simpan Resit dikunci untuk akaun percuma (UI & rules)');
 
   // 16. Klien: Info Tax + kalkulator
-  await P.goto(URL0 + '#/'); await P.reload(); await P.waitForSelector('.bt-tax:not(.kunci)');
+  await P.goto(URL0 + '#/premium-akses'); await P.reload(); await P.waitForSelector('.bt-tax:not(.kunci)');
   assert.equal(await P.locator('.bt-resit.kunci').count(), 0);
   assert.equal(await P.locator('.bt-taxsaya:not(.kunci)').count(), 1);
   await shot(P, 'eb-10a-dashboard-butang');
@@ -505,7 +509,7 @@ try {
   ok('Kad Langkah Seterusnya: semakan belum siap, gaji merah → ebook, pembiayaan; CBM ada tindakan → WhatsApp; akaun percuma → Premium');
 
   // 20. Perlindungan Saya (premium): kiraan jurang, simpan, FWD
-  await P.click('.bt-lindung'); await P.waitForSelector('form[data-lindung]');
+  await P.goto(URL0 + '#/premium-akses'); await P.click('.bt-lindung'); await P.waitForSelector('form[data-lindung]');
   assert.equal(await P.inputValue('#l-gaji'), '4000', 'gaji dari Semakan Gaji');
   await P.selectOption('#l-status', 'kahwin'); await P.fill('#l-anak', '2'); await P.fill('#l-bongsu', '6');
   await P.fill('#l-gaji', '5000'); await P.fill('#l-hutang', '80000'); await P.fill('#l-polisi', '100000'); await P.fill('#l-simpanan', '20000');
@@ -516,7 +520,7 @@ try {
   assert.equal((await get(`eb_lindung/${tP.localId}`, bearer(tP))).body.fields.jurang.integerValue, '700000');
   assert.equal((await get(`eb_lindung/${tP.localId}`, bearer(tC))).status, 403, 'orang lain tidak boleh baca');
   await shot(P, 'eb-20-perlindungan');
-  await E.goto(URL0 + '#/'); await E.reload(); await E.waitForSelector('.bt-lindung.kunci'); await E.click('.bt-lindung');
+  await E.goto(URL0 + '#/premium-akses'); await E.reload(); await E.waitForSelector('.bt-lindung.kunci'); await E.click('.bt-lindung');
   assert.match(await E.locator('.mbox').textContent(), /Perlindungan Saya/);
   assert.equal((await patch(`eb_lindung/${tE.localId}`, { jurang: { integerValue: 1 } }, bearer(tE))).status, 403, 'akaun percuma tidak boleh simpan');
   // semua langkah awal selesai → jurang > RM100k → FWD
@@ -607,7 +611,7 @@ try {
 
 
   // 23. Pencen Saya (premium, berpencen sahaja) – ANGGARAN
-  await P.goto(URL0 + '#/'); await P.reload(); await P.waitForSelector('.btg:has(.bt-lindung):has(.bt-pencen)');
+  await P.goto(URL0 + '#/premium-akses'); await P.reload(); await P.waitForSelector('.btg:has(.bt-lindung):has(.bt-pencen)');
   await P.click('.bt-pencen'); await P.waitForSelector('form[data-pencen]');
   await P.fill('#pc-lantik', '2025-01-01'); await P.fill('#pc-gaji', '4000'); await P.fill('#pc-naik', '0'); await P.fill('#pc-elaun', '500'); await P.fill('#pc-cuti', '150');
   let ph = await P.locator('#pchasil').textContent();
@@ -624,15 +628,16 @@ try {
   const pcDoc = (await get(`eb_pencen/${tP.localId}`, bearer(tP))).body.fields;
   assert.equal(pcDoc.lantik.stringValue, '2025-01-01'); assert.equal(pcDoc.umur.integerValue, '60');
   assert.equal((await get(`eb_pencen/${tP.localId}`, bearer(tC))).status, 403);
-  await E.goto(URL0 + '#/'); await E.reload(); await E.waitForSelector('.bt-pencen.kunci'); await E.click('.bt-pencen');
+  await E.goto(URL0 + '#/premium-akses'); await E.reload(); await E.waitForSelector('.bt-pencen.kunci'); await E.click('.bt-pencen');
   assert.match(await E.locator('.mbox').textContent(), /Pencen Saya/);
   ok('Pencen Saya: lantik 2025, gaji RM4,000 → 301 bulan, pencen RM2,007, ganjaran RM90,300, GCR RM22,500; banding 55/58/60; bersara pilihan (mula 55, syarat 10 tahun); bukan skim pencen; dikunci akaun percuma');
 
   // 24. Bebas Hutang: ebook Snowball & Avalanche → kalkulator (dikunci sehingga 2 ebook dibaca) + video kartun + isi dari semakan
   const smK = (await get('eb_semakan/800315014322')).body.fields;
   await patch('eb_semakan/900202031234', { kadKredit: { integerValue: 200 }, payLater: { integerValue: 150 }, spekar: smK.spekar, cbm: smK.cbm });
-  await P.goto(URL0 + '#/'); await P.reload(); await P.waitForSelector('.btg:has(.bt-snowball):has(.bt-avalanche)');
+  await P.goto(URL0 + '#/'); await P.reload(); await P.waitForSelector('.bt-pakses');
   const pak = await P.locator('.bt-pakses').textContent();
+  await P.goto(URL0 + '#/premium-akses'); await P.waitForSelector('.btg:has(.bt-snowball):has(.bt-avalanche)');
   assert.match(pak, /Khas untuk client takaful saya/); assert.match(pak, /Klien Takaful – akses tanpa had/);
   assert.equal(await P.locator('.btg.satu .bt-bebashutang').count(), 1);
   await P.click('.bt-bebashutang'); await P.waitForSelector('.kunci-h');
@@ -690,7 +695,7 @@ try {
   hd = (await get(`eb_hutang/${tP.localId}`, bearer(tP))).body.fields;
   assert.equal(hd.hutang.arrayValue.values.length, nRow);
   // akaun percuma dikunci
-  await E.goto(URL0 + '#/'); await E.reload(); await E.waitForSelector('.bt-snowball.kunci'); await E.click('.bt-snowball');
+  await E.goto(URL0 + '#/premium-akses'); await E.reload(); await E.waitForSelector('.bt-snowball.kunci'); await E.click('.bt-snowball');
   assert.match(await E.locator('.mbox').textContent(), /Bola Salji Hutang/);
   await E.goto(URL0 + '#/hutang'); await E.waitForSelector('.mbox:has-text("Rancang Bebas Hutang")');
   assert.equal(await E.locator('form[data-hutang]').count(), 0);

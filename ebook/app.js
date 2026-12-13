@@ -11,15 +11,15 @@ import * as POL from './polisi.js?v=1';
 
 const CFG = window.EB_CONFIG || {};
 const HARGA = CFG.harga || 999;
-// Butang menu papan utama. Tambah butang baru di sini (kunci: true = klien / RM999 sahaja).
+// Butang halaman Premium Akses (#/premium-akses). Tambah butang baru di sini (kunci: true = klien / RM999 sahaja).
 const BUTANG = [
   { id: 'rancang', ikon: '📈', tajuk: 'Apps Kewangan Anda', sub: 'Bajet, hutang, simpanan & persaraan', href: '#/rancang', kunci: true, lebar: true },
+  { id: 'polisi', ikon: '📜', tajuk: 'Polisi Takaful Saya', sub: 'Khairat Pusaka (Hibah Takaful) FWD', href: '#/polisi', kunci: true, lebar: true },
   { id: 'tax', ikon: '🧾', tajuk: 'Info Tax', sub: 'Faham cukai, pelepasan & dokumen', href: '#/tax', kunci: true },
   { id: 'resit', ikon: '📂', tajuk: 'Simpan Segala Resit Di Sini', sub: 'Resit untuk declare tax nanti', href: '#/resit', kunci: true },
   { id: 'taxsaya', ikon: '🧮', tajuk: 'Tax Saya', sub: 'Kira cukai & rekod resit anda', href: '#/tax-saya', kunci: true, lebar: true },
   { id: 'lindung', ikon: '🛡️', tajuk: 'Perlindungan Saya', sub: 'Jurang perlindungan keluarga', href: '#/perlindungan', kunci: true },
   { id: 'pencen', ikon: '🏛️', tajuk: 'Pencen Saya', sub: 'Anggaran pencen, ganjaran & GCR', href: '#/pencen', kunci: true },
-  { id: 'polisi', ikon: '📜', tajuk: 'Polisi Takaful Saya', sub: 'Khairat Pusaka (Hibah Takaful) FWD', href: '#/polisi', kunci: true, lebar: true },
   { id: 'buku', ikon: '📚', tajuk: 'Buku Digital Premium', sub: 'Banyak buku digital untuk anda akses', href: '#/premium', kunci: true, lebar: true },
   { id: 'snowball', ikon: '❄️', tajuk: 'Bola Salji Hutang', sub: 'Ebook kaedah Snowball', href: '#/ebook-hutang/snowball', kunci: true },
   { id: 'avalanche', ikon: '⛰️', tajuk: 'Runtuhan Faedah', sub: 'Ebook kaedah Avalanche', href: '#/ebook-hutang/avalanche', kunci: true },
@@ -432,29 +432,35 @@ ${langkahHtml({ sm, k, cb, cbA, penuh, percuma, lind, resit: resit || [], txs })
   <span class="ri">💰</span><span class="tx"><b>Mohon Pembiayaan Peribadi</b><span class="s">Hubungi kami terus melalui WhatsApp</span></span><span class="ra">›</span>
 </a>
 
-<a class="bt bt-pakses satu${penuh ? '' : ' kunci'}" href="#" data-act="premiumAkses">
-  <span class="ri">⭐</span><span class="tx"><b>PREMIUM AKSES</b><span class="s">Khas untuk client takaful saya</span><span class="s s2">${penuh ? (me.akses === 'klien' ? '✅ Klien Takaful – akses tanpa had' : bayarAktif(me) ? `✅ AKTIF hingga ${tarikh(me.aksesHingga)}` : '✅ Akses penuh (staf)') : 'Buka semua kemudahan di bawah'}</span></span><span class="ra">${penuh ? '✓' : '🔒'}</span>
-</a>
-
-${susunButang(BUTANG, penuh)}
 <a class="bt bt-ajak satu" href="#/ganjaran">
   <span class="ri">🎁</span><span class="tx"><b>Ajak Rakan & Ganjaran</b><span class="s">${mata ? `${mata} mata tahun ini · tebus hadiah` : 'Ajak rakan, kumpul mata, tebus hadiah'}</span></span><span class="ra">›</span>
+</a>
+<a class="bt bt-pakses satu${penuh ? '' : ' kunci'}" href="#/premium-akses">
+  <span class="ri">⭐</span><span class="tx"><b>PREMIUM AKSES</b><span class="s">Khas untuk client takaful saya</span><span class="s s2">${penuh ? (me.akses === 'klien' ? '✅ Klien Takaful – akses tanpa had' : bayarAktif(me) ? `✅ AKTIF hingga ${tarikh(me.aksesHingga)}` : '✅ Akses penuh (staf)') : 'Lihat semua kemudahan premium'}</span></span><span class="ra">›</span>
 </a>
 
 <p class="tiny muted center">Ebook hanya boleh dibaca dalam apps ini. Tidak boleh dimuat turun atau dikongsi.</p>
 ${STANDALONE ? '' : '<p class="center small"><a href="#" data-act="caraPasang">📲 Pasang apps di telefon</a></p>'}` };
 });
 
-ACTS.premiumAkses = () => {
-  if (!aksesPenuh(me)) return ACTS.kunci({ apa: 'Premium Akses' });
-  modal(`<div class="mic">⭐</div><h3>Premium Akses anda aktif</h3>
-  <p>${me.akses === 'klien' ? 'Anda <b>klien takaful</b> – akses penuh <b>tanpa had masa</b>.' : bayarAktif(me) ? `Akses penuh sah sehingga <b>${tarikh(me.aksesHingga)}</b>.` : 'Akaun staf – akses penuh.'}</p>
-  <ul class="ul"><li>Apps Kewangan Anda</li><li>Info Tax</li><li>Simpan resit cukai</li><li>Tax Saya (kalkulator cukai)</li><li>Perlindungan Saya</li><li>Pencen Saya</li><li>Polisi Takaful Saya</li><li>Buku Digital Premium</li><li>Ebook Snowball & Avalanche</li><li>Rancang Bebas Hutang</li></ul>`);
-};
+r('/premium-akses', () => {
+  const penuh = aksesPenuh(me);
+  const pesan = `Salam, saya ${me.nama} (${icTersembunyi(me.ic)}). Saya berminat`;
+  const waTakaful = waLink(`${pesan} untuk subscribe plan takaful supaya dapat akses penuh ${CFG.namaApps}.`);
+  const waBayar = waLink(`${pesan} untuk bayar RM${HARGA} akses ${CFG.namaApps} selama setahun.`);
+  const tamat = me.akses === 'bayar' && !bayarAktif(me) ? `<p class="small warn">Akses bayaran anda telah tamat pada <b>${tarikh(me.aksesHingga)}</b>.</p>` : '';
+  return { title: 'Premium Akses', back: '#/', body: `
+<div class="card pa-hero${penuh ? ' aktif' : ''}"><span class="mic">⭐</span><h2>PREMIUM AKSES</h2><p class="small">Khas untuk client takaful saya</p>
+  ${penuh ? `<p class="pa-status">${me.akses === 'klien' ? '✅ Klien Takaful – akses tanpa had' : bayarAktif(me) ? `✅ AKTIF hingga ${tarikh(me.aksesHingga)}` : '✅ Akses penuh (staf)'}</p>`
+  : `${tamat}<div class="pa-kunci">🔒 Anda perlu <b>subscribe plan takaful</b> atau <b>bayar RM${HARGA}</b> (setahun) untuk akses semua kemudahan di bawah.</div>
+  <div class="pa-btn">${waTakaful ? `<a class="btn" href="${esc(waTakaful)}" target="_blank" rel="noopener">Saya nak subscribe plan takaful</a>` : ''}${waBayar ? `<a class="btn gold" href="${esc(waBayar)}" target="_blank" rel="noopener">Bayar RM${HARGA} setahun</a>` : ''}</div>`}
+</div>
+${susunButang(BUTANG, penuh)}` };
+});
 r('/premium', async () => {
   if (kunciPenuh('Buku Digital Premium')) return;
   const premium = (await DB.semuaEbook()).filter(e => e.siap && !e.percuma);
-  return { title: 'Buku Digital Premium', back: '#/', body: `
+  return { title: 'Buku Digital Premium', back: '#/premium-akses', body: `
 <div class="card pr-hero"><span class="pill">📚 ${premium.length} buku</span><h2>Buku Digital Premium</h2><p class="small">Banyak buku digital untuk anda akses. Buku baharu ditambah dari semasa ke semasa.</p></div>
 <div class="grid">${premium.map(e => kulit(e, { label: `${e.halaman} halaman` })).join('') || '<p class="small muted">Belum ada buku premium.</p>'}</div>
 <p class="tiny muted center">Buku hanya boleh dibaca dalam apps ini. Tidak boleh dimuat turun atau dikongsi.</p>` };
@@ -562,9 +568,9 @@ FORMS.profil = async v => {
 
 // ================= RANCANG KEWANGAN (dikunci) =================
 r('/rancang', () => {
-  if (!aksesPenuh(me)) { go('#/'); setTimeout(() => ACTS.kunci({ apa: 'Apps Kewangan Anda' }), 50); return; }
+  if (kunciPenuh('Apps Kewangan Anda')) return;
   return { bare: true, cls: 'penuh', body: `
-<header class="top"><a class="bk" href="#/" aria-label="Kembali">‹</a><span class="tt">Apps Kewangan Anda</span></header>
+<header class="top"><a class="bk" href="#/premium-akses" aria-label="Kembali">‹</a><span class="tt">Apps Kewangan Anda</span></header>
 <iframe class="rframe" src="${esc(CFG.pautanRancang + (CFG.pautanRancang.includes('?') ? '&' : '?') + 'nama=' + encodeURIComponent(me.nama))}" title="Rancang Kewangan"></iframe>` };
 });
 
@@ -628,14 +634,14 @@ function mulaPembaca(e) {
 
 // ================= INFO TAX, KALKULATOR & SIMPAN RESIT (dikunci: klien / bayar) =================
 let kunciTunda = null; // modal kunci dipapar selepas papan utama siap dilukis
-const kunciPenuh = apa => { if (aksesPenuh(me)) return false; kunciTunda = apa; go('#/'); return true; };
+const kunciPenuh = apa => { if (aksesPenuh(me)) return false; kunciTunda = apa; go('#/premium-akses'); return true; };
 const rm0 = n => 'RM' + Math.round(Number(n) || 0).toLocaleString('en-MY');
 
 r('/tax', () => {
   if (kunciPenuh('Info Tax')) return;
   const contoh = TAX.kalkulator({ gaji: 5000, elaun: 300, pencen: true, insurans: 2400, gayahidup: 2500, perubatan: 800, zakat: 300 });
   const maks = TAX.KADAR.at(-2)[0];
-  return { title: 'Info Tax', back: '#/', body: `
+  return { title: 'Info Tax', back: '#/premium-akses', body: `
 <div class="card taxhero"><span class="pill">TAHUN TAKSIRAN ${TAX.TT}</span><h2>Faham Cukai Pendapatan Anda</h2>
   <p class="small">Panduan ringkas untuk penjawat awam: bagaimana cukai dikira, apa yang boleh dituntut, dan dokumen yang perlu disimpan.</p>
   <div class="two"><a class="btn sm" href="#/tax-saya">🧮 Kira cukai saya</a><a class="btn sm gold" href="#/resit">📂 Simpan resit</a></div></div>
@@ -714,7 +720,7 @@ r('/tax-saya', async () => {
   rs.forEach(x => { const k = PETA_KAL[x.kategori] || 'lain'; jum[k] = (jum[k] || 0) + Number(x.amaun || 0); });
   const nb = (n, l, v = '', x = '') => `<label>${l}</label><input name="${n}" type="number" step="0.01" min="0" inputmode="decimal" value="${esc(v)}" ${x}>`;
   const cek = (k, def) => (simpan ? p[k] : def) ? 'checked' : '';
-  return { title: 'Tax Saya', back: '#/', body: `
+  return { title: 'Tax Saya', back: '#/premium-akses', body: `
 <div class="card kalring" id="kalring"></div>
 <form data-kal class="card" onsubmit="return false">
   <h2>Maklumat saya</h2>
@@ -765,7 +771,7 @@ r('/resit', async (_, q) => {
   const jum = {}; senarai.forEach(x => { jum[x.kategori] = (jum[x.kategori] || 0) + Number(x.amaun || 0); });
   const tuntut = Object.entries(jum).reduce((a, [k, v]) => { const p = TAX.katResit(k); return a + (p.had ? Math.min(v, p.had) : p.rebat || p.potongan ? 0 : v); }, 0);
   const adaImej = senarai.some(x => !x.arkib);
-  return { title: 'Simpan Resit', back: '#/', body: `
+  return { title: 'Simpan Resit', back: '#/premium-akses', body: `
 <div class="seg tahun">${tahunSet.map(t => `<a class="${t === tahun ? 'on' : ''}" href="#/resit?tahun=${t}">TT${t}</a>`).join('')}</div>
 <div class="card rs-top"><div><span>Resit TT${tahun}</span><b>${senarai.length}</b></div><div><span>Jumlah</span><b>${rm0(senarai.reduce((a, x) => a + Number(x.amaun || 0), 0))}</b></div><div><span>Anggaran pelepasan</span><b>${rm0(tuntut)}</b></div></div>
 ${aksesPenuh(me) ? `<a class="btn gold" href="#/resit/baru">＋ Upload Resit</a>` : '<p class="small warn center">Akses anda telah tamat. Anda masih boleh melihat & memuat turun resit lama.</p>'}
@@ -1598,7 +1604,7 @@ function langkahSenarai({ sm, k, cb, cbA, penuh, percuma, lind, resit, txs }) {
     if (!resit.some(x => x.tahun === tahunIni())) add('📂', `Mula simpan resit ${tahunIni()} untuk tuntutan cukai.`, { t: 'Upload', href: '#/resit/baru' });
     // 8 belum isi Tax Saya
     if (!txs) add('🧮', 'Semak anggaran cukai anda.', { t: 'Tax Saya', href: '#/tax-saya' });
-  } else add('⭐', 'Buka semua kemudahan dengan Premium Akses.', { t: 'Premium', act: 'premiumAkses' }); // 9
+  } else add('⭐', 'Buka semua kemudahan dengan Premium Akses.', { t: 'Premium', href: '#/premium-akses' }); // 9
   // 10 ebook percuma belum dibaca
   if (sm || penuh) { const dibaca = sudahBaca(), x = percuma.find(e => !dibaca.has(e.id)); if (x) add('📘', `Baca ebook percuma anda: ${esc(x.tajuk)}.`, { t: 'Baca', href: `#/baca/${x.id}` }); }
   return L.slice(0, 3);
@@ -1696,7 +1702,7 @@ r('/perlindungan', async () => {
   hutangCbm = cb ? Math.round(pinj.reduce((a, x) => a + (+x.baki || 0), 0)) : null;
   const gaji = p.gaji ?? (adaGaji(sm) ? Number(sm.pendapatan) : ''), hutang = p.hutang ?? (hutangCbm ?? '');
   const nb = (n, l, v, x = '') => `<label for="l-${n}">${l}</label><input id="l-${n}" name="${n}" type="number" step="1" min="0" inputmode="numeric" value="${esc(v ?? '')}" ${x}>`;
-  return { title: 'Perlindungan Saya', back: '#/', body: `
+  return { title: 'Perlindungan Saya', back: '#/premium-akses', body: `
 <div class="card lindung-hero"><span class="pill">🛡️ PERLINDUNGAN SAYA</span><h2>Berapa perlindungan saya perlu?</h2>
   <p class="small">Jika berlaku sesuatu kepada anda, berapa wang keluarga perlukan untuk teruskan hidup, langsaikan hutang dan sekolahkan anak?</p></div>
 <form data-lindung class="card" onsubmit="return false">
@@ -1893,7 +1899,7 @@ r('/pencen', async () => {
   const [sm, s] = await Promise.all([semakan || DB.getSemakan(me.ic).catch(() => null), DB.pencen(me.id).catch(() => null)]);
   const p = s || {}, lahir = lahirIc(me.ic);
   const nb = (n, l, v, x = '') => `<label for="pc-${n}">${l}</label><input id="pc-${n}" name="${n}" type="number" min="0" inputmode="decimal" value="${esc(v ?? '')}" ${x}>`;
-  return { title: 'Pencen Saya', back: '#/', body: `
+  return { title: 'Pencen Saya', back: '#/premium-akses', body: `
 <div class="card pencen-hero"><span class="pill">🏛️ PENCEN SAYA · ANGGARAN</span><h2>Berapa pencen saya nanti?</h2>
   <p class="small">Anggaran pencen bulanan, ganjaran dan gantian cuti rehat (GCR) untuk penjawat awam dalam skim pencen.</p></div>
 <form data-pencen class="card" onsubmit="return false">
@@ -1968,7 +1974,7 @@ async function bacaEbookH(id, q) {
   const asas = e.percuma ? `#/${id}` : `#/ebook-hutang/${id}`;
   const n = e.muka.length, m = Math.min(n, Math.max(1, Number(q.m) || 1)), mk = e.muka[m - 1];
   const d = m === n ? await DB.hutang(me.id).catch(() => null) : null, siap = !!bacaGabung(d)[id];
-  return { title: e.tajuk, back: '#/', body: `<div class="hb">
+  return { title: e.tajuk, back: e.percuma ? '#/' : '#/premium-akses', body: `<div class="hb">
 <div class="eb" ${id === 'piramid' ? 'data-pir' : ''} style="--eb:${e.warna};--eb2:${e.warna2}">
   <div class="eb-atas"><span>${e.ikon} ${esc(e.tajuk)}</span><span>${m} / ${n}</span></div>
   <div class="eb-prog"><i style="width:${m / n * 100}%"></i></div>
@@ -2069,7 +2075,7 @@ r('/hutang', async () => {
   const [d, sm] = await Promise.all([DB.hutang(me.id).catch(() => null), me.ic ? (semakan || DB.getSemakan(me.ic).catch(() => null)) : null]);
   let pl = null; try { pl = JSON.parse(localStorage.getItem(`pelanH:${me.id}`) || 'null'); } catch { /* rosak */ }
   const p = d?.hutang?.length ? d : { ...(pl || {}), ...(d || {}), hutang: pl?.hutang || [] };
-  if (!sudahBacaH(p)) return { title: 'Rancang Bebas Hutang', back: '#/', body: `<div class="hb">
+  if (!sudahBacaH(p)) return { title: 'Rancang Bebas Hutang', back: '#/premium-akses', body: `<div class="hb">
 <div class="card kunci-h"><div class="gembok">🔒</div><h2>Baca 2 ebook dahulu</h2>
   <p class="small">Sebelum merancang, faham dahulu dua kaedah langsai hutang. Setiap ebook ± 5 minit.</p>
   ${Object.values(EBOOK_HUTANG).map(e => `<a class="eb-pil ${bacaGabung(p)[e.id] ? 'siap' : ''}" href="#/ebook-hutang/${e.id}" style="--c:${e.warna}"><span>${e.ikon}</span><b>${esc(e.tajuk)}<small>${esc(e.sub)}</small></b><em>${bacaGabung(p)[e.id] ? '✅' : 'Baca ›'}</em></a>`).join('')}
@@ -2078,7 +2084,7 @@ r('/hutang', async () => {
   pilihKaedah = p.kaedah === 'snowball' ? 'snowball' : 'avalanche';
   const hs = p.hutang?.length ? p.hutang : [{}, {}];
   const bolehIsi = hutangDariSemakan(sm || null).length > 0;
-  return { title: 'Rancang Bebas Hutang', back: '#/', body: `<div class="hb">
+  return { title: 'Rancang Bebas Hutang', back: '#/premium-akses', body: `<div class="hb">
 ${videoHtml()}
 <div class="card hutang-hero"><span class="pill">❄️ SNOWBALL & ⛰️ AVALANCHE</span><h2>Bila saya bebas hutang?</h2>
   <p class="small">Bayar <b>minimum</b> untuk semua hutang, kemudian serang satu hutang dengan duit lebih. Bila hutang itu selesai, bayarannya <b>bergolek</b> ke hutang seterusnya.</p>
@@ -2273,13 +2279,13 @@ r('/polisi', async (_, q) => {
   const senarai = d?.senarai || [], ejen = ejenLalai(ej);
   if (!senarai.length) {
     const wa = waLink(`Salam, saya ${me.nama}. Saya nak tahu tentang polisi Khairat Pusaka (Hibah Takaful) FWD / semak polisi saya.`);
-    return { title: 'Polisi Takaful Saya', back: '#/', body: `<div class="card center pl-tiada">${POL.GAMBAR.bintang}<h2>Polisi anda belum dimasukkan</h2>
+    return { title: 'Polisi Takaful Saya', back: '#/premium-akses', body: `<div class="card center pl-tiada">${POL.GAMBAR.bintang}<h2>Polisi anda belum dimasukkan</h2>
   <p class="small">Jika anda sudah ada polisi takaful bersama kami, ejen akan memasukkan ringkasan polisi anda di sini. Anda boleh baca manfaat polisi & kongsi amanah dengan waris bila-bila masa.</p>
   ${wa ? `<a class="btn" href="${esc(wa)}" target="_blank" rel="noopener">💬 Hubungi ejen melalui WhatsApp</a>` : ''}</div>` };
   }
   const i = Math.min(senarai.length - 1, Math.max(0, Number(q.p) || 0)), p = senarai[i];
   polisiCache = { p, ejen };
-  return { title: 'Polisi Takaful Saya', back: '#/', body: `
+  return { title: 'Polisi Takaful Saya', back: '#/premium-akses', body: `
 ${senarai.length > 1 ? `<div class="seg tahun">${senarai.map((x, j) => `<a class="${j === i ? 'on' : ''}" href="#/polisi?p=${j}">Polisi ${j + 1} · ${rm0(x.asas)}</a>`).join('')}</div>` : ''}
 ${POL.polisiHtml(p, { nama: me.nama, ic: fmtIc(me.ic), ejen, tarikhTeks: tarikhPanjang(p.tarikh) })}
 <div class="pl-butang">
