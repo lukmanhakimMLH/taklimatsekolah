@@ -1,0 +1,137 @@
+// Polisi Takaful dalam apps: Khairat Pusaka (Hibah Takaful) FWD.
+// Admin isi manfaat asas & Haji/Umrah → manfaat lain dikira ikut nisbah ringkasan produk (boleh dilaras setiap satu).
+// Semua gambar dilukis SVG (tiada gambar luar). Tiada data klien sebenar dalam fail ini.
+
+const rm = n => 'RM' + Math.round(Number(n) || 0).toLocaleString('en-MY');
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+
+// ---------- gambar (SVG ringkas, warna-warni) ----------
+const sv = (isi, bg) => `<svg viewBox="0 0 96 72" class="pl-gbr" aria-hidden="true"><rect width="96" height="72" rx="14" fill="${bg}"/>${isi}</svg>`;
+export const GAMBAR = {
+  kemalangan: sv(`<path d="M14 50 h60 v-10 l-8 -12 h-30 l-10 12 h-12z" fill="#e4572e"/><rect x="34" y="31" width="12" height="9" rx="2" fill="#cfe8ff"/><rect x="49" y="31" width="13" height="9" rx="2" fill="#cfe8ff"/>
+    <circle cx="28" cy="52" r="7" fill="#2b2d42"/><circle cx="62" cy="52" r="7" fill="#2b2d42"/><circle cx="28" cy="52" r="3" fill="#ccc"/><circle cx="62" cy="52" r="3" fill="#ccc"/>
+    <path d="M78 18 l4 8 8 -3 -5 7 6 5 -9 0 -1 9 -4 -8z" fill="#ffd166" class="pl-kelip"/>`, '#fff1ec'),
+  awam: sv(`<rect x="14" y="16" width="62" height="36" rx="7" fill="#2f80c9"/><rect x="19" y="21" width="14" height="12" rx="2" fill="#dff1ff"/><rect x="36" y="21" width="14" height="12" rx="2" fill="#dff1ff"/><rect x="53" y="21" width="17" height="12" rx="2" fill="#dff1ff"/>
+    <rect x="14" y="40" width="62" height="5" fill="#ffd166"/><circle cx="28" cy="54" r="6" fill="#2b2d42"/><circle cx="62" cy="54" r="6" fill="#2b2d42"/><rect x="80" y="20" width="8" height="32" rx="2" fill="#9aa3ad"/><rect x="81" y="24" width="6" height="6" fill="#ffd166"/>`, '#eaf4ff'),
+  luar: sv(`<circle cx="48" cy="36" r="22" fill="#7cc4ff"/><path d="M34 28 q8 -6 14 0 t12 4 q-2 8 -10 6 t-10 4 q-8 -4 -6 -14z" fill="#56b04a"/>
+    <g class="pl-terbang"><path d="M10 22 l26 6 8 -10 4 1 -4 12 14 4 4 -5 3 1 -2 8 -2 1 -6 -2 -12 -3 -6 11 -4 -1 3 -12 -24 -6z" fill="#fff" stroke="#6b4fd8" stroke-width="1.5"/></g>`, '#f1ecff'),
+  nyamuk: sv(`<ellipse cx="48" cy="40" rx="15" ry="6" fill="#2b2d42"/><circle cx="31" cy="38" r="5" fill="#2b2d42"/><path d="M27 38 l-12 4" stroke="#2b2d42" stroke-width="1.6"/>
+    <g class="pl-sayap"><ellipse cx="44" cy="26" rx="9" ry="13" fill="#bfe6f2" opacity=".9" transform="rotate(-25 44 26)"/><ellipse cx="54" cy="26" rx="9" ry="13" fill="#bfe6f2" opacity=".9" transform="rotate(25 54 26)"/></g>
+    <path d="M40 45 l-6 14 M48 46 l0 15 M56 45 l6 14" stroke="#2b2d42" stroke-width="1.6" fill="none"/><text x="78" y="22" font-size="14">🚫</text>`, '#e9f7f4'),
+  berjangkit: sv(`<rect x="14" y="36" width="66" height="10" rx="3" fill="#f2c94c"/><rect x="14" y="46" width="6" height="12" fill="#9aa3ad"/><rect x="74" y="46" width="6" height="12" fill="#9aa3ad"/>
+    <rect x="18" y="28" width="18" height="10" rx="5" fill="#fff" stroke="#ddd"/><rect x="58" y="10" width="22" height="22" rx="4" fill="#fff" stroke="#e4572e" stroke-width="2"/><path d="M69 14 v14 M62 21 h14" stroke="#e4572e" stroke-width="4"/>`, '#fff8e5'),
+  keluarga: sv(`${[[22, '#e4572e', 13], [40, '#2f80c9', 15], [60, '#d1477a', 11], [76, '#56b04a', 9]].map(([x, c, r]) => `<circle cx="${x}" cy="${46 - r * 1.6}" r="${r * .55}" fill="#e8b48a"/><path d="M${x - r * .9} 62 q0 -${r * 1.7} ${r * .9} -${r * 1.7} q${r * .9} 0 ${r * .9} ${r * 1.7}z" fill="${c}"/>`).join('')}
+    <path d="M48 12 c-4 -6 -12 -2 -8 4 l8 8 8 -8 c4 -6 -4 -10 -8 -4z" fill="#e4572e" class="pl-denyut"/>`, '#fff0f4'),
+  sokongan: sv(`<path d="M20 56 q6 -26 22 -30 q4 0 4 4 l-6 14 h14 q6 0 6 6 v6z" fill="#e8b48a"/><path d="M76 56 q-6 -26 -22 -30 q-4 0 -4 4 l6 14" fill="#d9a074"/>
+    <circle cx="48" cy="16" r="8" fill="#f2c94c" class="pl-denyut"/><text x="48" y="20" text-anchor="middle" font-size="9" font-weight="900" fill="#7a5600">RM</text>`, '#fdf3e1'),
+  simpanan: sv(`<ellipse cx="46" cy="42" rx="24" ry="17" fill="#f497b6"/><circle cx="70" cy="38" r="7" fill="#f497b6"/><circle cx="72" cy="37" r="1.6" fill="#2b2d42"/><rect x="40" y="24" width="12" height="3" rx="1.5" fill="#b0436a"/>
+    <rect x="30" y="56" width="6" height="8" fill="#f497b6"/><rect x="54" y="56" width="6" height="8" fill="#f497b6"/>
+    <g class="pl-jatuh"><circle cx="46" cy="12" r="6" fill="#f2c94c" stroke="#b8862b"/></g>`, '#fdeef4'),
+  haji: `<svg viewBox="0 0 120 96" class="pl-kaabah" aria-hidden="true"><defs><linearGradient id="plLangit" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f6d38b"/><stop offset="1" stop-color="#f9efd9"/></linearGradient></defs>
+    <rect width="120" height="96" rx="16" fill="url(#plLangit)"/><circle cx="92" cy="22" r="10" fill="#fff6d6" class="pl-denyut"/>
+    <rect x="34" y="30" width="52" height="50" fill="#1b1b1b"/><rect x="34" y="40" width="52" height="7" fill="#c9a24a"/><rect x="54" y="58" width="12" height="22" fill="#c9a24a" opacity=".85"/>
+    <path d="M6 86 q54 -14 108 0 v10 h-108z" fill="#e9dcc0"/>${[16, 26, 96, 106].map((x, k) => `<circle cx="${x}" cy="${82 - k % 2 * 2}" r="3" fill="#fff"/><rect x="${x - 3}" y="${84 - k % 2 * 2}" width="6" height="8" rx="2" fill="#fff"/>`).join('')}</svg>`,
+  bintang: `<svg viewBox="0 0 60 60" class="pl-bintang" aria-hidden="true"><g fill="none" stroke="#c9a24a" stroke-width="1.6"><rect x="16" y="16" width="28" height="28"/><rect x="16" y="16" width="28" height="28" transform="rotate(45 30 30)"/><circle cx="30" cy="30" r="7"/></g><circle cx="30" cy="30" r="2.6" fill="#c9a24a"/></svg>`,
+};
+
+// ---------- definisi produk ----------
+export const KHAIRAT = {
+  id: 'khairat', nama: 'Khairat Pusaka', jenis: 'Hibah Takaful', syarikat: 'FWD Takaful',
+  utama: [
+    { k: 'kemalangan', tag: 'KEMALANGAN', t: 'Meninggal dunia akibat kemalangan', x: 2, nota: '2 kali ganda manfaat asas', c: '#e4572e' },
+    { k: 'awam', tag: 'KEMALANGAN AWAM', t: 'Kemalangan di pengangkutan awam, lif atau bangunan awam terbakar', x: 3, nota: '3 kali ganda manfaat asas', c: '#2f80c9' },
+    { k: 'luar', tag: 'LUAR NEGARA', t: 'Kemalangan semasa berada di luar negara', x: 5, nota: '5 kali ganda, untuk perjalanan tidak melebihi 90 hari', c: '#6b4fd8' },
+    { k: 'nyamuk', tag: 'PENYAKIT NYAMUK', t: 'Meninggal dunia akibat denggi, malaria, chikungunya dan lain-lain', x: 2, nota: 'Jika meninggal dalam 30 hari selepas disahkan', c: '#0e8a80' },
+  ],
+  lain: [
+    { k: 'berjangkit', g: 'berjangkit', t: 'Wang tunai penyakit berjangkit', d: 'Jika disahkan denggi, TB, hepatitis, malaria, kolera, tifoid dan dimasukkan ke hospital 5 hari atau lebih.', v: 5000 },
+    { k: 'keluarga', g: 'keluarga', t: 'Ahli keluarga meninggal akibat kemalangan', d: 'Sehingga 6 orang: 1 ibu/bapa, 1 pasangan dan 4 anak.', v: 15000, u: 'seorang' },
+    { k: 'sokongan', g: 'sokongan', t: 'Sokongan untuk keluarga', d: 'Badal Haji RM2,000, kaunseling kesedihan (sehingga RM2,000) dan khidmat nasihat guaman (sehingga RM2,000).', v: 6000, u: 'sehingga' },
+    { k: 'simpanan', g: 'simpanan', t: 'Nilai simpanan semasa matang', d: 'Selepas tempoh pelan, baki akaun simpanan dipulangkan kepada anda (jumlah tidak dijamin).', teks: 'Simpanan' },
+  ],
+  haji: [
+    { k: 'h1', t: 'Meninggal dunia atas sebarang sebab', d: 'Bila-bila masa, di mana-mana sahaja.', x: 1 },
+    { k: 'h2', t: 'Meninggal dunia atas sebab biasa semasa Haji/Umrah', x: 2 },
+    { k: 'h3', t: 'Meninggal dunia akibat kemalangan semasa Haji/Umrah', x: 3 },
+    { k: 'h4', t: 'Kemalangan di pengangkutan awam, lif, kereta atau bangunan semasa Haji/Umrah', x: 4 },
+    { k: 'h5', t: 'Meninggal dunia akibat virus MERS', d: 'Semasa atau selepas pulang dari Haji/Umrah.', x: 2 },
+    { k: 'h6', t: 'Pasangan meninggal dunia semasa Haji/Umrah', x: 0.5 },
+    { k: 'h7', t: 'Wang tunai berkala', d: 'Dibayar setiap 2 tahun, bermula ulang tahun ke-2.', x: 0.03, u: 'setiap 2 tahun' },
+    { k: 'h8', t: 'Elaun tunai semasa menunaikan Haji/Umrah', d: v => `Sekali setahun, sehingga ${rm(v * 5)} sepanjang tempoh.`, x: 0.04 },
+  ],
+};
+export const PRODUK = { khairat: KHAIRAT };
+
+// Nilai lalai setiap manfaat daripada manfaat asas & Haji/Umrah
+export function nilaiLalai(asas, haji) {
+  const A = Number(asas) || 0, H = Number(haji) || 0, m = {};
+  KHAIRAT.utama.forEach(x => { m[x.k] = A * x.x; });
+  KHAIRAT.lain.forEach(x => { if (x.v) m[x.k] = x.v; });
+  KHAIRAT.haji.forEach(x => { m[x.k] = Math.round(H * x.x); });
+  return m;
+}
+export const nilai = (p, k) => { const v = p.m?.[k]; return v === '' || v == null ? nilaiLalai(p.asas, p.haji)[k] : Number(v); };
+
+// ---------- halaman polisi (paparan klien & cetakan) ----------
+export function polisiHtml(p, { nama, ic, ejen = {}, tarikhTeks = '' } = {}) {
+  const P = KHAIRAT, haji = Number(p.haji) > 0;
+  const garis = v => v ? `<b>${esc(v)}</b>` : '<span class="pl-kosong"></span>';
+  return `<div class="pl">
+<section class="pl-kulit">
+  ${GAMBAR.bintang}
+  <h1><span>${esc(P.jenis.split(' ')[0])}</span>${esc(P.nama)}</h1>
+  <p class="pl-sub">${esc(P.jenis)} · ${esc(P.syarikat)}</p>
+  <p class="pl-moto">Hadiah terakhir untuk insan tersayang</p>
+  <div class="pl-untuk"><small>DISEDIAKAN KHAS UNTUK</small>
+    <div><span>Nama</span><b>${esc(nama)}</b></div>
+    ${p.sijil ? `<div><span>No. sijil</span><b>${esc(p.sijil)}</b></div>` : ''}
+    <div><span>Tarikh</span><b>${esc(tarikhTeks)}</b></div>
+    ${p.tempoh ? `<div><span>Tempoh</span><b>${esc(p.tempoh)} tahun</b></div>` : ''}
+  </div>
+</section>
+
+<section class="pl-bhg">
+  <small class="pl-lbl">BAHAGIAN 1</small><h2>Manfaat Khairat Pusaka</h2><i class="pl-gold"></i>
+  <div class="pl-hero"><b>${rm(p.asas)}</b><div><strong>Meninggal dunia atau hilang upaya kekal</strong><span>Atas sebab biasa (sakit, usia dan sebagainya). Dibayar sekali gus kepada waris, bersama nilai simpanan dalam akaun.</span></div></div>
+  <div class="pl-grid">${P.utama.map((x, i) => `<div class="pl-kad" style="--c:${x.c};--d:${i * .12}s">${GAMBAR[x.k]}<small>${x.tag}</small><span>${esc(x.t)}</span><b>${rm(nilai(p, x.k))}</b><em>${esc(x.nota)}</em></div>`).join('')}</div>
+  ${haji ? `<div class="pl-tambah"><b>+ ${rm(nilai(p, 'h1'))} tambahan</b> untuk kematian atas <b>sebarang sebab</b>, daripada perlindungan Haji & Umrah yang turut diambil (lihat Bahagian 2).</div>` : ''}
+  <h3 class="pl-h3">Manfaat lain</h3>
+  <ol class="pl-list">${P.lain.map(x => `<li>${GAMBAR[x.g]}<div><b>${esc(x.t)}</b><span>${esc(x.d)}</span></div><em>${x.teks ? x.teks : rm(nilai(p, x.k))}${x.u ? `<small>${x.u}</small>` : ''}</em></li>`).join('')}</ol>
+</section>
+
+${haji ? `<section class="pl-bhg">
+  <small class="pl-lbl">BAHAGIAN 2</small><h2>Perlindungan Haji & Umrah</h2><i class="pl-gold"></i>
+  <div class="pl-haji-hero">${GAMBAR.haji}<p>Perlindungan tambahan bernilai <b>${rm(p.haji)}</b> yang melindungi sepanjang hayat pelan, dengan manfaat berganda ketika menunaikan Haji atau Umrah.</p></div>
+  <ol class="pl-num">${P.haji.map((x, i) => `<li><span>${i + 1}</span><div><b>${esc(x.t)}</b>${x.d ? `<small>${esc(typeof x.d === 'function' ? x.d(nilai(p, x.k)) : x.d)}</small>` : ''}</div><em>${rm(nilai(p, x.k))}${x.u ? `<small>${x.u}</small>` : ''}</em></li>`).join('')}</ol>
+</section>` : ''}
+
+<p class="pl-nota">Perkara penting: Manfaat kematian tidak dibayar jika berlaku bunuh diri dalam tempoh setahun pertama. Perlindungan hilang upaya kekal dan manfaat kemalangan berganda terpakai sehingga umur 75 tahun. Jumlah simpanan semasa matang bergantung kepada prestasi dana dan tidak dijamin. Ringkasan untuk rujukan mudah; manfaat penuh tertakluk kepada sijil dan Helaian Pendedahan Produk (PDS).</p>
+
+<section class="pl-bhg pl-amanah-s">
+  <small class="pl-lbl">PESANAN TERAKHIR</small><h2>Amanah untuk waris saya</h2><i class="pl-gold"></i>
+  <div class="pl-amanah">
+    <p class="pl-bis">Dengan nama Allah Yang Maha Pemurah lagi Maha Penyayang</p>
+    <p>Saya, ${garis(nama)}, No. Kad Pengenalan ${garis(ic)}, dengan ini mengesahkan bahawa saya telah mengambil polisi <b>${esc(P.nama)}</b> melalui ejen ${garis(ejen.nama)} (Kod Ejen: ${garis(ejen.kod)}) dengan rela hati dan sukarela.</p>
+    <p>Sekiranya berlaku sesuatu kepada diri saya, saya meminta kepada waris saya agar menghubungi ejen saya di talian ${garis(ejen.telefon)} untuk membuat tuntutan bagi pihak saya.</p>
+    <p class="pl-doa">Semoga hadiah terakhir saya ini<br>memberi manfaat kepada insan-insan yang saya sayangi.</p>
+    <div class="pl-ttd"><span>Tandatangan</span><span>Tarikh</span></div>
+  </div>
+  <div class="pl-ejen"><small>UNTUK WARIS: HUBUNGI EJEN INI</small>
+    <div><span>Nama ejen</span>${garis(ejen.nama)}</div><div><span>Kod ejen</span>${garis(ejen.kod)}</div><div><span>No. telefon</span>${garis(ejen.telefon)}</div></div>
+</section>
+</div>`;
+}
+
+export function teksWaris(p, { nama, ejen = {} }) {
+  const haji = Number(p.haji) > 0;
+  return `Assalamualaikum. Ini maklumat penting daripada ${nama}.
+
+Saya ada polisi ${KHAIRAT.nama} (${KHAIRAT.jenis}) ${KHAIRAT.syarikat}${p.sijil ? `, no. sijil ${p.sijil}` : ''}.
+• Manfaat asas: ${rm(p.asas)} (meninggal dunia / hilang upaya kekal)
+• Kemalangan: ${rm(nilai(p, 'kemalangan'))}${haji ? `\n• Tambahan Haji & Umrah: ${rm(nilai(p, 'h1'))}` : ''}
+
+Sekiranya berlaku sesuatu kepada saya, sila hubungi ejen saya untuk membuat tuntutan:
+${ejen.nama ? `${ejen.nama}${ejen.kod ? ` (Kod Ejen: ${ejen.kod})` : ''}\n` : ''}${ejen.telefon ? `Tel: ${ejen.telefon}` : ''}
+
+Simpan mesej ini bersama dokumen penting keluarga.`;
+}

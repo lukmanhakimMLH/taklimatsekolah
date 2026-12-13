@@ -242,3 +242,9 @@ export const pencenSimpan = (uid, v) => setDoc(d('eb_pencen', uid), { ...v, upda
 // ---------- Bebas Hutang: tanda ebook dibaca + pelan kalkulator (pemilik sahaja) ----------
 export const hutang = async uid => data(await getDoc(d('eb_hutang', uid)));
 export const hutangSimpan = (uid, v) => setDoc(d('eb_hutang', uid), { ...v, updatedAt: ts() }, { merge: true });
+
+// ---------- Polisi Takaful (admin isi; pemilik & admin baca) + maklumat ejen ----------
+export const polisi = async uid => data(await getDoc(d('eb_polisi', uid)));
+export const polisiSimpan = (uid, senarai, me) => setDoc(d('eb_polisi', uid), { senarai, oleh: me.nama, updatedAt: ts() });
+export const ejen = async () => data(await getDoc(d('eb_meta', 'ejen')));
+export const ejenSimpan = v => setDoc(d('eb_meta', 'ejen'), { ...v, at: ts() });

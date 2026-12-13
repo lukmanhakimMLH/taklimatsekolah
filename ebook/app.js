@@ -1,11 +1,13 @@
 // Financial Apps – ebook & semakan untuk peserta taklimat penjawat awam (hash router, tanpa server)
-import * as DB from './db.js?v=11';
+import * as DB from './db.js?v=12';
 import { KOD } from './kod-organisasi.js?v=1';
 import * as TAX from './tax.js?v=1';
 import { CSS as LAP_CSS, CSS_SP, laporanCbm, laporanSpekar, meter, analisis as analisisCbm, TAHAP as TAHAP_CBM, SEBAB, BAND } from './laporan.js?v=3';
 import * as KH from './hutang.js?v=1';
 import { EBOOK_HUTANG } from './ebook-hutang.js?v=1';
 import { VIDEO_HUTANG } from './video-hutang.js?v=2';
+import { PIRAMID, pasangPiramid } from './ebook-piramid.js?v=1';
+import * as POL from './polisi.js?v=1';
 
 const CFG = window.EB_CONFIG || {};
 const HARGA = CFG.harga || 999;
@@ -17,6 +19,7 @@ const BUTANG = [
   { id: 'taxsaya', ikon: '🧮', tajuk: 'Tax Saya', sub: 'Kira cukai & rekod resit anda', href: '#/tax-saya', kunci: true, lebar: true },
   { id: 'lindung', ikon: '🛡️', tajuk: 'Perlindungan Saya', sub: 'Jurang perlindungan keluarga', href: '#/perlindungan', kunci: true },
   { id: 'pencen', ikon: '🏛️', tajuk: 'Pencen Saya', sub: 'Anggaran pencen, ganjaran & GCR', href: '#/pencen', kunci: true },
+  { id: 'polisi', ikon: '📜', tajuk: 'Polisi Takaful Saya', sub: 'Khairat Pusaka (Hibah Takaful) FWD', href: '#/polisi', kunci: true, lebar: true },
   { id: 'buku', ikon: '📚', tajuk: 'Buku Digital Premium', sub: 'Banyak buku digital untuk anda akses', href: '#/premium', kunci: true, lebar: true },
   { id: 'snowball', ikon: '❄️', tajuk: 'Bola Salji Hutang', sub: 'Ebook kaedah Snowball', href: '#/ebook-hutang/snowball', kunci: true },
   { id: 'avalanche', ikon: '⛰️', tajuk: 'Runtuhan Faedah', sub: 'Ebook kaedah Avalanche', href: '#/ebook-hutang/avalanche', kunci: true },
@@ -241,7 +244,7 @@ ACTS.kunci = ({ apa }) => {
   <p>Maaf, anda belum subscribe mana-mana <b>plan takaful</b> lagi.</p>
   <p>Jika nak, sila <b>subscribe sekali sahaja</b> atau <b>bayar RM${HARGA}</b> untuk akses selama <b>setahun</b>.</p>
   <ul class="ul">
-    <li>Buku Digital Premium (semua ebook premium)</li><li>Apps Kewangan Anda</li><li>Info Tax</li><li>Tax Saya (kalkulator cukai)</li><li>Simpan resit cukai</li><li>Perlindungan Saya (jurang perlindungan keluarga)</li><li>Pencen Saya (anggaran pencen & ganjaran)</li><li>Ebook Snowball & Avalanche + kalkulator Rancang Bebas Hutang</li>
+    <li>Buku Digital Premium (semua ebook premium)</li><li>Apps Kewangan Anda</li><li>Info Tax</li><li>Tax Saya (kalkulator cukai)</li><li>Simpan resit cukai</li><li>Perlindungan Saya (jurang perlindungan keluarga)</li><li>Pencen Saya (anggaran pencen & ganjaran)</li><li>Polisi Takaful Saya (manfaat polisi & amanah untuk waris)</li><li>Ebook Snowball & Avalanche + kalkulator Rancang Bebas Hutang</li>
   </ul>
   ${waTakaful ? `<a class="btn" href="${esc(waTakaful)}" target="_blank" rel="noopener">Saya nak subscribe plan takaful</a>` : ''}
   ${CFG.pautanBayar ? `<a class="btn gold" href="${esc(CFG.pautanBayar)}" target="_blank" rel="noopener">Bayar RM${HARGA} (akses 1 tahun)</a>`
@@ -418,9 +421,12 @@ ${langkahHtml({ sm, k, cb, cbA, penuh, percuma, lind, resit: resit || [], txs })
     : '<p class="small muted">Belum ada ebook percuma.</p>'}
 </section>
 
-<a class="bt bt-fwd satu" href="#" data-act="fwd">
-  <span class="ri">${CFG.logoFwd ? `<img src="${esc(CFG.logoFwd)}" alt="FWD Takaful">` : '<span class="fwd">FWD</span>'}</span>
-  <span class="tx"><b>Polisi Takaful</b><span class="s">bersama FWD Takaful</span></span><span class="ra">›</span>
+<a class="piramid-kad" href="#/piramid">
+  <svg class="pk-pir" viewBox="0 0 60 54" aria-hidden="true">${['#1e3a8a', '#1769aa', '#0e8a80', '#3b8f2f', '#c08a12'].map((c, i) => {
+    const yb = 52 - i * 10, yt = yb - 9, w = y => (y - 2) / 50 * 28;
+    return `<path style="animation-delay:${i * .18}s" d="${i === 4 ? `M30 2 L${30 + w(yb)} ${yb} L${30 - w(yb)} ${yb}Z` : `M${30 - w(yt)} ${yt} L${30 + w(yt)} ${yt} L${30 + w(yb)} ${yb} L${30 - w(yb)} ${yb}Z`}" fill="${c}" stroke="#f3dc95" stroke-width=".8"/>`; }).join('')}</svg>
+  <span class="tx"><small>EBOOK PERCUMA</small><b>PIRAMID KEWANGAN ISLAM</b><span class="hg">Cipta · Lindung · Kembang · Agih · Sucikan</span></span>
+  <span class="ra">›</span>
 </a>
 <a class="bt bt-biaya satu" href="${esc(waBiaya())}" target="_blank" rel="noopener">
   <span class="ri">💰</span><span class="tx"><b>Mohon Pembiayaan Peribadi</b><span class="s">Hubungi kami terus melalui WhatsApp</span></span><span class="ra">›</span>
@@ -443,7 +449,7 @@ ACTS.premiumAkses = () => {
   if (!aksesPenuh(me)) return ACTS.kunci({ apa: 'Premium Akses' });
   modal(`<div class="mic">⭐</div><h3>Premium Akses anda aktif</h3>
   <p>${me.akses === 'klien' ? 'Anda <b>klien takaful</b> – akses penuh <b>tanpa had masa</b>.' : bayarAktif(me) ? `Akses penuh sah sehingga <b>${tarikh(me.aksesHingga)}</b>.` : 'Akaun staf – akses penuh.'}</p>
-  <ul class="ul"><li>Apps Kewangan Anda</li><li>Info Tax</li><li>Simpan resit cukai</li><li>Tax Saya (kalkulator cukai)</li><li>Perlindungan Saya</li><li>Pencen Saya</li><li>Buku Digital Premium</li><li>Ebook Snowball & Avalanche</li><li>Rancang Bebas Hutang</li></ul>`);
+  <ul class="ul"><li>Apps Kewangan Anda</li><li>Info Tax</li><li>Simpan resit cukai</li><li>Tax Saya (kalkulator cukai)</li><li>Perlindungan Saya</li><li>Pencen Saya</li><li>Polisi Takaful Saya</li><li>Buku Digital Premium</li><li>Ebook Snowball & Avalanche</li><li>Rancang Bebas Hutang</li></ul>`);
 };
 r('/premium', async () => {
   if (kunciPenuh('Buku Digital Premium')) return;
@@ -1021,6 +1027,7 @@ r('/admin/peserta/:uid', async ({ uid }) => {
   <p>3 · CBM: ${adaCbm(sm) ? `<b>${sm.cbm.skor ?? 'Tiada skor'}</b> · ${TAHAP_CBM[analisisCbm(sm.cbm).tahap].t}` : '<span class="muted">belum</span>'}</p>
   <a class="btn sm" href="#/admin/semakan/${p.ic}">${sm ? 'Kemas kini semakan' : 'Isi semakan'}</a>
 </div>
+${isAdmin(me) ? polisiAdminHtml(p.id, (await DB.polisi(p.id).catch(() => null))?.senarai || []) : ''}
 ${isAdmin(me) && !diri ? `<div class="card"><h3>Akses</h3>
   <p class="small muted">Klien takaful = akses penuh tanpa had masa. Bayar RM${HARGA} = akses penuh 1 tahun dari hari ini.</p>
   <button class="btn" data-act="akses" data-uid="${p.id}" data-v="klien" ${p.akses === 'klien' ? 'disabled' : ''}>Jadikan KLIEN TAKAFUL</button>
@@ -1643,7 +1650,7 @@ ACTS.tutupBanner = ({ id }) => { sessionStorage.setItem('banner:' + id, 1); rout
 
 // --- Admin: pengumuman ---
 r('/admin/pengumuman', async () => {
-  const a = await DB.pengumuman().catch(() => null), aktif = a && new Date() <= new Date(a.tamat + 'T23:59:59');
+  const [a, ej] = await Promise.all([DB.pengumuman().catch(() => null), DB.ejen().catch(() => null)]), aktif = a && new Date() <= new Date(a.tamat + 'T23:59:59');
   return { title: 'Pengumuman', back: '#/admin', body: `${tabsAdmin('i')}
 ${a ? `<div class="card"><h3>Pengumuman semasa ${aktif ? '<span class="pill g">AKTIF</span>' : '<span class="pill r">TAMAT</span>'}</h3>
   <div class="banner b-ann"><span class="bi">📢</span><div class="bt2"><b>${esc(a.tajuk)}</b>${a.teks ? `<span class="small">${esc(a.teks)}</span>` : ''}</div></div>
@@ -1656,7 +1663,8 @@ ${a ? `<div class="card"><h3>Pengumuman semasa ${aktif ? '<span class="pill g">A
   <label for="p-pautan">Pautan (pilihan)</label><input id="p-pautan" name="pautan" maxlength="300" value="${esc(a?.pautan || '')}" placeholder="https://… atau #/tax">
   <label for="p-tamat">Papar sehingga</label><input id="p-tamat" name="tamat" type="date" required value="${esc(a?.tamat || '')}">
   <button class="btn gold">SIMPAN & PAPAR</button>
-</form>` };
+</form>
+${ejenBorang(ej)}` };
 }, 'admin');
 FORMS.pengumuman = async v => {
   const pautan = (v.pautan || '').trim();
@@ -1951,26 +1959,48 @@ new MutationObserver(() => { const f = $app.querySelector('form[data-pencen]:not
 const bacaLokal = () => { try { return JSON.parse(localStorage.getItem(`bacaH:${me?.id}`) || '{}'); } catch { return {}; } };
 const bacaGabung = d => ({ ...bacaLokal(), ...(d?.baca || {}) });
 const sudahBacaH = d => { const b = bacaGabung(d); return !!(b.snowball && b.avalanche); };
-r('/ebook-hutang/:id', async ({ id }, q) => {
-  const e = EBOOK_HUTANG[id]; if (!e) return go('#/');
-  if (kunciPenuh(e.tajuk)) return;
+const EBOOK_H = { ...EBOOK_HUTANG, piramid: PIRAMID };
+r('/piramid', (_, q) => bacaEbookH('piramid', q));
+r('/ebook-hutang/:id', ({ id }, q) => bacaEbookH(id, q));
+async function bacaEbookH(id, q) {
+  const e = EBOOK_H[id]; if (!e) return go('#/');
+  if (!e.percuma && kunciPenuh(e.tajuk)) return;
+  const asas = e.percuma ? `#/${id}` : `#/ebook-hutang/${id}`;
   const n = e.muka.length, m = Math.min(n, Math.max(1, Number(q.m) || 1)), mk = e.muka[m - 1];
   const d = m === n ? await DB.hutang(me.id).catch(() => null) : null, siap = !!bacaGabung(d)[id];
   return { title: e.tajuk, back: '#/', body: `<div class="hb">
-<div class="eb" style="--eb:${e.warna};--eb2:${e.warna2}">
+<div class="eb" ${id === 'piramid' ? 'data-pir' : ''} style="--eb:${e.warna};--eb2:${e.warna2}">
   <div class="eb-atas"><span>${e.ikon} ${esc(e.tajuk)}</span><span>${m} / ${n}</span></div>
   <div class="eb-prog"><i style="width:${m / n * 100}%"></i></div>
-  ${m === 1 ? `<div class="eb-kulit"><span class="ik">${e.ikon}</span><small>EBOOK ${id === 'snowball' ? '1' : '2'} · EDISI PENJAWAT AWAM</small><h1>${esc(e.tajuk)}</h1><p>${esc(e.sub)}</p></div>` : ''}
+  ${m === 1 ? `<div class="eb-kulit"><span class="ik">${e.ikon}</span><small>${e.label || `EBOOK ${id === 'snowball' ? '1' : '2'} · EDISI PENJAWAT AWAM`}</small><h1>${esc(e.tajuk)}</h1><p>${esc(e.sub)}</p></div>` : ''}
   <article class="eb-muka"><div class="eb-no">${String(m).padStart(2, '0')}</div><h2>${esc(mk.t)}</h2>${mk.h}</article>
+  ${mk.kuiz ? `<form class="eb-kz" onsubmit="return false"><h3>🧠 KUIZ · ${mk.kuiz.length} SOALAN</h3><p class="small muted" style="margin:0">Pilih satu jawapan untuk setiap soalan. Kuiz ini pilihan, untuk uji kefahaman anda.</p>
+    ${mk.kuiz.map((q0, k) => `<div class="sl"><b>${k + 1}. ${esc(q0.s)}</b>${q0.p.map((x, pi) => `<label><input type="radio" name="s${k}" value="${pi}"> ${esc(x)}</label>`).join('')}</div>`).join('')}
+    <button type="button" class="btn" data-act="hantarKuiz" data-id="${id}">Hantar jawapan</button><div class="kz-out"></div></form>` : ''}
   <div class="eb-nav">
-    ${m > 1 ? `<a class="btn o" href="#/ebook-hutang/${id}?m=${m - 1}">← Sebelum</a>` : '<span></span>'}
-    ${m < n ? `<a class="btn" href="#/ebook-hutang/${id}?m=${m + 1}">Seterusnya →</a>`
+    ${m > 1 ? `<a class="btn o" href="${asas}?m=${m - 1}">← Sebelum</a>` : '<span></span>'}
+    ${m < n ? `<a class="btn" href="${asas}?m=${m + 1}">Seterusnya →</a>`
       : `<button class="btn gold" data-act="habisBacaH" data-id="${id}">${siap ? '✅ Sudah dibaca – teruskan' : 'Saya dah habis baca ✓'}</button>`}
   </div>
 </div></div>` };
-});
+}
+ACTS.hantarKuiz = ({ id }, el) => {
+  const f = el.closest('form'), soal = EBOOK_H[id].muka.at(-1).kuiz, out = f.querySelector('.kz-out');
+  const jwp = soal.map((_, k) => f.querySelector(`input[name=s${k}]:checked`)?.value);
+  const kosong = jwp.findIndex(x => x == null);
+  if (kosong >= 0) { out.innerHTML = `<div class="kz-hasil gagal">Sila jawab soalan ${kosong + 1} dahulu.</div>`; return; }
+  let betul = 0;
+  soal.forEach((q0, k) => {
+    f.querySelectorAll(`input[name=s${k}]`).forEach(i => i.closest('label').classList.remove('betul', 'salah'));
+    const pilih = f.querySelector(`input[name=s${k}]:checked`), ok = Number(pilih.value) === q0.j;
+    pilih.closest('label').classList.add(ok ? 'betul' : 'salah'); if (ok) betul++;
+  });
+  out.innerHTML = betul === soal.length ? `<div class="kz-hasil lulus"><b>${betul}/${soal.length} 🎉</b>Tahniah! Anda dah faham ${esc(EBOOK_H[id].faham || EBOOK_H[id].tajuk)}.</div>`
+    : `<div class="kz-hasil gagal"><b>${betul}/${soal.length}</b>Hampir! Jawapan bertanda ✗ belum tepat. Tukar jawapan dan hantar sekali lagi.</div>`;
+};
 ACTS.kuiz = (_, el) => el.querySelector('span')?.classList.add('buka');
 ACTS.habisBacaH = async ({ id }) => {
+  if (EBOOK_H[id]?.percuma) { const b = { ...bacaLokal(), [id]: true }; try { localStorage.setItem(`bacaH:${me.id}`, JSON.stringify(b)); } catch { /* penuh */ } setFlash(`✅ Tahniah! Anda dah habis baca ${EBOOK_H[id].tajuk}.`); return go('#/'); }
   const lama = await DB.hutang(me.id).catch(() => null) || {};
   const baca = { ...bacaGabung(lama), [id]: true };
   try { localStorage.setItem(`bacaH:${me.id}`, JSON.stringify(baca)); } catch { /* storan penuh */ }
@@ -2226,3 +2256,98 @@ new MutationObserver(() => {
   const v = document.getElementById('vid');
   if (v && !v.dataset.siap) { v.dataset.siap = 1; vidHenti(); vid.t = 0; vid.i = 0; vid.tamat = false; bersih = () => vidHenti(); }
 }).observe($app, { childList: true });
+
+// ================= PIRAMID KEWANGAN ISLAM: pasang semakan & butang WhatsApp =================
+new MutationObserver(() => {
+  const e = $app.querySelector('.eb[data-pir]:not([data-siap])');
+  if (e) { e.dataset.siap = 1; pasangPiramid(e, { wa: digit(CFG.whatsapp || ''), nama: me?.nama || '' }); }
+}).observe($app, { childList: true });
+
+// ================= POLISI TAKAFUL SAYA (premium; admin isi, klien baca) =================
+const tarikhPanjang = s => { const d = s ? new Date(s + 'T00:00:00') : null; return d && !isNaN(d) ? d.toLocaleDateString('ms-MY', { day: 'numeric', month: 'long', year: 'numeric' }) : ''; };
+const ejenLalai = e => ({ nama: e?.nama || '', kod: e?.kod || '', telefon: e?.telefon || (CFG.whatsapp ? '+' + digit(CFG.whatsapp) : '') });
+let polisiCache = null;
+r('/polisi', async (_, q) => {
+  if (kunciPenuh('Polisi Takaful Saya')) return;
+  const [d, ej] = await Promise.all([DB.polisi(me.id).catch(() => null), DB.ejen().catch(() => null)]);
+  const senarai = d?.senarai || [], ejen = ejenLalai(ej);
+  if (!senarai.length) {
+    const wa = waLink(`Salam, saya ${me.nama}. Saya nak tahu tentang polisi Khairat Pusaka (Hibah Takaful) FWD / semak polisi saya.`);
+    return { title: 'Polisi Takaful Saya', back: '#/', body: `<div class="card center pl-tiada">${POL.GAMBAR.bintang}<h2>Polisi anda belum dimasukkan</h2>
+  <p class="small">Jika anda sudah ada polisi takaful bersama kami, ejen akan memasukkan ringkasan polisi anda di sini. Anda boleh baca manfaat polisi & kongsi amanah dengan waris bila-bila masa.</p>
+  ${wa ? `<a class="btn" href="${esc(wa)}" target="_blank" rel="noopener">💬 Hubungi ejen melalui WhatsApp</a>` : ''}</div>` };
+  }
+  const i = Math.min(senarai.length - 1, Math.max(0, Number(q.p) || 0)), p = senarai[i];
+  polisiCache = { p, ejen };
+  return { title: 'Polisi Takaful Saya', back: '#/', body: `
+${senarai.length > 1 ? `<div class="seg tahun">${senarai.map((x, j) => `<a class="${j === i ? 'on' : ''}" href="#/polisi?p=${j}">Polisi ${j + 1} · ${rm0(x.asas)}</a>`).join('')}</div>` : ''}
+${POL.polisiHtml(p, { nama: me.nama, ic: fmtIc(me.ic), ejen, tarikhTeks: tarikhPanjang(p.tarikh) })}
+<div class="pl-butang">
+  <button class="btn gold" data-act="kongsiWaris">📲 Kongsi dengan waris (WhatsApp)</button>
+  <button class="btn o" data-act="cetakPolisi">🖨️ Simpan PDF / cetak</button>
+</div>
+<p class="tiny muted center">Simpan dokumen ini bersama dokumen penting keluarga.</p>` };
+});
+ACTS.kongsiWaris = () => { if (!polisiCache) return; window.open(`https://wa.me/?text=${encodeURIComponent(POL.teksWaris(polisiCache.p, { nama: me.nama, ejen: polisiCache.ejen }))}`, '_blank', 'noopener'); };
+ACTS.cetakPolisi = () => { document.body.classList.add('cetak-pl'); setTimeout(() => { window.print(); document.body.classList.remove('cetak-pl'); }, 50); };
+
+// --- Admin: isi polisi peserta ---
+const polisiAdminHtml = (uid, senarai) => `<div class="card"><h3>📜 Polisi Takaful</h3>
+  ${senarai.length ? senarai.map((x, i) => `<div class="li pl-li"><div class="row1"><b>${esc(POL.PRODUK[x.produk]?.nama || 'Polisi')} · ${rm0(x.asas)}</b><a class="chip" href="#/admin/polisi/${uid}/${i}">Ubah</a></div>
+    <div class="s">${x.haji > 0 ? `Haji & Umrah ${rm0(x.haji)} · ` : ''}${x.tarikh ? tarikh(new Date(x.tarikh + 'T00:00:00')) : ''}${x.sijil ? ` · ${esc(x.sijil)}` : ''}</div></div>`).join('') : '<p class="small muted">Belum ada polisi. Peserta (akses penuh) akan nampak halaman polisi selepas anda isi.</p>'}
+  ${senarai.length < 5 ? `<a class="btn sm" href="#/admin/polisi/${uid}/baru">＋ Tambah polisi</a>` : ''}</div>`;
+r('/admin/polisi/:uid/:i', async ({ uid, i }) => {
+  const [p, d] = await Promise.all([DB.getUser(uid), DB.polisi(uid).catch(() => null)]);
+  if (!p) return go('#/admin');
+  const senarai = d?.senarai || [], baru = i === 'baru', x = baru ? { produk: 'khairat', asas: '', haji: '', tempoh: 20, m: {} } : senarai[Number(i)];
+  if (!x) return go(`#/admin/peserta/${uid}`);
+  const lalai = POL.nilaiLalai(x.asas, x.haji), P = POL.KHAIRAT;
+  const baris = (k, t) => `<div class="pl-m"><label for="m-${k}">${esc(t)}</label><input id="m-${k}" name="m_${k}" type="number" min="0" step="1" inputmode="numeric" value="${esc(x.m?.[k] ?? '')}" placeholder="${lalai[k] ?? ''}" data-k="${k}"></div>`;
+  return { title: 'Polisi · ' + p.nama, back: `#/admin/peserta/${uid}`, body: `
+<form data-f="polisi" data-uid="${uid}" data-i="${esc(i)}" class="card">
+  <h2>${baru ? 'Tambah polisi' : 'Ubah polisi'}</h2>
+  <p class="small muted">${esc(p.nama)} · ${esc(fmtIc(p.ic))}</p>
+  <label>Produk</label><select name="produk"><option value="khairat">Khairat Pusaka (Hibah Takaful) · FWD</option></select>
+  <label for="pl-asas">Manfaat asas (RM)</label><input id="pl-asas" name="asas" type="number" min="1000" step="1" required inputmode="numeric" value="${esc(x.asas)}" placeholder="cth 60000">
+  <label for="pl-haji">Perlindungan Haji & Umrah (RM, 0 jika tiada)</label><input id="pl-haji" name="haji" type="number" min="0" step="1" inputmode="numeric" value="${esc(x.haji)}" placeholder="cth 50000">
+  <div class="two"><div><label for="pl-tarikh">Tarikh polisi</label><input id="pl-tarikh" name="tarikh" type="date" value="${esc(x.tarikh || '')}"></div>
+    <div><label for="pl-tempoh">Tempoh (tahun)</label><input id="pl-tempoh" name="tempoh" type="number" min="1" max="80" step="1" value="${esc(x.tempoh || '')}"></div></div>
+  <label for="pl-sijil">No. sijil (pilihan)</label><input id="pl-sijil" name="sijil" maxlength="40" value="${esc(x.sijil || '')}">
+  <details class="pl-laras"><summary>Laraskan manfaat (biarkan kosong = ikut kiraan automatik)</summary>
+    <p class="tiny muted">Nilai kelabu ialah kiraan automatik daripada manfaat asas & Haji/Umrah. Isi hanya jika sijil klien berbeza.</p>
+    <h4>Bahagian 1</h4>${P.utama.map(y => baris(y.k, y.tag + ' (' + y.x + '×)')).join('')}${P.lain.filter(y => y.v).map(y => baris(y.k, y.t)).join('')}
+    <h4>Bahagian 2 · Haji & Umrah</h4>${P.haji.map(y => baris(y.k, y.t)).join('')}
+  </details>
+  <button class="btn gold">SIMPAN POLISI</button>
+  ${baru ? '' : `<button type="button" class="btn r" data-act="padamPolisi" data-uid="${uid}" data-i="${esc(i)}" data-confirm="Padam polisi ini?">Padam polisi</button>`}
+</form>` };
+}, 'admin');
+// kemas kini nilai kelabu bila manfaat asas / haji berubah
+document.addEventListener('input', e => {
+  const f = e.target.closest?.('form[data-f=polisi]'); if (!f || !['asas', 'haji'].includes(e.target.name)) return;
+  const l = POL.nilaiLalai(f.asas.value, f.haji.value);
+  f.querySelectorAll('input[data-k]').forEach(i => { i.placeholder = l[i.dataset.k] ?? ''; });
+});
+FORMS.polisi = async (v, f) => {
+  const uid = f.dataset.uid, i = f.dataset.i, asas = Number(v.asas) || 0, haji = Number(v.haji) || 0;
+  if (asas < 1000) throw { mesej: 'Isi manfaat asas.' };
+  const m = {}; Object.keys(v).filter(k => k.startsWith('m_') && v[k] !== '').forEach(k => { m[k.slice(2)] = Number(v[k]) || 0; });
+  const x = { produk: 'khairat', asas, haji, tarikh: v.tarikh || '', tempoh: Number(v.tempoh) || '', sijil: (v.sijil || '').trim(), m };
+  const senarai = [...((await DB.polisi(uid).catch(() => null))?.senarai || [])];
+  if (i === 'baru') senarai.push(x); else senarai[Number(i)] = x;
+  await DB.polisiSimpan(uid, senarai.slice(0, 5), me);
+  setFlash('Polisi disimpan. Peserta boleh lihat di Polisi Takaful Saya.'); go(`#/admin/peserta/${uid}`);
+};
+ACTS.padamPolisi = async ({ uid, i }) => {
+  const senarai = [...((await DB.polisi(uid))?.senarai || [])]; senarai.splice(Number(i), 1);
+  await DB.polisiSimpan(uid, senarai, me); setFlash('Polisi dipadam.'); go(`#/admin/peserta/${uid}`);
+};
+
+// --- Admin: maklumat ejen (Info) ---
+const ejenBorang = e => `<form data-f="ejen" class="card"><h2>Maklumat ejen</h2>
+  <p class="small muted">Dipapar dalam halaman <b>Amanah untuk waris</b> dalam Polisi Takaful Saya setiap klien.</p>
+  <label for="ej-nama">Nama ejen</label><input id="ej-nama" name="nama" maxlength="80" value="${esc(e?.nama || '')}">
+  <div class="two"><div><label for="ej-kod">Kod ejen</label><input id="ej-kod" name="kod" maxlength="30" value="${esc(e?.kod || '')}"></div>
+    <div><label for="ej-tel">No. telefon</label><input id="ej-tel" name="telefon" maxlength="20" inputmode="tel" value="${esc(e?.telefon || '')}"></div></div>
+  <button class="btn">SIMPAN MAKLUMAT EJEN</button></form>`;
+FORMS.ejen = async v => { await DB.ejenSimpan({ nama: (v.nama || '').trim(), kod: (v.kod || '').trim(), telefon: (v.telefon || '').trim() }); setFlash('Maklumat ejen disimpan.'); route(); };
