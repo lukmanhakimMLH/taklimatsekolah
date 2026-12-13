@@ -57,7 +57,7 @@ export const KHAIRAT = {
     { k: 'h5', t: 'Meninggal dunia akibat virus MERS', d: 'Semasa atau selepas pulang dari Haji/Umrah.', x: 2 },
     { k: 'h6', t: 'Pasangan meninggal dunia semasa Haji/Umrah', x: 0.5 },
     { k: 'h7', t: 'Wang tunai berkala', d: 'Dibayar setiap 2 tahun, bermula ulang tahun ke-2.', x: 0.03, u: 'setiap 2 tahun' },
-    { k: 'h8', t: 'Elaun tunai semasa menunaikan Haji/Umrah', d: v => `Sekali setahun, sehingga ${rm(v * 5)} sepanjang tempoh.`, x: 0.04 },
+    { k: 'h8', t: 'Elaun tunai semasa menunaikan Haji/Umrah', d: v => `Sekali setahun semasa menunaikan Haji/Umrah, sehingga 5 kali seumur hidup polisi (maksimum ${rm(v * 5)}).`, x: 0.04, u: 'setiap kali' },
   ],
 };
 export const PRODUK = { khairat: KHAIRAT };
@@ -73,6 +73,18 @@ export function nilaiLalai(asas, haji) {
 export const nilai = (p, k) => { const v = p.m?.[k]; return v === '' || v == null ? nilaiLalai(p.asas, p.haji)[k] : Number(v); };
 
 // ---------- halaman polisi (paparan klien & cetakan) ----------
+// Bonus tunai (daripada perlindungan Haji & Umrah): wang tunai berkala setiap 2 tahun + elaun Haji/Umrah 5 kali
+export function bonus(p) {
+  const berkala = nilai(p, 'h7'), elaun = nilai(p, 'h8'), tempoh = Number(p.tempoh) || 0, kali = Math.floor(tempoh / 2);
+  return { berkala, elaun, tempoh, kali, jumBerkala: berkala * kali, jumElaun: elaun * 5 };
+}
+function bonusHtml(p) {
+  const b = bonus(p);
+  return `<div class="pl-bonus"><h3>💰 Bonus tunai anda</h3>
+  <div class="pl-bn"><span>🗓️</span><div><b>${rm(b.berkala)} setiap 2 tahun</b><small>Wang tunai berkala, bermula ulang tahun ke-2${b.kali ? ` · ${b.kali} kali dalam ${b.tempoh} tahun` : ''}</small></div><em>${b.kali ? rm(b.jumBerkala) : ''}${b.kali ? '<small>jumlah</small>' : ''}</em></div>
+  <div class="pl-bn"><span>🕋</span><div><b>${rm(b.elaun)} setiap kali Haji/Umrah</b><small>Elaun tunai, sekali setahun, sehingga 5 kali seumur hidup polisi</small></div><em>${rm(b.jumElaun)}<small>maksimum</small></em></div>
+  ${b.kali ? `<p class="pl-bn-jum">Jumlah bonus tunai boleh diterima: <b>sehingga ${rm(b.jumBerkala + b.jumElaun)}</b></p>` : ''}</div>`;
+}
 export function polisiHtml(p, { nama, ic, ejen = {}, tarikhTeks = '' } = {}) {
   const P = KHAIRAT, haji = Number(p.haji) > 0;
   const garis = v => v ? `<b>${esc(v)}</b>` : '<span class="pl-kosong"></span>';
@@ -95,6 +107,7 @@ export function polisiHtml(p, { nama, ic, ejen = {}, tarikhTeks = '' } = {}) {
   <div class="pl-hero"><b>${rm(p.asas)}</b><div><strong>Meninggal dunia atau hilang upaya kekal</strong><span>Atas sebab biasa (sakit, usia dan sebagainya). Dibayar sekali gus kepada waris, bersama nilai simpanan dalam akaun.</span></div></div>
   <div class="pl-grid">${P.utama.map((x, i) => `<div class="pl-kad" style="--c:${x.c};--d:${i * .12}s">${GAMBAR[x.k]}<small>${x.tag}</small><span>${esc(x.t)}</span><b>${rm(nilai(p, x.k))}</b><em>${esc(x.nota)}</em></div>`).join('')}</div>
   ${haji ? `<div class="pl-tambah"><b>+ ${rm(nilai(p, 'h1'))} tambahan</b> untuk kematian atas <b>sebarang sebab</b>, daripada perlindungan Haji & Umrah yang turut diambil (lihat Bahagian 2).</div>` : ''}
+  ${haji ? bonusHtml(p) : ''}
   <h3 class="pl-h3">Manfaat lain</h3>
   <ol class="pl-list">${P.lain.map(x => `<li>${GAMBAR[x.g]}<div><b>${esc(x.t)}</b><span>${esc(x.d)}</span></div><em>${x.teks ? x.teks : rm(nilai(p, x.k))}${x.u ? `<small>${x.u}</small>` : ''}</em></li>`).join('')}</ol>
 </section>
@@ -128,7 +141,7 @@ export function teksWaris(p, { nama, ejen = {} }) {
 
 Saya ada polisi ${KHAIRAT.nama} (${KHAIRAT.jenis}) ${KHAIRAT.syarikat}${p.sijil ? `, no. sijil ${p.sijil}` : ''}.
 • Manfaat asas: ${rm(p.asas)} (meninggal dunia / hilang upaya kekal)
-• Kemalangan: ${rm(nilai(p, 'kemalangan'))}${haji ? `\n• Tambahan Haji & Umrah: ${rm(nilai(p, 'h1'))}` : ''}
+• Kemalangan: ${rm(nilai(p, 'kemalangan'))}${haji ? `\n• Tambahan Haji & Umrah: ${rm(nilai(p, 'h1'))}\n• Bonus tunai: ${rm(nilai(p, 'h7'))} setiap 2 tahun + elaun Haji/Umrah ${rm(nilai(p, 'h8'))} (sehingga 5 kali)` : ''}
 
 Sekiranya berlaku sesuatu kepada saya, sila hubungi ejen saya untuk membuat tuntutan:
 ${ejen.nama ? `${ejen.nama}${ejen.kod ? ` (Kod Ejen: ${ejen.kod})` : ''}\n` : ''}${ejen.telefon ? `Tel: ${ejen.telefon}` : ''}

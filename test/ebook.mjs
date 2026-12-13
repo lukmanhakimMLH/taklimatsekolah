@@ -735,6 +735,7 @@ try {
   await P.goto(URL0 + '#/'); await P.goto(URL0 + '#/polisi'); await P.waitForSelector('.pl');
   const pt = await P.locator('.pl').textContent();
   for (const x of ['RM120,000', 'RM180,000', 'RM300,000', 'RM15,000', 'RM6,000', 'RM100,000', 'RM150,000', 'RM200,000', 'RM25,000', 'Ejen Contoh', 'AG0001']) assert.ok(pt.includes(x), 'polisi papar ' + x);
+  assert.match(await P.locator('.pl-bonus').textContent(), /RM1,500 setiap 2 tahun[^]*10 kali dalam 20 tahun[^]*RM15,000[^]*RM2,000 setiap kali[^]*5 kali[^]*RM10,000[^]*sehingga RM25,000/);
   await shot(P, 'eb-31-polisi');
   assert.equal(await P.locator('[data-act=kongsiWaris]').count(), 1);
   // rules
