@@ -436,7 +436,7 @@ ${langkahHtml({ sm, k, cb, cbA, penuh, percuma, lind, resit: resit || [], txs })
   <span class="ri">🎁</span><span class="tx"><b>Ajak Rakan & Ganjaran</b><span class="s">${mata ? `${mata} mata tahun ini · tebus hadiah` : 'Ajak rakan, kumpul mata, tebus hadiah'}</span></span><span class="ra">›</span>
 </a>
 <a class="bt bt-pakses satu${penuh ? '' : ' kunci'}" href="#/premium-akses">
-  <span class="ri">⭐</span><span class="tx"><b>PREMIUM AKSES</b><span class="s">Khas untuk client takaful saya</span><span class="s s2">${penuh ? (me.akses === 'klien' ? '✅ Klien Takaful – akses tanpa had' : bayarAktif(me) ? `✅ AKTIF hingga ${tarikh(me.aksesHingga)}` : '✅ Akses penuh (staf)') : 'Lihat semua kemudahan premium'}</span></span><span class="ra">›</span>
+  <span class="ri">⭐</span><span class="tx"><b>PREMIUM AKSES</b><span class="s">Khas untuk client takaful saya</span><span class="s s2">${penuh ? (me.akses === 'klien' ? '✅ Klien Takaful – akses tanpa had' : bayarAktif(me) ? `✅ AKTIF hingga ${tarikh(me.aksesHingga)}` : '✅ Akses penuh') : 'Lihat semua kemudahan premium'}</span></span><span class="ra">›</span>
 </a>
 
 <p class="tiny muted center">Ebook hanya boleh dibaca dalam apps ini. Tidak boleh dimuat turun atau dikongsi.</p>
@@ -451,7 +451,7 @@ r('/premium-akses', () => {
   const tamat = me.akses === 'bayar' && !bayarAktif(me) ? `<p class="small warn">Akses bayaran anda telah tamat pada <b>${tarikh(me.aksesHingga)}</b>.</p>` : '';
   return { title: 'Premium Akses', back: '#/', body: `
 <div class="card pa-hero${penuh ? ' aktif' : ''}"><span class="mic">⭐</span><h2>PREMIUM AKSES</h2><p class="small">Khas untuk client takaful saya</p>
-  ${penuh ? `<p class="pa-status">${me.akses === 'klien' ? '✅ Klien Takaful – akses tanpa had' : bayarAktif(me) ? `✅ AKTIF hingga ${tarikh(me.aksesHingga)}` : '✅ Akses penuh (staf)'}</p>`
+  ${penuh ? `<p class="pa-status">${me.akses === 'klien' ? '✅ Klien Takaful – akses tanpa had' : bayarAktif(me) ? `✅ AKTIF hingga ${tarikh(me.aksesHingga)}` : '✅ Akses penuh'}</p>`
   : `${tamat}<div class="pa-kunci">🔒 Anda perlu <b>subscribe plan takaful</b> atau <b>bayar RM${HARGA}</b> (setahun) untuk akses semua kemudahan di bawah.</div>
   <div class="pa-btn">${waTakaful ? `<a class="btn" href="${esc(waTakaful)}" target="_blank" rel="noopener">Saya nak subscribe plan takaful</a>` : ''}${waBayar ? `<a class="btn gold" href="${esc(waBayar)}" target="_blank" rel="noopener">Bayar RM${HARGA} setahun</a>` : ''}</div>`}
 </div>
@@ -1033,13 +1033,14 @@ r('/admin/peserta/:uid', async ({ uid }) => {
   <p>3 · CBM: ${adaCbm(sm) ? `<b>${sm.cbm.skor ?? 'Tiada skor'}</b> · ${TAHAP_CBM[analisisCbm(sm.cbm).tahap].t}` : '<span class="muted">belum</span>'}</p>
   <a class="btn sm" href="#/admin/semakan/${p.ic}">${sm ? 'Kemas kini semakan' : 'Isi semakan'}</a>
 </div>
-${isAdmin(me) ? polisiAdminHtml(p.id, (await DB.polisi(p.id).catch(() => null))?.senarai || []) : ''}
 ${isAdmin(me) && !diri ? `<div class="card"><h3>Akses</h3>
+  <p class="pa-skrg">Status sekarang: <b>${p.akses === 'klien' ? '✅ KLIEN TAKAFUL (premium tanpa had)' : bayarAktif(p) ? `✅ PREMIUM BAYAR hingga ${tarikh(p.aksesHingga)}` : p.akses === 'bayar' ? '⚠️ BAYARAN TAMAT (kini FREE)' : '🔒 FREE'}</b></p>
   <p class="small muted">Klien takaful = akses penuh tanpa had masa. Bayar RM${HARGA} = akses penuh 1 tahun dari hari ini.</p>
   <button class="btn" data-act="akses" data-uid="${p.id}" data-v="klien" ${p.akses === 'klien' ? 'disabled' : ''}>Jadikan KLIEN TAKAFUL</button>
   <button class="btn gold" data-act="akses" data-uid="${p.id}" data-v="bayar" data-confirm="Rekod bayaran RM${HARGA}? Akses penuh 1 tahun bermula hari ini.">Rekod bayaran RM${HARGA} (1 tahun)</button>
   <button class="btn o" data-act="akses" data-uid="${p.id}" data-v="free" ${p.akses === 'free' ? 'disabled' : ''}>Tukar ke FREE</button>
 </div>
+${isAdmin(me) ? polisiAdminHtml(p.id, (await DB.polisi(p.id).catch(() => null))?.senarai || []) : ''}
 <div class="card"><h3>Peranan</h3>
   <div class="seg">${['peserta', 'penceramah', 'admin'].map(r => `<button class="${p.role === r ? 'on' : ''}" data-act="role" data-uid="${p.id}" data-v="${r}" data-confirm="Tukar peranan kepada ${r.toUpperCase()}?">${r}</button>`).join('')}</div>
   <p class="tiny muted">Penceramah boleh lihat peserta & isi semakan. Admin boleh urus akses & ebook.</p>
@@ -2277,15 +2278,16 @@ r('/polisi', async (_, q) => {
   if (kunciPenuh('Polisi Takaful Saya')) return;
   const [d, ej] = await Promise.all([DB.polisi(me.id).catch(() => null), DB.ejen().catch(() => null)]);
   const senarai = d?.senarai || [], ejen = ejenLalai(ej);
+  const nota = isAdmin(me) ? `<div class="card pl-admin"><b>📝 Untuk admin:</b> polisi client diisi di <b>Admin → Peserta → cari nama / No. IC client → kad "📜 Polisi Takaful" → ＋ Tambah polisi</b>. Halaman ini paparan client.<a class="btn sm" href="#/admin">Pergi ke senarai peserta</a></div>` : '';
   if (!senarai.length) {
     const wa = waLink(`Salam, saya ${me.nama}. Saya nak tahu tentang polisi Khairat Pusaka (Hibah Takaful) FWD / semak polisi saya.`);
-    return { title: 'Polisi Takaful Saya', back: '#/premium-akses', body: `<div class="card center pl-tiada">${POL.GAMBAR.bintang}<h2>Polisi anda belum dimasukkan</h2>
+    return { title: 'Polisi Takaful Saya', back: '#/premium-akses', body: `${nota}<div class="card center pl-tiada">${POL.GAMBAR.bintang}<h2>Polisi anda belum dimasukkan</h2>
   <p class="small">Jika anda sudah ada polisi takaful bersama kami, ejen akan memasukkan ringkasan polisi anda di sini. Anda boleh baca manfaat polisi & kongsi amanah dengan waris bila-bila masa.</p>
   ${wa ? `<a class="btn" href="${esc(wa)}" target="_blank" rel="noopener">💬 Hubungi ejen melalui WhatsApp</a>` : ''}</div>` };
   }
   const i = Math.min(senarai.length - 1, Math.max(0, Number(q.p) || 0)), p = senarai[i];
   polisiCache = { p, ejen };
-  return { title: 'Polisi Takaful Saya', back: '#/premium-akses', body: `
+  return { title: 'Polisi Takaful Saya', back: '#/premium-akses', body: `${nota}
 ${senarai.length > 1 ? `<div class="seg tahun">${senarai.map((x, j) => `<a class="${j === i ? 'on' : ''}" href="#/polisi?p=${j}">Polisi ${j + 1} · ${rm0(x.asas)}</a>`).join('')}</div>` : ''}
 ${POL.polisiHtml(p, { nama: me.nama, ic: fmtIc(me.ic), ejen, tarikhTeks: tarikhPanjang(p.tarikh) })}
 <div class="pl-butang">
