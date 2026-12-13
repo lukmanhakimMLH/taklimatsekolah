@@ -1,5 +1,5 @@
 // Financial Apps – ebook & semakan untuk peserta taklimat penjawat awam (hash router, tanpa server)
-import * as DB from './db.js?v=12';
+import * as DB from './db.js?v=13';
 import { KOD } from './kod-organisasi.js?v=1';
 import * as TAX from './tax.js?v=1';
 import { CSS as LAP_CSS, CSS_SP, laporanCbm, laporanSpekar, meter, analisis as analisisCbm, TAHAP as TAHAP_CBM, SEBAB, BAND } from './laporan.js?v=3';
@@ -1482,7 +1482,7 @@ r('/aktif/:t', async ({ t }) => {
 FORMS.aktif = async (v, f) => {
   const t = f.dataset.t, a = await DB.getAktif(t);
   if (!a || a.guna) throw { mesej: 'Pautan tidak sah atau sudah digunakan.' };
-  const prof = { nama: a.nama, telefon: a.telefon, ic: a.ic, jawatan: v.jawatan.trim(), agensi: a.agensi, token: t, semakPilih: a.semak || [], rujukOleh: a.ref || '' };
+  const prof = { nama: a.nama, telefon: a.telefon, ic: a.ic, jawatan: v.jawatan.trim(), agensi: a.agensi, token: t, semakPilih: a.semak || [], rujukOleh: a.ref || '', klien: !!a.klien };
   menungguDaftar = true;
   try {
     if (DB.auth.currentUser) await DB.buatProfil(DB.auth.currentUser, prof);
@@ -1501,7 +1501,7 @@ r('/admin/kelulusan', async () => {
   const [ms, ps] = await Promise.all([DB.senaraiMohon(), DB.semuaPeserta()]);
   const aktif = new Set(ps.map(p => p.ic)), baru = ms.filter(m => m.status === 'baru'), lulus = ms.filter(m => m.status === 'lulus');
   const baris = m => `<a class="li" href="#/admin/kelulusan/${esc(m.ic)}" data-teks="${esc([m.nama, m.ic, m.agensi, m.telefon].join(' ').toLowerCase())}">
-    <div class="row1"><b>${esc(m.nama)}</b>${m.status === 'baru' ? '<span class="pill">BARU</span>' : aktif.has(m.ic) ? '<span class="pill g">AKTIF</span>' : '<span class="pill">BELUM AKTIF</span>'}</div>
+    <div class="row1"><b>${esc(m.nama)}</b>${m.klien ? '<span class="pill kl">⭐ KLIEN</span>' : ''}${m.status === 'baru' ? '<span class="pill">BARU</span>' : aktif.has(m.ic) ? '<span class="pill g">AKTIF</span>' : '<span class="pill">BELUM AKTIF</span>'}</div>
     <div class="s">${esc(fmtIc(m.ic))} · ${esc(m.agensi)}</div><div class="s">Semak: ${(m.semak || []).map(k => SEMAK[k]).join(', ')} · ${tarikh(m.createdAt)}${m.ref ? ' · dirujuk' : ''}</div></a>`;
   return { title: 'Kelulusan', back: '#/', body: `${tabsAdmin('k')}
 <a class="btn o sm" href="#/admin/qr">📱 QR & pautan borang</a>
@@ -1511,6 +1511,13 @@ ${lulus.length ? `<h3>Diluluskan (${lulus.length})</h3><input class="cari" data-
 r('/admin/kelulusan/:ic', async ({ ic }) => {
   const m = await DB.getMohon(ic);
   if (!m) return { title: 'Kelulusan', back: '#/admin/kelulusan', body: '<div class="card">Borang tidak dijumpai.</div>' };
+  const uid = m.status === 'lulus' ? await DB.uidIc(ic).catch(() => null) : null;
+  const kadKlien = uid ? `<div class="card kl-kad"><h3>⭐ Peserta sudah aktif</h3><p class="small">Tukar akses (klien takaful / RM${HARGA}) & isi Polisi Takaful di halaman peserta.</p><a class="btn" href="#/admin/peserta/${uid}">Buka halaman peserta</a></div>`
+    : `<div class="card kl-kad"><h3>⭐ Klien takaful</h3>
+  <p class="small">${m.klien ? '✅ <b>Ditandakan sebagai KLIEN TAKAFUL.</b> Bila peserta aktifkan akaun, Premium Akses terus terbuka (tanpa had masa).' : 'Jika peserta ini client takaful anda, tandakan sekarang. Bila dia aktifkan akaun, Premium Akses terus terbuka.'}</p>
+  ${m.klien ? `<button class="btn o" data-act="klienMohon" data-ic="${esc(ic)}" data-v="0">Batal tanda klien</button>`
+    : `<button class="btn gold" data-act="klienMohon" data-ic="${esc(ic)}" data-v="1">⭐ Tandakan sebagai KLIEN TAKAFUL</button>`}
+  <p class="tiny muted">Polisi Takaful boleh diisi selepas peserta aktif (Admin → Peserta).</p></div>`;
   const url = m.token ? `${pautanApps()}#/aktif/${m.token}` : '';
   const pesan = `Tahniah ${gelaran(m.ic)} ${m.nama}, akaun ${CFG.namaApps} anda telah diluluskan. Tekan pautan ini untuk tetapkan kata laluan: ${url}`;
   return { title: m.nama, back: '#/admin/kelulusan', body: `
@@ -1524,6 +1531,7 @@ ${m.slip?.length ? `<div class="card"><h3>Slip gaji</h3><div class="rsimg">${m.s
   <a class="btn sm" href="#/admin/semakan/${esc(ic)}">Isi Semakan Gaji</a><p class="tiny muted">Dipadam selepas Semakan Gaji disimpan.</p></div>` : ''}
 ${m.cbmData ? `<div class="card"><h3>Laporan CBM (dibaca dari PDF)</h3><p class="small">Skor <b>${esc(m.cbmData.skor ?? '-')}</b> · ${m.cbmData.pinjaman?.length || 0} pinjaman · tarikh ${esc(m.cbmData.tarikh || '-')}</p>
   <a class="btn sm" href="#/admin/semakan/${esc(ic)}">Buka borang CBM</a></div>` : ''}
+${kadKlien}
 <div class="card"><h3>Persetujuan & tandatangan</h3><div class="setuju small">${PERSETUJUAN(m.nama)}</div><img class="ttdimg" src="${m.ttd}" alt="Tandatangan"></div>
 ${m.status === 'baru' ? `<button class="btn gold" data-act="lulusMohon" data-ic="${esc(ic)}">✅ LULUSKAN</button>
 <button class="btn r" data-act="tolakMohon" data-ic="${esc(ic)}" data-confirm="Tolak & padam borang ${esc(m.nama)}? Peserta boleh hantar semula.">Tolak</button>`
@@ -1531,6 +1539,7 @@ ${m.status === 'baru' ? `<button class="btn gold" data-act="lulusMohon" data-ic=
   <a class="btn" id="waAktif" href="${esc(waPeserta(m.telefon, pesan))}" target="_blank" rel="noopener">📲 Hantar melalui WhatsApp</a></div>`}` };
 }, 'admin');
 ACTS.lulusMohon = async ({ ic }) => { await DB.luluskanMohon(await DB.getMohon(ic), me); setFlash('Diluluskan. Hantar pautan pengaktifan kepada peserta melalui WhatsApp.'); route(); };
+ACTS.klienMohon = async ({ ic, v }) => { await DB.klienMohon(await DB.getMohon(ic), v === '1'); setFlash(v === '1' ? 'Ditandakan sebagai klien takaful.' : 'Tanda klien dibatalkan.'); route(); };
 ACTS.tolakMohon = async ({ ic }) => { await DB.tolakMohon(ic); setFlash('Borang ditolak.'); go('#/admin/kelulusan'); };
 
 let qrLib = null;

@@ -63,7 +63,7 @@ export async function daftar(v) {
 export async function buatProfil(user, v, buangJikaGagal = false) {
   const profil = {
     nama: v.nama, telefon: v.telefon, email: (user.email || v.email).toLowerCase(), ic: v.ic, jawatan: v.jawatan, agensi: v.agensi,
-    role: 'peserta', akses: 'free', createdAt: ts(), updatedAt: ts(),
+    role: 'peserta', akses: v.token && v.klien ? 'klien' : 'free', createdAt: ts(), updatedAt: ts(),
     ...(v.token ? { token: v.token, semakPilih: v.semakPilih || [], rujukOleh: v.rujukOleh || '' } : {}),
   };
   const cuba = async admin => {
@@ -191,11 +191,19 @@ export const getMohon = async ic => data(await getDoc(d('eb_mohon', ic)));
 const rawak = n => Array.from(crypto.getRandomValues(new Uint8Array(n)), x => 'abcdefghjkmnpqrstuvwxyz23456789'[x % 31]).join('');
 export async function luluskanMohon(m, me) {
   const token = rawak(24), b = writeBatch(fs);
-  b.set(d('eb_aktif', token), { ic: m.ic, nama: m.nama, telefon: m.telefon, agensi: m.agensi, semak: m.semak || [], ref: m.ref || '', createdAt: ts() });
+  b.set(d('eb_aktif', token), { ic: m.ic, nama: m.nama, telefon: m.telefon, agensi: m.agensi, semak: m.semak || [], ref: m.ref || '', klien: !!m.klien, createdAt: ts() });
   b.update(d('eb_mohon', m.ic), { status: 'lulus', token, lulusOleh: me.nama, lulusAt: ts(), icDepan: deleteField(), icBelakang: deleteField() });
   await b.commit();
   return token;
 }
+// Tandakan borang sebagai klien takaful (akses penuh terus bila peserta aktifkan akaun)
+export async function klienMohon(m, klien) {
+  const b = writeBatch(fs);
+  b.update(d('eb_mohon', m.ic), { klien });
+  if (m.token) b.update(d('eb_aktif', m.token), { klien });
+  await b.commit();
+}
+export const uidIc = async ic => (await getDoc(d('eb_ic', ic))).data()?.uid || null;
 export const tolakMohon = ic => deleteDoc(d('eb_mohon', ic));
 export const getAktif = async t => data(await getDoc(d('eb_aktif', t)));
 export const buangSlipMohon = ic => updateDoc(d('eb_mohon', ic), { slip: deleteField() });
