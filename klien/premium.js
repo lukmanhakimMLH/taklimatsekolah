@@ -10,7 +10,8 @@ import { EBOOK_HUTANG } from './ebook-hutang.js';
 import { videoHtml, pasangVideo } from './video-hutang.js';
 import { ytHtml, pasangYT } from './yt-player.js';
 import { PIRAMID, pasangPiramid } from './ebook-piramid.js';
-const EBOOK = { ...EBOOK_HUTANG, piramid: PIRAMID };
+import { SCAM } from './ebook-scam.js';
+const EBOOK = { ...EBOOK_HUTANG, piramid: { ...PIRAMID, pasang: pasangPiramid }, scam: SCAM };
 
 // Apps klien untuk pekerja SWASTA (mencarum KWSP): teks pelepasan penjawat awam ditukar.
 const UBAH_PEL = {
@@ -731,7 +732,7 @@ r('/ebook/:id', async ({ id }, q) => {
   const n = e.muka.length, m = Math.min(n, Math.max(1, Number(q.m) || 1)), mk = e.muka[m - 1];
   const eb = m === n ? await muat('ebook') || {} : {};
   const kunciKuiz = mk.kuiz && !e.kuizPilihan && !eb[id];
-  return { title: e.tajuk, back: e.balik || '#/premium', cls: 'ebk', after: () => pasangPiramid(C.root, { wa: WHATSAPP, nama: C.nama }), body: `
+  return { title: e.tajuk, back: e.balik || '#/premium', cls: 'ebk', after: () => e.pasang?.(C.root, { wa: WHATSAPP, nama: C.nama }), body: `
 <div class="eb" style="--eb:${e.warna};--eb2:${e.warna2}">
   <div class="eb-atas"><span>${e.ikon} ${esc(e.tajuk)}</span><span>${m} / ${n}</span></div>
   <div class="eb-prog"><i style="width:${m / n * 100}%"></i></div>
