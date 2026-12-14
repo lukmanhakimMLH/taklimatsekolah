@@ -795,6 +795,27 @@ try {
   assert.equal(commit.status, 403, 'akses klien tanpa tanda admin ditolak');
   ok('Tanda klien takaful pada borang (sebelum aktif): peserta aktifkan akaun → terus Klien Takaful (Premium Akses dibuka); pautan ke halaman peserta; peserta tidak boleh ubah tanda / cipta akses klien sendiri');
 
+  // 33. Ebook percuma Cara Kebal Dari Scam
+  await E.goto(URL0 + '#/'); await E.reload(); await E.waitForSelector('a.scam-kad');
+  assert.ok(await E.locator('a.piramid-kad + a.scam-kad').count() === 1, 'kad scam di bawah piramid');
+  await E.click('a.scam-kad'); await E.waitForSelector('.eb[data-scam] .eb-kulit:has-text("EBOOK PERCUMA")');
+  assert.match(await E.locator('.eb-muka').textContent(), /RM2\.97 bilion[^]*66,204/);
+  await shot(E, 'eb-34-scam-1');
+  await E.goto(URL0 + '#/scam?m=2'); await E.waitForSelector('.eb-muka:has-text("beli emas, dapat emas")');
+  assert.match(await E.locator('.eb-muka').textContent(), /serah terima dalam majlis akad/);
+  await shot(E, 'eb-35-scam-emas');
+  await E.goto(URL0 + '#/scam?m=8'); await E.waitForSelector('.sc-langkah'); assert.match(await E.locator('.sc-langkah').textContent(), /997[^]*24 jam/);
+  await E.goto(URL0 + '#/scam?m=9'); await E.waitForSelector('[data-kebal] .sc-hasil b');
+  assert.match(await E.locator('.sc-hasil').textContent(), /Mudah terdedah[^]*0\/10/);
+  for (let i = 0; i < 10; i++) await E.check(`[data-kebal] [name=k${i}]`);
+  assert.match(await E.locator('.sc-hasil').textContent(), /KEBAL SCAM[^]*10\/10/);
+  assert.match(decodeURIComponent(await E.locator('[data-wa=umum]').getAttribute('href')), /wa\.me\/\d+\?text=.*tahap kebal scam/);
+  for (const [k, v] of [[0, 1], [1, 1], [2, 1], [3, 1], [4, 2]]) await E.check(`.eb-kz [name=s${k}][value="${v}"]`);
+  await E.click('[data-act=hantarKuiz]'); assert.match(await E.locator('.kz-hasil').textContent(), /5\/5/);
+  await shot(E, 'eb-36-scam-semak');
+  await E.click('[data-act=habisBacaH]'); await E.waitForSelector('.flash:has-text("Cara Kebal Dari Scam")');
+  ok('Cara Kebal Dari Scam (percuma): kad bawah Piramid → 9 muka (fakta PDRM RM2.97 bilion, emas serah terima, 997 24 jam) → semak tahap kebal 10/10 → kuiz 5/5 → habis');
+
   console.log(`\nSEMUA ${n} UJIAN LULUS`);
 } catch (e) {
   console.error('\n✗ GAGAL:', e); process.exitCode = 1;
