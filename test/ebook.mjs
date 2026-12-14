@@ -796,6 +796,15 @@ try {
   ok('Tanda klien takaful pada borang (sebelum aktif): peserta aktifkan akaun → terus Klien Takaful (Premium Akses dibuka); pautan ke halaman peserta; peserta tidak boleh ubah tanda / cipta akses klien sendiri');
 
   // 33. Ebook percuma Cara Kebal Dari Scam
+  // admin: habis baca → kembali ke papan utama (bug: halaman tersangkut pudar)
+  A.on('console', m => { if (m.type() === 'error') console.log('   [A console]', m.text()); });
+  A.on('pageerror', e => console.log('   [A pageerror]', e.message));
+  await A.goto(URL0 + '#/'); await A.reload(); await A.waitForSelector('a.scam-kad');
+  await A.goto(URL0 + '#/scam?m=9'); await A.waitForSelector('[data-act=habisBacaH]');
+  for (const [k, v] of [[0, 1], [1, 1], [2, 1], [3, 1], [4, 2]]) await A.check(`.eb-kz [name=s${k}][value="${v}"]`);
+  await A.click('[data-act=hantarKuiz]');
+  await A.click('[data-act=habisBacaH]');
+  await A.waitForSelector('.flash:has-text("Cara Kebal Dari Scam")', { timeout: 15000 }).catch(async e => { console.log('   STUCK hash=', await A.evaluate(() => location.hash), 'opacity=', await A.evaluate(() => document.querySelector('main')?.style.opacity)); throw e; });
   await E.goto(URL0 + '#/'); await E.reload(); await E.waitForSelector('a.scam-kad');
   assert.ok(await E.locator('a.piramid-kad + a.scam-kad').count() === 1, 'kad scam di bawah piramid');
   await E.click('a.scam-kad'); await E.waitForSelector('.eb[data-scam] .eb-kulit:has-text("EBOOK PERCUMA")');
