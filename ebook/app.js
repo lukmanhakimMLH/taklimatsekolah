@@ -185,13 +185,21 @@ async function route() {
     if (rt.guard === 'staf' && !isStaf(me)) return go('#/');
     if (rt.guard === 'admin' && !isAdmin(me)) return go('#/admin');
     const main = $app.querySelector('main'); if (main) main.style.opacity = .5;
+    // Pengawas: jika sambungan tersangkut (cth iPhone selepas lama dibiar), jangan biar skrin pudar tanpa penjelasan
+    const pengawas = setTimeout(() => {
+      if (my !== seq) return;
+      const mn = $app.querySelector('main'); if (!mn) return;
+      mn.style.opacity = 1;
+      if (!mn.querySelector('.flash.lambat')) mn.insertAdjacentHTML('afterbegin', `<div class="flash err lambat">⏳ Sambungan internet perlahan. <a href="#" data-act="cubaLagi"><b>Tekan untuk cuba semula</b></a></div>`);
+      window.scrollTo(0, 0);
+    }, 10000);
     try {
       const out = await rt.fn({ ...m.groups }, q);
       if (my === seq && out && out.body !== undefined) paint(out);
     } catch (e) {
       console.error(e);
       if (my === seq) paint({ title: 'Ralat', back: '#/', body: `<div class="flash err">${esc(DB.mesejRalat(e))}</div>` });
-    }
+    } finally { clearTimeout(pengawas); if (my === seq) { const mn = $app.querySelector('main'); if (mn && mn.style.opacity === '0.5') mn.style.opacity = 1; } }
     return;
   }
   go(me ? '#/' : '#/login');
@@ -227,6 +235,9 @@ document.addEventListener('click', async e => {
   try { await ACTS[a.dataset.act](a.dataset, a); } catch (err) { console.error(err); alert(DB.mesejRalat(err)); }
 });
 ACTS.logout = () => DB.logout();
+ACTS.cubaLagi = () => route();
+// Kembali ke apps selepas skrin dikunci / tukar aplikasi: muat semula halaman yang tersangkut
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && $app.querySelector('main')?.style.opacity === '0.5') route(); });
 ACTS.tutupModal = () => document.querySelector('.modal')?.remove();
 
 function modal(html) {
