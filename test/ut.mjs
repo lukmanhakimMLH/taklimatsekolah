@@ -241,10 +241,11 @@ try {
   ok('Tax Saya (KWSP had RM4,000), Perlindungan Saya, Simpan Resit (upload) & Info Tax berfungsi; tiada kandungan penjawat awam');
 
   // 4d2. Ruang Belajar FCPO
-  await K.goto('/klien/?emu'); await K.waitForSelector('.fcpo-kad');
+  await K.goto('/klien/?emu'); await K.waitForSelector('.piramid-kad');
+  assert.equal(await K.locator('.fcpo-kad').count(), 0, 'kad FCPO tiada di Home');
+  await K.goto('/klien/?emu#/premium'); await K.waitForSelector('.fcpo-kad');
   assert.match(await K.locator('.fcpo-kad').textContent(), /BELAJAR FCPO[\s\S]*RM1,999[\s\S]*PERCUMA/);
-  const yKad = (await K.locator('.fcpo-kad').boundingBox()).y, yFund = (await K.locator('.kpis').boundingBox()).y;
-  assert.ok(yKad < yFund, 'kad FCPO sebelum portfolio');
+  assert.ok((await K.locator('.fcpo-kad').boundingBox()).y > (await K.locator('.bt-pakses').boundingBox()).y, 'kad FCPO dalam Premium Akses, bawah tajuk');
   await K.click('.fcpo-kad'); await K.waitForSelector('.fc-hero');
   assert.match(await K.locator('.fc-hero').textContent(), /Selamat datang ke Ruang Belajar FCPO[\s\S]*RM1,999 – RM5,999[\s\S]*PERCUMA/);
   assert.equal(await K.locator('.fc-ebook a').count(), 3);
@@ -282,12 +283,12 @@ try {
   assert.equal(fcDoc.selesai.arrayValue.values[0].stringValue, 'oz62121uUgQ');
   await K.click('.fc-ebook a >> nth=0'); await K.waitForSelector('.pdf-alat');
   const pdf = await K.request.get('/klien/fcpo/fcpo-pemula.pdf'); assert.equal(pdf.status(), 200);
-  ok('Kad BELAJAR FCPO (RM1,999 → PERCUMA) sebelum portfolio; 3 ebook, 8 tutorial video, video seterusnya dikunci sehingga selesai; player terkunci (tiada pautan ke YouTube) + skrin penuh; banner Buka Akaun FCPO (Telegram); Tandakan Selesai → kemajuan 1/8 disimpan');
+  ok('Kad BELAJAR FCPO (RM1,999 → PERCUMA) dalam Premium Akses (bukan Home); 3 ebook, 8 tutorial video, video seterusnya dikunci sehingga selesai; player terkunci (tiada pautan ke YouTube) + skrin penuh; banner Buka Akaun FCPO (Telegram); Tandakan Selesai → kemajuan 1/8 disimpan');
 
   // 4f. Ebook Piramid Kewangan Islam (baca sahaja, di bawah kad FCPO)
   await K.goto('/klien/?emu#/'); await K.waitForSelector('.piramid-kad');
-  const yF = (await K.locator('.fcpo-kad').boundingBox()).y, yP = (await K.locator('.piramid-kad').boundingBox()).y, yK = (await K.locator('.kpis').boundingBox()).y;
-  assert.ok(yF < yP && yP < yK, 'kad piramid di bawah FCPO, sebelum portfolio');
+  const yM = (await K.locator('nav.menu').boundingBox()).y, yP = (await K.locator('.piramid-kad').boundingBox()).y, yK = (await K.locator('.kpis').boundingBox()).y;
+  assert.ok(yM < yP && yP < yK, 'kad piramid di bawah menu, sebelum portfolio');
   await K.click('.piramid-kad'); await K.waitForSelector('.eb-kulit:has-text("Piramid Kewangan Islam")');
   assert.equal(await K.locator('.eb-muka .pr-pir .pr-t').count(), 5);
   for (let m = 1; m <= 9; m++) {
@@ -306,7 +307,7 @@ try {
   assert.equal(await K.locator('#btnHabis').isDisabled(), false);
   await K.click('#btnHabis'); await K.waitForSelector('.flash:has-text("habis baca Piramid Kewangan Islam")');
   assert.equal((await get(`ut_premium/${IC}/data/ebook`)).body.fields.piramid.booleanValue, true);
-  ok('Ebook Piramid Kewangan Islam: kad di bawah FCPO, 9 muka bergerak, butang WhatsApp (takaful / pelaburan), semakan piramid interaktif, baca sahaja → disimpan');
+  ok('Ebook Piramid Kewangan Islam: kad di Home bawah menu, 9 muka bergerak, butang WhatsApp (takaful / pelaburan), semakan piramid interaktif, baca sahaja → disimpan');
 
   // 4g. Ebook Cara Kebal Dari Scam (di bawah Piramid)
   await K.goto('/klien/?emu#/'); await K.waitForSelector('.scam-kad');

@@ -47,4 +47,5 @@ cd test && npm install && npm run test:ut
 
 - Ebook "Piramid Kewangan Islam" (`klien/ebook-piramid.js`): kad di Home bawah BELAJAR FCPO, 9 muka bergerak, baca sahaja (kuiz pilihan). Butang WhatsApp guna nombor `WHATSAPP` dalam `premium.js`. Semakan piramid (muka 7) tidak disimpan.
 
-- Ebook "Cara Kebal Dari Scam" (`klien/ebook-scam.js`): kad di Home bawah Piramid. 4 cerita (emas, panggilan polis, kerja/cinta palsu, APK), 7 tanda bahaya, permainan Scam atau Bukan, pautan semakan (Semak Mule, BNM, SC, FiMM), langkah jika terkena (997). Baca sahaja.
+- Ebook "Cara Kebal Dari Scam" (`klien/ebook-scam.js`): kad di Home bawah Piramid. 4 cerita (emas, panggilan polis, kerja/cinta palsu, APK), 7 tanda bahaya, permainan Scam atau Bukan, pautan semakan (Semak Mule, BNM, SC), langkah jika terkena (997). Baca sahaja.
+- Kad BELAJAR FCPO kini dalam halaman Premium Akses (bukan di Home).

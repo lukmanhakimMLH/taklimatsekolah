@@ -287,7 +287,6 @@ export const SCAM = {
         ${luar('https://semakmule.rmp.gov.my', '🔍', 'Semak Mule (PDRM)', 'Semak no. akaun bank / telefon sama ada pernah dilapor terlibat penipuan')}
         ${luar('https://www.bnm.gov.my/financial-consumer-alert-list', '🏦', 'Senarai Amaran Pengguna Kewangan (BNM)', 'Syarikat / laman yang tidak dilesenkan oleh Bank Negara')}
         ${luar('https://www.sc.com.my', '📈', 'Suruhanjaya Sekuriti (SC)', 'Cari "Investor Alert List" & senarai pemegang lesen')}
-        ${luar('https://www.fimm.com.my', '🧾', 'FiMM', 'Semak perunding unit amanah berdaftar')}
       </div>
       <div class="pr-3">${[['⏳', 'Tunggu 24 jam', 'Tawaran sah masih ada esok'], ['🗣️', 'Tanya 1 orang', 'Pasangan, anak, atau perunding anda'], ['☎️', 'Hubungi 997', 'Pusat Respons Scam Kebangsaan (NSRC)']]
         .map(([i, t, d], k) => `<div style="--d:${k * .2}s"><span>${i}</span><b>${t}</b><small>${d}</small></div>`).join('')}</div>

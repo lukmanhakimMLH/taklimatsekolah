@@ -522,3 +522,9 @@ html.yt-kunci,html.yt-kunci body{overflow:hidden;touch-action:none}
 .pv .sc-rumus span:nth-child(2){animation-delay:.25s}.pv .sc-rumus span:nth-child(3){animation-delay:.5s}
 .pv .sc-rumus p{margin:0!important;font-size:13.5px!important;opacity:.95}
 @media (prefers-reduced-motion:reduce){.pv [class^="sc-"],.pv [class*=" sc-"]{animation:none!important}}
+
+/* Kad BELAJAR FCPO dalam halaman Premium Akses */
+.pv .fcpo-kad{margin:0 0 12px}
+.pv .fcpo-kad b,.pv .fcpo-kad .tx{color:#fff}
+.pv .fcpo-kad s{color:#fff;opacity:.75}
+.pv .fcpo-kad .hg{color:#fff}
