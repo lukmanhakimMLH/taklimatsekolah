@@ -7,6 +7,7 @@ import * as KH from './hutang.js?v=1';
 import { EBOOK_HUTANG } from './ebook-hutang.js?v=1';
 import { VIDEO_HUTANG } from './video-hutang.js?v=2';
 import { PIRAMID, pasangPiramid } from './ebook-piramid.js?v=1';
+import { SCAM, pasangScam } from './ebook-scam.js?v=1';
 import * as POL from './polisi.js?v=3';
 
 const CFG = window.EB_CONFIG || {};
@@ -426,6 +427,11 @@ ${langkahHtml({ sm, k, cb, cbA, penuh, percuma, lind, resit: resit || [], txs })
     const yb = 52 - i * 10, yt = yb - 9, w = y => (y - 2) / 50 * 28;
     return `<path style="animation-delay:${i * .18}s" d="${i === 4 ? `M30 2 L${30 + w(yb)} ${yb} L${30 - w(yb)} ${yb}Z` : `M${30 - w(yt)} ${yt} L${30 + w(yt)} ${yt} L${30 + w(yb)} ${yb} L${30 - w(yb)} ${yb}Z`}" fill="${c}" stroke="#f3dc95" stroke-width=".8"/>`; }).join('')}</svg>
   <span class="tx"><small>EBOOK PERCUMA</small><b>PIRAMID KEWANGAN ISLAM</b><span class="hg">Cipta · Lindung · Kembang · Agih · Sucikan</span></span>
+  <span class="ra">›</span>
+</a>
+<a class="scam-kad" href="#/scam">
+  <svg class="sk-pr" viewBox="0 0 60 60" aria-hidden="true"><path d="M30 6 C22 6 14 9 10 12 C10 32 18 46 30 54 C42 46 50 32 50 12 C46 9 38 6 30 6Z" fill="#c62828" stroke="#f3dc95" stroke-width="2"/><path d="M21 31 l6 6 l12 -13" stroke="#fff" stroke-width="4.5" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>
+  <span class="tx"><small>EBOOK PERCUMA</small><b>CARA KEBAL DARI SCAM</b><span class="hg">Emas · Pelaburan · Panggilan palsu · APK · 997</span></span>
   <span class="ra">›</span>
 </a>
 <a class="bt bt-biaya satu" href="${esc(waBiaya())}" target="_blank" rel="noopener">
@@ -1975,8 +1981,9 @@ new MutationObserver(() => { const f = $app.querySelector('form[data-pencen]:not
 const bacaLokal = () => { try { return JSON.parse(localStorage.getItem(`bacaH:${me?.id}`) || '{}'); } catch { return {}; } };
 const bacaGabung = d => ({ ...bacaLokal(), ...(d?.baca || {}) });
 const sudahBacaH = d => { const b = bacaGabung(d); return !!(b.snowball && b.avalanche); };
-const EBOOK_H = { ...EBOOK_HUTANG, piramid: PIRAMID };
+const EBOOK_H = { ...EBOOK_HUTANG, piramid: PIRAMID, scam: SCAM };
 r('/piramid', (_, q) => bacaEbookH('piramid', q));
+r('/scam', (_, q) => bacaEbookH('scam', q));
 r('/ebook-hutang/:id', ({ id }, q) => bacaEbookH(id, q));
 async function bacaEbookH(id, q) {
   const e = EBOOK_H[id]; if (!e) return go('#/');
@@ -1985,7 +1992,7 @@ async function bacaEbookH(id, q) {
   const n = e.muka.length, m = Math.min(n, Math.max(1, Number(q.m) || 1)), mk = e.muka[m - 1];
   const d = m === n ? await DB.hutang(me.id).catch(() => null) : null, siap = !!bacaGabung(d)[id];
   return { title: e.tajuk, back: e.percuma ? '#/' : '#/premium-akses', body: `<div class="hb">
-<div class="eb" ${id === 'piramid' ? 'data-pir' : ''} style="--eb:${e.warna};--eb2:${e.warna2}">
+<div class="eb" ${id === 'piramid' ? 'data-pir' : id === 'scam' ? 'data-scam' : ''} style="--eb:${e.warna};--eb2:${e.warna2}">
   <div class="eb-atas"><span>${e.ikon} ${esc(e.tajuk)}</span><span>${m} / ${n}</span></div>
   <div class="eb-prog"><i style="width:${m / n * 100}%"></i></div>
   ${m === 1 ? `<div class="eb-kulit"><span class="ik">${e.ikon}</span><small>${e.label || `EBOOK ${id === 'snowball' ? '1' : '2'} · EDISI PENJAWAT AWAM`}</small><h1>${esc(e.tajuk)}</h1><p>${esc(e.sub)}</p></div>` : ''}
@@ -2278,6 +2285,7 @@ new MutationObserver(() => {
   const e = $app.querySelector('.eb[data-pir]:not([data-siap])');
   if (e) { e.dataset.siap = 1; pasangPiramid(e, { wa: digit(CFG.whatsapp || ''), nama: me?.nama || '' }); }
 }).observe($app, { childList: true });
+new MutationObserver(() => { $app.querySelectorAll('.eb[data-scam]:not([data-siap])').forEach(e => { e.dataset.siap = 1; pasangScam(e, { wa: digit(CFG.whatsapp || ''), nama: me?.nama || '' }); }); }).observe($app, { childList: true });
 
 // ================= POLISI TAKAFUL SAYA (premium; admin isi, klien baca) =================
 const tarikhPanjang = s => { const d = s ? new Date(s + 'T00:00:00') : null; return d && !isNaN(d) ? d.toLocaleDateString('ms-MY', { day: 'numeric', month: 'long', year: 'numeric' }) : ''; };

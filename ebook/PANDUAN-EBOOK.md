@@ -137,3 +137,8 @@ cd test && npm install && npm run test:ebook
 - Admin isi dalam borang polisi: bahagian **👥 Penerima Hibah** (nama, hubungan, %), jumlah mesti 100%, maksimum 10 orang.
 - Client nampak "Siapa terima & berapa": pilih kes (sebab biasa, kemalangan, awam, luar negara, Haji/Umrah) → bulatan berwarna, jumlah & amaun setiap penerima (animasi), jadual semua kes. Termasuk dalam mesej WhatsApp waris & cetakan PDF.
 - Kiraan: kes + tambahan Haji & Umrah (sebarang sebab); kes Haji/Umrah = manfaat asas + manfaat Haji berganda. Anggaran sahaja.
+
+## Cara Kebal Dari Scam (percuma)
+- Kad merah "EBOOK PERCUMA · CARA KEBAL DARI SCAM" di bawah kad Piramid. Semua peserta boleh baca.
+- 9 muka (edisi penjawat awam): formula 3T, statistik PDRM (2025: 66,204 kes, RM2.97 bilion), pelaburan emas (beli emas dapat emas, serah terima segera), skim Ponzi, panggilan palsu, pinjaman fi pendahuluan, APK & OTP, kerja part-time & akaun keldai, tindakan segera (997 24 jam, Semak Mule), semakan tahap kebal + kuiz 5 soalan.
+- Sumber fakta: kenyataan KPN (Jun 2026), portal malaysia.gov.my (NSRC 997), PDRM Semak Mule, Senarai Amaran Pelabur SC. Kemas kini angka setiap tahun.
