@@ -193,6 +193,11 @@ function lukisApp() {
       <span class="tx"><small>EBOOK PERCUMA</small><b>PIRAMID KEWANGAN ISLAM</b><span class="hg">Cipta · Lindung · Kembang · Agih · Sucikan</span></span>
       <span class="ra">›</span>
     </a>
+    <a class="scam-kad" href="#/ebook/scam">
+      <span class="sk-ik"><i></i>🛡️</span>
+      <span class="tx"><small>EBOOK PERCUMA</small><b>CARA KEBAL DARI SCAM</b><span class="hg">Kisah benar · 7 tanda bahaya · Uji diri</span></span>
+      <span class="ra">›</span>
+    </a>
     <section>${home()}</section>
   </main>`;
 }

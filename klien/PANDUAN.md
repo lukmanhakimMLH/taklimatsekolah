@@ -46,3 +46,5 @@ cd test && npm install && npm run test:ut
 - Banner "BUKA AKAUN FCPO SINI" di bawah halaman FCPO → Telegram (tukar pautan di `FCPO_TELEGRAM` dalam `premium.js`).
 
 - Ebook "Piramid Kewangan Islam" (`klien/ebook-piramid.js`): kad di Home bawah BELAJAR FCPO, 9 muka bergerak, baca sahaja (kuiz pilihan). Butang WhatsApp guna nombor `WHATSAPP` dalam `premium.js`. Semakan piramid (muka 7) tidak disimpan.
+
+- Ebook "Cara Kebal Dari Scam" (`klien/ebook-scam.js`): kad di Home bawah Piramid. 4 cerita (emas, panggilan polis, kerja/cinta palsu, APK), 7 tanda bahaya, permainan Scam atau Bukan, pautan semakan (Semak Mule, BNM, SC, FiMM), langkah jika terkena (997). Baca sahaja.

@@ -308,6 +308,27 @@ try {
   assert.equal((await get(`ut_premium/${IC}/data/ebook`)).body.fields.piramid.booleanValue, true);
   ok('Ebook Piramid Kewangan Islam: kad di bawah FCPO, 9 muka bergerak, butang WhatsApp (takaful / pelaburan), semakan piramid interaktif, baca sahaja → disimpan');
 
+  // 4g. Ebook Cara Kebal Dari Scam (di bawah Piramid)
+  await K.goto('/klien/?emu#/'); await K.waitForSelector('.scam-kad');
+  assert.ok((await K.locator('.piramid-kad').boundingBox()).y < (await K.locator('.scam-kad').boundingBox()).y, 'kad scam di bawah piramid');
+  await K.click('.scam-kad'); await K.waitForSelector('.eb-kulit:has-text("Cara Kebal Dari Scam")');
+  for (let m = 1; m <= 9; m++) {
+    if (m > 1) { await K.click('.eb-nav a:has-text("Seterusnya")'); await K.waitForSelector(`.eb-atas:has-text("${m} / 9")`); }
+    if (m === 2) assert.match(await K.locator('.eb-muka').textContent(), /Beli emas, dapat emas/);
+    if (m === 7) {
+      const kad = K.locator('.sc-kad');
+      for (let n = 0; n < 6; n++) { const j = await kad.nth(n).getAttribute('data-j'); await kad.nth(n).locator(`button[data-sc="${n === 0 ? 1 - j : j}"]`).click(); }
+      assert.equal(await K.locator('.sc-kad.salah').count(), 1);
+      assert.match(await K.locator('.sc-akhir').textContent(), /5\/6/);
+    }
+    if (m === 8) assert.match(await K.locator('.pr-wa').getAttribute('href'), /^https:\/\/wa\.me\/60197784918\?text=.*Scam/);
+    await K.waitForTimeout(2600);
+    if (SHOTS) await K.screenshot({ path: path.join(SHOTS, `scam-${m}.png`), fullPage: true });
+  }
+  await K.click('#btnHabis'); await K.waitForSelector('.flash:has-text("habis baca Cara Kebal Dari Scam")');
+  assert.equal((await get(`ut_premium/${IC}/data/ebook`)).body.fields.scam.booleanValue, true);
+  ok('Ebook Cara Kebal Dari Scam: kad di bawah Piramid, 4 cerita (emas, panggilan, kerja/cinta, APK), 7 tanda bahaya, permainan Scam atau Bukan (markah), pautan semakan, langkah jika terkena → disimpan');
+
   // 4e. Data premium: klien sahaja (agent / orang lain tidak boleh baca)
   const tokAgent = (await signIn('agent@contoh.my', 'rahsia123')).idToken;
   const tokK0 = (await signIn(`${IC}@klien-ut.app`, 'klien123')).idToken;

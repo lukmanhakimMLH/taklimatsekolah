@@ -465,3 +465,60 @@ html.yt-kunci,html.yt-kunci body{overflow:hidden;touch-action:none}
 .pv .pr-rumus>div{display:grid;grid-template-columns:36px 70px 1fr;align-items:center;gap:8px;padding:9px 10px;border-radius:12px;background:#f6f3ec;margin-bottom:6px;animation:prMasuk .5s ease both;animation-delay:var(--d)}
 .pv .pr-rumus span{font-size:22px;text-align:center}.pv .pr-rumus b{font-size:14px}.pv .pr-rumus small{font-size:12.5px;color:#3d4556}
 @media (prefers-reduced-motion:reduce){.pv [class^="pr-"],.pv [class*=" pr-"]{animation:none!important}.pv .pr-lukis{stroke-dashoffset:0}}
+
+/* ======== Ebook Cara Kebal Dari Scam (sc-*) ======== */
+.pv .sc-chat{border-radius:16px;overflow:hidden;background:#e5ddd5 radial-gradient(circle at 20% 20%,rgba(255,255,255,.35) 0 2px,transparent 3px) 0 0/22px 22px;margin-bottom:12px;padding-bottom:10px}
+.pv .sc-ch-atas{display:flex;align-items:center;gap:10px;background:#128c4a;color:#fff;padding:9px 12px;margin-bottom:8px}
+.pv .sc-ch-atas span{width:30px;height:30px;border-radius:50%;background:#fff3;display:grid;place-items:center}
+.pv .sc-ch-atas b{font-size:13.5px;display:flex;flex-direction:column}.pv .sc-ch-atas small{font-weight:400;font-size:11px;opacity:.85}
+.pv .sc-bb{max-width:82%;margin:6px 10px;padding:7px 10px;border-radius:10px;font-size:13.5px;line-height:1.4;background:#fff;box-shadow:0 1px 1px rgba(0,0,0,.1);animation:scMsg .4s ease both;animation-delay:var(--d)}
+.pv .sc-bb small{display:block;font-size:11px;font-weight:800;color:#d1477a;margin-bottom:2px}
+.pv .sc-bb.s{margin-left:auto;background:#dcf8c6}.pv .sc-bb.s small{color:#128c4a}
+@keyframes scMsg{from{opacity:0;transform:translateY(10px) scale(.96)}}
+.pv .sc-taip{display:flex;gap:4px;width:max-content;margin:6px 10px;padding:9px 12px;border-radius:10px;background:#fff;animation:scMsg .4s ease both;animation-delay:var(--d)}
+.pv .sc-taip i{width:7px;height:7px;border-radius:50%;background:#9aa3ad;animation:scDot 1s ease-in-out infinite}.pv .sc-taip i:nth-child(2){animation-delay:.15s}.pv .sc-taip i:nth-child(3){animation-delay:.3s}
+@keyframes scDot{50%{transform:translateY(-4px);opacity:.4}}
+.pv .sc-fakta{display:grid;gap:8px;margin:10px 0}
+.pv .sc-fakta>div{display:flex;gap:12px;padding:12px;border-radius:14px;background:#1b2333;color:#fff;animation:prMasuk .5s ease both;animation-delay:var(--d)}
+.pv .sc-fakta span{flex:none;font-size:26px}.pv .sc-fakta b{font-size:14.5px;color:#f3dc95}.pv .sc-fakta p{margin:3px 0 0!important;font-size:13.5px!important;color:#dfe5ee;line-height:1.5}
+.pv .sc-telhero{display:flex;gap:10px;align-items:center;margin-bottom:12px;border-radius:16px;padding:10px;background:#fdf0ef}
+.pv svg.sc-tel{flex:none;width:112px;height:auto}
+.pv .sc-gegar{transform-box:fill-box;transform-origin:center;animation:scGegar 1.2s ease-in-out infinite}
+@keyframes scGegar{0%,40%,100%{transform:none}5%,15%,25%,35%{transform:rotate(-6deg)}10%,20%,30%{transform:rotate(6deg)}}
+.pv .sc-tekan{flex:1;min-width:0}.pv .sc-tekan small{font-size:10px;font-weight:900;letter-spacing:.12em;color:#c62828}
+.pv .sc-tekan>div{position:relative;margin-top:6px;border-radius:8px;background:#fff;overflow:hidden;font-size:11.5px;line-height:1.35}
+.pv .sc-tekan i{position:absolute;inset:0 auto 0 0;width:var(--w);background:linear-gradient(90deg,#ffd6cf,#ff9b8a);animation:prLebar 1s ease both;animation-delay:var(--d)}
+.pv .sc-tekan span{position:relative;display:block;padding:6px 8px;animation:scMsg .4s ease both;animation-delay:var(--d)}
+.pv .sc-siren{position:relative;height:120px;border-radius:16px;margin-bottom:12px;background:#1b0f0f;display:grid;place-items:center;overflow:hidden}
+.pv .sc-siren span{position:relative;font-size:54px;animation:prNadi 1s ease-in-out infinite}
+.pv .sc-cahaya{position:absolute;width:420px;height:420px;background:conic-gradient(from 0deg,rgba(255,60,60,.55) 0 30deg,transparent 30deg 180deg,rgba(60,120,255,.5) 180deg 210deg,transparent 210deg);animation:scPusing 1.6s linear infinite}
+@keyframes scPusing{to{transform:rotate(360deg)}}
+.pv .sc-tanda>div{display:grid;grid-template-columns:26px 34px 1fr;align-items:center;gap:8px;padding:10px;border-radius:12px;background:#fdf0ef;border-left:4px solid #c62828;margin-bottom:7px;animation:prMasuk .5s ease both;animation-delay:var(--d)}
+.pv .sc-tanda em{font-style:normal;width:24px;height:24px;border-radius:50%;background:#c62828;color:#fff;display:grid;place-items:center;font-weight:900;font-size:12px}
+.pv .sc-tanda span{font-size:24px;text-align:center}.pv .sc-tanda b{font-size:14px;display:flex;flex-direction:column}.pv .sc-tanda small{font-weight:400;font-size:12.5px;color:#4a5262;line-height:1.4}
+.pv .sc-formula{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:6px;margin:12px 0;padding:12px;border-radius:14px;background:#1b2333}
+.pv .sc-formula span{background:#fff1;color:#fff;padding:5px 9px;border-radius:8px;font-size:12.5px;font-weight:700}
+.pv .sc-formula i{font-style:normal;color:#f3dc95;font-weight:900}
+.pv .sc-formula b{background:#c62828;color:#fff;padding:6px 12px;border-radius:8px;font-size:15px;letter-spacing:.08em;animation:prNadi 1.2s ease-in-out infinite}
+.pv .sc-skor{position:sticky;top:8px;z-index:2;text-align:center;font-weight:800;padding:8px;border-radius:99px;background:#1b2333;color:#fff;margin-bottom:10px}.pv .sc-skor b{color:#f3dc95;font-size:17px}
+.pv .sc-kad{border-radius:16px;border:2px solid var(--line);padding:12px;margin-bottom:10px;background:#fff;transition:border-color .3s,background .3s}
+.pv .sc-kad.betul{border-color:#1f8a5b;background:#f0faf4}.pv .sc-kad.salah{border-color:#c62828;background:#fdf2f1}
+.pv .sc-q{display:flex;gap:10px;align-items:flex-start}.pv .sc-q span{font-size:26px}.pv .sc-q p{margin:0!important;font-size:14.5px!important}
+.pv .sc-pilih{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px}
+.pv .sc-pilih button{border:2px solid #d9d3c4;background:#fff;border-radius:12px;padding:10px;font-weight:900;font-size:13.5px;cursor:pointer}
+.pv .sc-pilih button[data-sc="1"]{color:#c62828}.pv .sc-pilih button[data-sc="0"]{color:#0b6e4f}
+.pv .sc-kad.dijawab button{opacity:.45}.pv .sc-kad.dijawab button.dipilih{opacity:1;border-color:currentColor}
+.pv .sc-kad.betul button.dipilih{animation:ebPop .4s ease}.pv .sc-kad.salah button.dipilih{animation:scGeleng .4s ease}
+@keyframes scGeleng{25%{transform:translateX(-6px)}75%{transform:translateX(6px)}}
+.pv .sc-jaw{margin-top:10px;font-size:13.5px;line-height:1.5;animation:scMsg .35s ease}
+.pv .sc-akhir{text-align:center;padding:16px;border-radius:16px;background:linear-gradient(135deg,#fff6dc,#fdeccc);animation:ebPop .5s ease}
+.pv .sc-akhir b{display:block;font-size:18px}.pv .sc-akhir span{font-size:13.5px}
+.pv .sc-luar-g{display:grid;gap:8px;margin:10px 0}
+.pv .sc-luar{display:flex;align-items:center;gap:12px;padding:12px 14px;border-radius:14px;background:#fff;border:1px solid #c9d6ea;text-decoration:none;color:#1d3f75;box-shadow:0 3px 10px rgba(29,95,168,.08)}
+.pv .sc-luar span{font-size:24px}.pv .sc-luar b{flex:1;font-size:14px;display:flex;flex-direction:column}.pv .sc-luar small{font-weight:400;font-size:12px;color:var(--mute);line-height:1.35}.pv .sc-luar em{font-style:normal;font-size:18px}
+.pv .sc-rumus{text-align:center;padding:16px;border-radius:16px;margin:12px 0;color:#fff;background:linear-gradient(135deg,#8a1c1c,#e0662a)}
+.pv .sc-rumus>b{font-size:16px}.pv .sc-rumus div{display:flex;justify-content:center;gap:8px;margin:10px 0;flex-wrap:wrap}
+.pv .sc-rumus span{background:#fff;color:#8a1c1c;font-weight:900;font-size:13px;padding:7px 12px;border-radius:99px;animation:ebPop .5s ease both}
+.pv .sc-rumus span:nth-child(2){animation-delay:.25s}.pv .sc-rumus span:nth-child(3){animation-delay:.5s}
+.pv .sc-rumus p{margin:0!important;font-size:13.5px!important;opacity:.95}
+@media (prefers-reduced-motion:reduce){.pv [class^="sc-"],.pv [class*=" sc-"]{animation:none!important}}
