@@ -5,8 +5,8 @@ import { AINA, HAFIZ } from './ebook-hutang.js?v=1';
 
 const kotak = (jenis, tajuk, isi) => `<div class="eb-k ${jenis}"><b>${tajuk}</b><div>${isi}</div></div>`;
 const wa = (topik, teks) => `<a class="pr-wa" data-wa="${topik}" href="#" target="_blank" rel="noopener"><span>💬</span><b>${teks}</b><em>WhatsApp ›</em></a>`;
-const merah = senarai => `<ul class="sc-merah">${senarai.map((x, i) => `<li style="--d:${(i * .12).toFixed(2)}s"><span>🚩</span>${x}</li>`).join('')}</ul>`;
-const hijau = senarai => `<ul class="sc-hijau">${senarai.map((x, i) => `<li style="--d:${(i * .12).toFixed(2)}s"><span>✅</span>${x}</li>`).join('')}</ul>`;
+const merah = senarai => `<ul class="sc-merah">${senarai.map((x, i) => `<li style="--d:${(i * .12).toFixed(2)}s"><span>🚩</span><span>${x}</span></li>`).join('')}</ul>`;
+const hijau = senarai => `<ul class="sc-hijau">${senarai.map((x, i) => `<li style="--d:${(i * .12).toFixed(2)}s"><span>✅</span><span>${x}</span></li>`).join('')}</ul>`;
 const cerita = (watak, warna, teks) => `<div class="eb-hero ${warna}">${watak}<div><p class="eb-q">${teks}</p></div></div>`;
 const sembang = (baris) => `<div class="sc-chat">${baris.map(([siapa, t], i) => `<div class="${siapa}" style="--d:${(0.3 + i * 0.7).toFixed(1)}s">${t}</div>`).join('')}</div>`;
 

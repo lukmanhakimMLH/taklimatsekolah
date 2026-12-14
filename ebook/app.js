@@ -7,7 +7,7 @@ import * as KH from './hutang.js?v=1';
 import { EBOOK_HUTANG } from './ebook-hutang.js?v=1';
 import { VIDEO_HUTANG } from './video-hutang.js?v=2';
 import { PIRAMID, pasangPiramid } from './ebook-piramid.js?v=1';
-import { SCAM, pasangScam } from './ebook-scam.js?v=1';
+import { SCAM, pasangScam } from './ebook-scam.js?v=2';
 import * as POL from './polisi.js?v=3';
 
 const CFG = window.EB_CONFIG || {};

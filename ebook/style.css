@@ -759,8 +759,8 @@ body.tertutup .lapor{filter:blur(30px)}
 .hb .sc-graf{display:grid;gap:8px;margin:6px 0 12px;background:#fff8f6;border-radius:14px;padding:12px}
 .hb .sc-graf>div{display:grid;grid-template-columns:40px 1fr;gap:2px 8px;align-items:center;font-size:12.5px;font-weight:700}
 .hb .sc-graf i{display:block;background:#f1efe9;border-radius:8px;overflow:hidden}
-.hb .sc-graf b{display:block;min-width:max-content;width:var(--w);background:var(--c);color:#fff;font-size:12.5px;padding:7px 8px;white-space:nowrap;animation:prLebar 1.3s ease both}
-.hb .sc-graf>div:nth-child(2) b{animation-delay:.5s}
+.hb .sc-graf i b{display:block;min-width:max-content;width:var(--w);background:var(--c);color:#fff;font-size:12.5px;padding:7px 8px;white-space:nowrap;animation:prLebar 1.3s ease both}
+.hb .sc-graf>div:nth-child(2) i b{animation-delay:.5s}
 .hb .sc-graf small{grid-column:2;font-size:11.5px;color:var(--mute);font-weight:600}
 .hb .sc-graf p{margin:4px 0 0!important;font-size:13.5px!important}
 .hb .sc-kira{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:10px 0}
