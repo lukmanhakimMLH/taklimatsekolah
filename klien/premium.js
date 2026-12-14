@@ -145,6 +145,7 @@ r('/premium', async () => {
     : b.id === 'hutang' && !sudahBaca(eb) ? { ...b, ikon: '🔒', sub: 'Baca kedua-dua ebook di atas untuk buka' } : b);
   return { title: 'Premium Akses', back: '#/', body: `
 <div class="btg satu"><div class="bt bt-pakses"><span class="ri">⭐</span><span class="tx"><b>PREMIUM AKSES</b><span class="s">✅ Akses penuh – klien Bijak Kewangan</span></span><span class="ra">✓</span></div></div>
+<a class="fcpo-kad" href="#/fcpo"><span class="ik">🌴</span><span class="tx"><small>RUANG BELAJAR</small><b>BELAJAR FCPO</b><span class="hg"><s>RM1,999</s> <em>PERCUMA</em></span></span><span class="ra">›</span></a>
 ${susunButang(B)}
 <p class="tiny muted center">Maklumat yang anda isi di sini hanya boleh dilihat oleh anda.</p>` };
 });
@@ -801,7 +802,7 @@ r('/fcpo', async (_, q) => {
   const iMinta = q.v ? Math.min(N - 1, Math.max(0, Number(q.v) - 1)) : hadBuka;
   const i = Math.min(iMinta, hadBuka), V = FCPO_VIDEO[i], ok = siap.has(V.v);
   if (iMinta > hadBuka) flash = `🔒 Selesaikan Tutorial ${hadBuka + 1} dahulu untuk buka tutorial seterusnya.`;
-  return { title: 'Ruang Belajar FCPO', back: '#/', cls: 'fcpo', body: `
+  return { title: 'Ruang Belajar FCPO', back: '#/premium', cls: 'fcpo', body: `
 <div class="fc-hero">
   <span class="pill">🌴 KHAS UNTUK KLIEN</span>
   <h2>Selamat datang ke <b>Ruang Belajar FCPO</b></h2>

@@ -181,11 +181,6 @@ function lukisApp() {
       <a href="#/" class="on"><span class="ic">🏠</span>Home</a>
       <a href="#/premium" class="pa"><span class="ic">⭐</span>Premium Akses</a>
     </nav>
-    <a class="fcpo-kad" href="#/fcpo">
-      <span class="ik">🌴</span>
-      <span class="tx"><small>RUANG BELAJAR</small><b>BELAJAR FCPO</b><span class="hg"><s>RM1,999</s> <em>PERCUMA</em></span></span>
-      <span class="ra">›</span>
-    </a>
     <a class="piramid-kad" href="#/ebook/piramid">
       <svg class="pk-pir" viewBox="0 0 60 54" aria-hidden="true">${['#1e3a8a', '#1769aa', '#0e8a80', '#3b8f2f', '#c08a12'].map((c, i) => {
         const yb = 52 - i * 10, yt = yb - 9, w = y => (y - 2) / 50 * 28;
