@@ -241,7 +241,7 @@ try {
   ok('Tax Saya (KWSP had RM4,000), Perlindungan Saya, Simpan Resit (upload) & Info Tax berfungsi; tiada kandungan penjawat awam');
 
   // 4d2. Ruang Belajar FCPO
-  await K.goto('/klien/?emu'); await K.waitForSelector('.piramid-kad');
+  await K.goto('/klien/?emu'); await K.waitForSelector('.merah-kad');
   assert.equal(await K.locator('.fcpo-kad').count(), 0, 'kad FCPO tiada di Home');
   await K.goto('/klien/?emu#/premium'); await K.waitForSelector('.fcpo-kad');
   assert.match(await K.locator('.fcpo-kad').textContent(), /BELAJAR FCPO[\s\S]*RM1,999[\s\S]*PERCUMA/);
@@ -286,9 +286,10 @@ try {
   ok('Kad BELAJAR FCPO (RM1,999 → PERCUMA) dalam Premium Akses (bukan Home); 3 ebook, 8 tutorial video, video seterusnya dikunci sehingga selesai; player terkunci (tiada pautan ke YouTube) + skrin penuh; banner Buka Akaun FCPO (Telegram); Tandakan Selesai → kemajuan 1/8 disimpan');
 
   // 4f. Ebook Piramid Kewangan Islam (baca sahaja, di bawah kad FCPO)
-  await K.goto('/klien/?emu#/'); await K.waitForSelector('.piramid-kad');
-  const yM = (await K.locator('nav.menu').boundingBox()).y, yP = (await K.locator('.piramid-kad').boundingBox()).y, yK = (await K.locator('.kpis').boundingBox()).y;
-  assert.ok(yM < yP && yP < yK, 'kad piramid di bawah menu, sebelum portfolio');
+  await K.goto('/klien/?emu#/'); await K.waitForSelector('.merah-kad');
+  assert.equal(await K.locator('.piramid-kad').count(), 0, 'piramid tiada di Home');
+  await K.goto('/klien/?emu#/premium'); await K.waitForSelector('.piramid-kad');
+  assert.ok((await K.locator('.piramid-kad').boundingBox()).y < (await K.locator('.fcpo-kad').boundingBox()).y, 'piramid di atas FCPO dalam Premium');
   await K.click('.piramid-kad'); await K.waitForSelector('.eb-kulit:has-text("Piramid Kewangan Islam")');
   assert.equal(await K.locator('.eb-muka .pr-pir .pr-t').count(), 5);
   for (let m = 1; m <= 9; m++) {
@@ -307,11 +308,12 @@ try {
   assert.equal(await K.locator('#btnHabis').isDisabled(), false);
   await K.click('#btnHabis'); await K.waitForSelector('.flash:has-text("habis baca Piramid Kewangan Islam")');
   assert.equal((await get(`ut_premium/${IC}/data/ebook`)).body.fields.piramid.booleanValue, true);
-  ok('Ebook Piramid Kewangan Islam: kad di Home bawah menu, 9 muka bergerak, butang WhatsApp (takaful / pelaburan), semakan piramid interaktif, baca sahaja → disimpan');
+  ok('Ebook Piramid Kewangan Islam: kad dalam Premium Akses (atas FCPO), 9 muka bergerak, butang WhatsApp (takaful / pelaburan), semakan piramid interaktif, baca sahaja → disimpan');
 
   // 4g. Ebook Cara Kebal Dari Scam (di bawah Piramid)
   await K.goto('/klien/?emu#/'); await K.waitForSelector('.scam-kad');
-  assert.ok((await K.locator('.piramid-kad').boundingBox()).y < (await K.locator('.scam-kad').boundingBox()).y, 'kad scam di bawah piramid');
+  const yMr = (await K.locator('.merah-kad').boundingBox()).y, ySc = (await K.locator('.scam-kad').boundingBox()).y, yKp = (await K.locator('.kpis').boundingBox()).y;
+  assert.ok((await K.locator('nav.menu').boundingBox()).y < yMr && yMr < ySc && ySc < yKp, 'Home: menu → Merah Jangan Takut → Scam → portfolio');
   await K.click('.scam-kad'); await K.waitForSelector('.eb-kulit:has-text("Cara Kebal Dari Scam")');
   for (let m = 1; m <= 9; m++) {
     if (m > 1) { await K.click('.eb-nav a:has-text("Seterusnya")'); await K.waitForSelector(`.eb-atas:has-text("${m} / 9")`); }
@@ -328,7 +330,24 @@ try {
   }
   await K.click('#btnHabis'); await K.waitForSelector('.flash:has-text("habis baca Cara Kebal Dari Scam")');
   assert.equal((await get(`ut_premium/${IC}/data/ebook`)).body.fields.scam.booleanValue, true);
-  ok('Ebook Cara Kebal Dari Scam: kad di bawah Piramid, 4 cerita (emas, panggilan, kerja/cinta, APK), 7 tanda bahaya, permainan Scam atau Bukan (markah), pautan semakan, langkah jika terkena → disimpan');
+  ok('Ebook Cara Kebal Dari Scam: kad di Home bawah Merah Jangan Takut, 4 cerita (emas, panggilan, kerja/cinta, APK), 7 tanda bahaya, permainan Scam atau Bukan (markah), pautan semakan, langkah jika terkena → disimpan');
+
+  // 4h. Ebook Merah Jangan Takut (Home, atas Scam)
+  await K.goto('/klien/?emu#/'); await K.click('.merah-kad'); await K.waitForSelector('.eb-kulit:has-text("Merah Jangan Takut")');
+  for (let m = 1; m <= 9; m++) {
+    if (m > 1) { await K.click('.eb-nav a:has-text("Seterusnya")'); await K.waitForSelector(`.eb-atas:has-text("${m} / 9")`); }
+    if (m >= 3 && m <= 7) assert.equal(await K.locator('.mr-seg.on').count(), 1);
+    if (m === 8) {
+      assert.match(await K.locator('.mr-tb').first().textContent(), /RM69,000[\s\S]*78,935/);
+      assert.match(await K.locator('.eb-muka').textContent(), /\+RM9,935 \(14\.4%\)/);
+      await K.fill('[data-rca] [name=mula]', '10000'); await K.fill('[data-rca] [name=setiap]', '5000');
+      assert.match(await K.locator('.mr-out').textContent(), /RM25,000/);
+    }
+    await K.waitForTimeout(2600);
+    if (SHOTS) await K.screenshot({ path: path.join(SHOTS, `merah-${m}.png`), fullPage: true });
+  }
+  await K.click('#btnHabis'); await K.waitForSelector('.flash:has-text("habis baca Merah Jangan Takut")');
+  ok('Ebook Merah Jangan Takut: kad di Home (ganti Piramid), 5 Golden Rules (roda), RCA dengan KWSP setiap 3 bulan (RM21k + RM16k → +14.4%), kalkulator RCA, baca sahaja → disimpan');
 
   // 4e. Data premium: klien sahaja (agent / orang lain tidak boleh baca)
   const tokAgent = (await signIn('agent@contoh.my', 'rahsia123')).idToken;
