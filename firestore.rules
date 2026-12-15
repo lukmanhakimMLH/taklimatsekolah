@@ -303,6 +303,17 @@ service cloud.firestore {
         && get(/databases/$(db)/documents/ut_meta/admin).data.uid == request.auth.uid;
     }
     function utIcOk(ic) { return ic.matches('^[0-9]{12}$'); }
+    // Downline (ejen) – didaftar sendiri, diluluskan oleh admin (leader). Hanya urus klien sendiri.
+    function utEjen() {
+      return signedIn() && exists(/databases/$(db)/documents/ut_ejen/$(request.auth.uid))
+        && get(/databases/$(db)/documents/ut_ejen/$(request.auth.uid)).data.status == 'aktif';
+    }
+    function utStaf() { return utAdmin() || utEjen(); }
+    // klien ini milik ejen yang sedang log masuk
+    function utMilik(ic) {
+      return utEjen() && exists(/databases/$(db)/documents/ut_klien/$(ic))
+        && get(/databases/$(db)/documents/ut_klien/$(ic)).data.get('ejen', '') == request.auth.uid;
+    }
     // bilangan reset kata laluan oleh admin → email akaun klien: IC@klien-ut.app, IC.1@klien-ut.app, ...
     function utN(ic) {
       return exists(/databases/$(db)/documents/ut_login/$(ic)) ? get(/databases/$(db)/documents/ut_login/$(ic)).data.n : 0;
@@ -318,12 +329,38 @@ service cloud.firestore {
       // orang pertama yang log masuk apps admin menjadi admin
       allow create: if signedIn() && request.resource.data.uid == request.auth.uid;
     }
+    match /ut_meta/dana {
+      // senarai dana + harga NAV dari leader, digunakan oleh semua downline
+      allow read: if utStaf();
+      allow write: if utAdmin();
+    }
+    match /ut_ejen/{uid} {
+      allow read: if utAdmin() || (signedIn() && request.auth.uid == uid);
+      allow create: if signedIn() && request.auth.uid == uid && !utAdmin()
+        && request.resource.data.keys().hasOnly(['nama', 'wa', 'kod', 'email', 'status', 'at'])
+        && request.resource.data.status == 'menunggu'
+        && request.resource.data.nama is string && request.resource.data.nama.size() > 1 && request.resource.data.nama.size() < 80
+        && request.resource.data.wa is string && request.resource.data.wa.matches('^60[0-9]{8,11}$')
+        && request.resource.data.email == request.auth.token.email;
+      // ejen kemas kini profil sendiri (bukan status)
+      allow update: if signedIn() && request.auth.uid == uid
+        && changed().hasOnly(['nama', 'wa', 'kod'])
+        && request.resource.data.nama is string && request.resource.data.nama.size() > 1 && request.resource.data.nama.size() < 80
+        && request.resource.data.wa is string && request.resource.data.wa.matches('^60[0-9]{8,11}$');
+      // leader lulus / gantung / padam
+      allow update, delete: if utAdmin();
+    }
     match /ut_klien/{ic} {
-      allow read: if utAdmin() || utPemilik(ic);
+      allow read: if utAdmin() || utPemilik(ic) || (utEjen() && resource.data.get('ejen', '') == request.auth.uid);
       allow write: if utAdmin() && utIcOk(ic);
+      // ejen: cipta klien baru / kemas kini klien sendiri sahaja (tak boleh ambil klien orang lain)
+      allow create: if utEjen() && utIcOk(ic) && request.resource.data.ejen == request.auth.uid;
+      allow update: if utEjen() && utIcOk(ic) && resource.data.get('ejen', '') == request.auth.uid
+        && request.resource.data.ejen == request.auth.uid;
+      allow delete: if utEjen() && resource.data.get('ejen', '') == request.auth.uid;
     }
     match /ut_akaun/{ic} {
-      allow read: if utAdmin() || utPemilik(ic);
+      allow read: if utAdmin() || utPemilik(ic) || utMilik(ic);
       allow create: if signedIn() && utIcOk(ic)
         && request.auth.token.email == utEmel(ic)
         && request.resource.data.keys().hasOnly(['uid', 'tel', 'at'])
@@ -331,11 +368,11 @@ service cloud.firestore {
         && request.resource.data.tel is string && request.resource.data.tel.size() > 8
         && exists(/databases/$(db)/documents/ut_klien/$(ic))
         && get(/databases/$(db)/documents/ut_klien/$(ic)).data.tel == request.resource.data.tel;
-      allow delete: if utAdmin();
+      allow delete: if utAdmin() || utMilik(ic);
     }
     match /ut_login/{ic} {
       allow get: if utIcOk(ic);
-      allow write: if utAdmin() && utIcOk(ic);
+      allow write: if (utAdmin() || utMilik(ic)) && utIcOk(ic);
     }
     // ---- PREMIUM AKSES klien (Tax Saya, Perlindungan, DSR, Pelan Hutang, Ebook, FCPO, Resit) – KLIEN SENDIRI SAHAJA ----
     // Dikunci ikut No. IC (bukan uid) supaya data kekal selepas agent reset kata laluan. Admin tidak boleh baca.

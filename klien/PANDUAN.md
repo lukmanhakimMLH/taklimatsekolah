@@ -57,3 +57,15 @@ cd test && npm install && npm run test:ut
 - Contoh guna Akaun Persaraan (Akaun 1), labur setiap 3 bulan: 30% daripada lebihan atas Simpanan Asas, ditambah 75% caruman bulanan (11% + 13%/12%).
 - Contoh lebihan RM70,000, gaji RM5,000: RM21,000 → RM15,510 → RM11,667 → RM8,977 (jumlah RM57,154, 64,777 unit, +13.3%).
 - Kalkulator: isi lebihan atas Simpanan Asas + gaji bulanan.
+
+## Downline (ejen bawah leader)
+- **Leader** = akaun pertama yang log masuk apps admin (`ut_meta/admin`). Akses penuh.
+- **Downline** buka link apps admin yang sama → ☁ → log masuk dengan email sendiri → isi borang (nama, No. WhatsApp, kod ejen) → status *Menunggu*.
+- Leader: tab **👥 Downline** → *Lulus* / *Tolak* / *Gantung*. Leader nampak semua klien downline (portfolio, transaksi), boleh reset kata laluan & **pindah klien** antara ejen.
+- Downline hanya boleh hantar / ubah / reset klien **sendiri**. IC yang sudah dipegang ejen lain ditolak.
+- Senarai dana + harga NAV leader (`ut_meta/dana`) diambil automatik oleh downline.
+- Butang WhatsApp dalam apps klien pergi ke nombor ejen klien itu (`ut_klien.ejenWa`).
+- Production downline **tidak** masuk Ringkasan leader (Ringkasan hanya klien dalam apps leader sendiri). Tiada overriding.
+- ☁ → **Pulih klien dari cloud**: ambil semula klien sendiri (nama, IC, telefon, transaksi) bila tukar telefon. Maklumat sulit hanya dalam backup.
+- Data Premium klien (DSR, hutang, tax, resit) tetap **klien sahaja** – leader & downline tak boleh baca.
+- **Publish semula `firestore.rules`** selepas kemas kini ini (blok `ut_ejen`, `ut_meta/dana`).

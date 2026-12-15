@@ -392,6 +392,90 @@ try {
   await K.waitForSelector('.fund');
   ok('Daftar semula dengan kata laluan baru; kata laluan lama tidak lagi berfungsi');
 
+  // 7. DOWNLINE: daftar → leader lulus → hantar klien sendiri → WhatsApp klien ikut ejen
+  const IC3 = '950505055555';
+  const DBE = { clients: [
+      { id: 'e1', name: 'Zainab Downline', ic: '950505-05-5555', phone: '0135556666', epf: '555', mother: 'RAHSIA' },
+      { id: 'e2', name: 'Siti Rebut', ic: '880202-02-5678', phone: '0191112222' }],
+    funds: [], tx: [{ id: 'et1', clientId: 'e1', fundId: 'f1', type: 'buy', date: '2026-11-19', units: 1000, amount: 1450, price: 1.45, source: 'KWSP', created: 9 }] };
+  const E = await halaman();
+  await E.addInitScript(d => { if (!localStorage.getItem('ut-client-app-v1')) localStorage.setItem('ut-client-app-v1', d); }, JSON.stringify(DBE));
+  await E.goto('/ut-admin/?emu');
+  await E.click('#cloudChip');
+  await E.fill('#cl_email', 'downline@contoh.my'); await E.fill('#cl_pw', 'rahsia123');
+  await E.click('#cloudBox button.pri');
+  await E.waitForSelector('#dj_nama');
+  assert.ok(await E.locator('#tabDown').isHidden());
+  await E.fill('#dj_nama', 'Ali Downline'); await E.fill('#dj_wa', '012-333 4444'); await E.fill('#dj_kod', 'K123');
+  await E.click('text=Hantar permohonan');
+  await E.waitForSelector('#cloudBox:has-text("Menunggu kelulusan")');
+  const tokE = (await signIn('downline@contoh.my', 'rahsia123')).idToken;
+  const uidE = (await j(`${AUTH}/accounts:lookup?key=x`, { method: 'POST', body: JSON.stringify({ idToken: tokE }) })).body.users[0].localId;
+  assert.equal((await get(`ut_ejen/${uidE}`)).body.fields.status.stringValue, 'menunggu');
+  assert.equal((await get(`ut_klien/${IC3}`)).status, 404);
+  // tak boleh luluskan diri sendiri / tulis klien sebelum lulus
+  assert.equal((await j(`${FS}/ut_ejen/${uidE}?updateMask.fieldPaths=status`, { method: 'PATCH', headers: bearer(tokE), body: JSON.stringify({ fields: { status: { stringValue: 'aktif' } } }) })).status, 403);
+  assert.equal((await j(`${FS}/ut_klien?documentId=${IC3}`, { method: 'POST', headers: bearer(tokE), body: JSON.stringify({ fields: { ejen: { stringValue: uidE } } }) })).status, 403);
+  ok('Downline log masuk apps admin → borang daftar → status Menunggu (tak boleh lulus sendiri / hantar klien)');
+
+  // leader nampak & luluskan
+  await A.goto('/ut-admin/?emu'); await A.waitForSelector('#tabDown:not([hidden])', { timeout: 10000 });
+  await A.click('#tabDown'); await A.waitForSelector(`[data-tunggu="${uidE}"]`);
+  A.once('dialog', dg => dg.accept());
+  await A.click(`[data-tunggu="${uidE}"] >> text=Lulus`);
+  await A.waitForSelector(`.ejen[data-uid="${uidE}"]`);
+  assert.equal((await get(`ut_ejen/${uidE}`)).body.fields.status.stringValue, 'aktif');
+  ok('Leader: tab Downline → senarai Menunggu kelulusan → Lulus');
+
+  await E.click('text=Semak semula');
+  await tunggu(async () => (await get(`ut_klien/${IC3}`)).status === 200);
+  const d3 = (await get(`ut_klien/${IC3}`)).body.fields;
+  assert.equal(d3.ejen.stringValue, uidE); assert.equal(d3.ejenWa.stringValue, '60123334444'); assert.equal(d3.ejenNama.stringValue, 'Ali Downline');
+  assert.ok(!('mother' in d3));
+  await tunggu(() => E.locator('#cloudBox').textContent().then(t => /dipegang ejen lain/.test(t) && /Siti Rebut/.test(t)));
+  assert.equal((await get(`ut_klien/${IC2}`)).body.fields.nama.stringValue, 'Siti binti Abu');
+  assert.ok(await E.evaluate(() => window.utGetDB().funds.some(f => f.name.startsWith('Kenanga Shariah'))), 'dana leader diterima');
+  assert.equal(await E.evaluate(() => window.utGetDB().settings.agentName), 'Ali Downline');
+  assert.equal((await get(`ut_klien/${IC}`, bearer(tokE))).status, 403);
+  assert.equal((await get(`ut_klien/${IC3}`, bearer(tokE))).status, 200);
+  assert.equal((await get(`ut_akaun/${IC}`, bearer(tokE))).status, 403);
+  assert.equal((await get(`ut_premium/${IC3}/data/dsr`, bearer(tokE))).status, 403);
+  assert.equal((await get(`ut_klien/${IC}`)).body.fields.ejenWa.stringValue, '60197784918');
+  ok('Downline dilulus → klien sendiri dihantar (ejen + WhatsApp ejen); IC klien leader ditolak; dana & harga leader diterima; tak boleh baca klien leader');
+
+  // leader nampak klien downline (hanya lihat), tak masuk Ringkasan leader
+  await A.click('#tabDown'); await A.click('text=↻ Muat semula');
+  await A.click(`.ejen[data-uid="${uidE}"]`); await A.waitForSelector('text=Zainab Downline');
+  await A.click('text=Zainab Downline'); await A.waitForSelector('#akaunDL');
+  assert.match(await A.locator('#app').textContent(), /950505055555[\s\S]*Ali Downline[\s\S]*RM 1,600\.00[\s\S]*Kenanga Shariah[\s\S]*Labur/);
+  if (SHOTS) await A.screenshot({ path: path.join(SHOTS, 'admin-downline.png'), fullPage: true });
+  assert.ok(!(await A.evaluate(() => window.utGetDB().clients.some(c => c.name === 'Zainab Downline'))));
+  ok('Leader nampak klien downline (portfolio penuh, hanya lihat); tidak masuk Ringkasan / sales leader');
+
+  // klien downline: butang WhatsApp → nombor ejen
+  const K3 = await halaman();
+  await K3.goto('/klien/?emu'); await K3.waitForSelector('#aIc');
+  await K3.click('.tabs2 button[data-m="daftar"]');
+  await K3.fill('#aIc', IC3); await K3.fill('#aTel', '0135556666'); await K3.fill('#aPw', 'klien123'); await K3.fill('#aPw2', 'klien123');
+  await K3.click('#aBtn'); await K3.waitForSelector('#hello');
+  await K3.goto('/klien/?emu#/ebook/scam?m=8'); await K3.waitForSelector('.pr-wa');
+  await tunggu(async () => /^https:\/\/wa\.me\/60123334444\?/.test(await K3.locator('.pr-wa').getAttribute('href')));
+  ok('Klien downline daftar apps klien → butang WhatsApp pergi ke nombor downline');
+
+  // downline reset kata laluan klien sendiri; gantung → tak boleh hantar
+  await E.click('text=Tutup'); await E.evaluate(() => go({ tab: 'clients', clientId: 'e1' }));
+  await E.waitForSelector('#akaun_e1:has-text("Sudah daftar")');
+  E.once('dialog', dg => dg.accept());
+  await E.click('#akaun_e1 >> text=Reset kata laluan');
+  await E.waitForSelector('#akaun_e1:has-text("Belum daftar")');
+  await A.click('text=‹ Ali Downline');
+  A.once('dialog', dg => dg.accept());
+  await A.click('text=Gantung');
+  await tunggu(async () => (await get(`ut_ejen/${uidE}`)).body.fields.status.stringValue === 'gantung');
+  const tokE2 = (await signIn('downline@contoh.my', 'rahsia123')).idToken;
+  assert.equal((await j(`${FS}/ut_klien/${IC3}?updateMask.fieldPaths=nama`, { method: 'PATCH', headers: bearer(tokE2), body: JSON.stringify({ fields: { nama: { stringValue: 'X' } } }) })).status, 403);
+  ok('Downline reset kata laluan klien sendiri; leader gantung downline → tak boleh ubah klien');
+
   console.log(`\nSemua ${n} ujian lulus.`);
 } catch (e) {
   console.error('\nGAGAL:', e);
