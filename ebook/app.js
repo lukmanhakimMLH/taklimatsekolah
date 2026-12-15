@@ -1600,7 +1600,10 @@ ACTS.caraPasang = () => promptPasang ? ACTS.pasang() : modal(`<img src="icon.svg
   <p><b>Android (Chrome):</b> tekan ⋮ menu → <b>Install app</b> / <b>Add to Home screen</b>.</p>`);
 
 // ================= FASA 2: LANGKAH SETERUSNYA, PERLINDUNGAN SAYA & BANNER =================
-function waBiaya() { return waLink(`Salam, saya ${me.nama} (IC ****-${String(me.ic || '').slice(-4)}, ${me.agensi}). Saya ingin memohon pembiayaan peribadi.`); }
+function waBiaya() {
+  const teks = `Salam, saya ${me.nama} (IC ****-${String(me.ic || '').slice(-4)}, ${me.agensi}). Saya ingin memohon pembiayaan peribadi.`;
+  return CFG.whatsappBiaya ? `https://wa.me/${digit(CFG.whatsappBiaya)}?text=${encodeURIComponent(teks)}` : waLink(teks);
+}
 const kunciBaca = () => 'dibaca:' + (me?.id || '');
 function tandaBaca(id) { try { const s = new Set(JSON.parse(localStorage.getItem(kunciBaca()) || '[]')); s.add(id); localStorage.setItem(kunciBaca(), JSON.stringify([...s])); } catch { /* storan penuh */ } }
 const sudahBaca = () => { try { return new Set(JSON.parse(localStorage.getItem(kunciBaca()) || '[]')); } catch { return new Set(); } };
