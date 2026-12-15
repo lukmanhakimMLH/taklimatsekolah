@@ -11,7 +11,8 @@ import { videoHtml, pasangVideo } from './video-hutang.js';
 import { ytHtml, pasangYT } from './yt-player.js';
 import { PIRAMID, pasangPiramid } from './ebook-piramid.js';
 import { SCAM } from './ebook-scam.js';
-const EBOOK = { ...EBOOK_HUTANG, piramid: { ...PIRAMID, pasang: pasangPiramid }, scam: SCAM };
+import { MERAH } from './ebook-merah.js';
+const EBOOK = { ...EBOOK_HUTANG, piramid: { ...PIRAMID, pasang: pasangPiramid, balik: '#/premium' }, scam: SCAM, merah: MERAH };
 
 // Apps klien untuk pekerja SWASTA (mencarum KWSP): teks pelepasan penjawat awam ditukar.
 const UBAH_PEL = {
@@ -138,6 +139,13 @@ function susunButang(list) {
   list.forEach(b => { if (b.lebar) { tutup(); out.push(`<div class="btg satu">${butangHtml(b)}</div>`); } else pasang.push(b); });
   tutup(); return out.join('');
 }
+const KAD_PIRAMID = `<a class="piramid-kad" href="#/ebook/piramid">
+      <svg class="pk-pir" viewBox="0 0 60 54" aria-hidden="true">${['#1e3a8a', '#1769aa', '#0e8a80', '#3b8f2f', '#c08a12'].map((c, i) => {
+        const yb = 52 - i * 10, yt = yb - 9, w = y => (y - 2) / 50 * 28;
+        return `<path style="animation-delay:${i * .18}s" d="${i === 4 ? `M30 2 L${30 + w(yb)} ${yb} L${30 - w(yb)} ${yb}Z` : `M${30 - w(yt)} ${yt} L${30 + w(yt)} ${yt} L${30 + w(yb)} ${yb} L${30 - w(yb)} ${yb}Z`}" fill="${c}" stroke="#f3dc95" stroke-width=".8"/>`; }).join('')}</svg>
+      <span class="tx"><small>EBOOK PERCUMA</small><b>PIRAMID KEWANGAN ISLAM</b><span class="hg">Cipta · Lindung · Kembang · Agih · Sucikan</span></span>
+      <span class="ra">›</span>
+    </a>`;
 r('/premium', async () => {
   const eb = await muat('ebook') || {};
   const B = BUTANG.map(b => b.id === 'ebsnow' ? { ...b, sub: eb.snowball ? '✅ Sudah dibaca' : 'Kaedah Snowball · wajib baca' }
@@ -145,6 +153,7 @@ r('/premium', async () => {
     : b.id === 'hutang' && !sudahBaca(eb) ? { ...b, ikon: '🔒', sub: 'Baca kedua-dua ebook di atas untuk buka' } : b);
   return { title: 'Premium Akses', back: '#/', body: `
 <div class="btg satu"><div class="bt bt-pakses"><span class="ri">⭐</span><span class="tx"><b>PREMIUM AKSES</b><span class="s">✅ Akses penuh – klien Bijak Kewangan</span></span><span class="ra">✓</span></div></div>
+${KAD_PIRAMID}
 <a class="fcpo-kad" href="#/fcpo"><span class="ik">🌴</span><span class="tx"><small>RUANG BELAJAR</small><b>BELAJAR FCPO</b><span class="hg"><s>RM1,999</s> <em>PERCUMA</em></span></span><span class="ra">›</span></a>
 ${susunButang(B)}
 <p class="tiny muted center">Maklumat yang anda isi di sini hanya boleh dilihat oleh anda.</p>` };

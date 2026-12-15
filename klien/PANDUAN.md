@@ -49,3 +49,6 @@ cd test && npm install && npm run test:ut
 
 - Ebook "Cara Kebal Dari Scam" (`klien/ebook-scam.js`): kad di Home bawah Piramid. 4 cerita (emas, panggilan polis, kerja/cinta palsu, APK), 7 tanda bahaya, permainan Scam atau Bukan, pautan semakan (Semak Mule, BNM, SC), langkah jika terkena (997). Baca sahaja.
 - Kad BELAJAR FCPO kini dalam halaman Premium Akses (bukan di Home).
+
+- Ebook "Merah Jangan Takut" (`klien/ebook-merah.js`): kad di Home (ganti Piramid), 5 Golden Rules (Jangka Panjang, Labur Berkala, Pantau & Semak setiap 3 bulan, Peluang Pasaran, Ambil Untung), RCA dengan KWSP (RM21k sekarang + RM16k setiap 3 bulan) + kalkulator. Baca sahaja.
+- Kad Piramid Kewangan Islam kini dalam Premium Akses, di atas BELAJAR FCPO.

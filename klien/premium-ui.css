@@ -528,3 +528,33 @@ html.yt-kunci,html.yt-kunci body{overflow:hidden;touch-action:none}
 .pv .fcpo-kad b,.pv .fcpo-kad .tx{color:#fff}
 .pv .fcpo-kad s{color:#fff;opacity:.75}
 .pv .fcpo-kad .hg{color:#fff}
+
+/* Kad Piramid dalam Premium Akses */
+.pv .piramid-kad{margin:0 0 12px}
+.pv .piramid-kad b,.pv .piramid-kad .tx,.pv .piramid-kad .hg{color:#fff}
+.pv .piramid-kad svg.pk-pir{width:52px;height:47px}
+
+/* ======== Ebook Merah Jangan Takut (mr-*) ======== */
+.pv .mr-seg{transform-box:fill-box;transform-origin:center;animation:ebPop .6s ease both;animation-delay:var(--d);transition:opacity .3s}
+.pv .mr-seg.malap{filter:grayscale(.9) opacity(.4)}
+.pv .mr-seg.on{animation:ebPop .6s ease both,mrNadi 1.6s ease-in-out .8s infinite}
+@keyframes mrNadi{50%{transform:scale(1.06)}}
+.pv .mr-rules>div{display:flex;align-items:center;gap:10px;padding:9px 12px;border-radius:12px;margin-bottom:7px;background:color-mix(in srgb,var(--c) 9%,#fff);border-left:5px solid var(--c);animation:prMasuk .5s ease both;animation-delay:var(--d)}
+.pv .mr-rules span{flex:none;width:30px;height:30px;border-radius:50%;background:var(--c);color:#fff;display:grid;place-items:center;font-weight:900}
+.pv .mr-rules b{font-size:14px;display:flex;flex-direction:column;color:var(--c)}.pv .mr-rules small{font-weight:400;font-size:12.5px;color:#3d4556}
+.pv .mr-tumbuh{transform-box:fill-box;transform-origin:center bottom;animation:prTumbuh 1s cubic-bezier(.2,1.4,.4,1) both;animation-delay:var(--d)}
+.pv .mr-bar{transform-box:fill-box;transform-origin:center bottom;animation:prTumbuh .8s ease both;animation-delay:var(--d)}
+.pv .mr-petik{margin:12px 0;padding:14px 16px;border-radius:14px;background:#1b2333;color:#fff;font-family:Georgia,serif;font-style:italic;font-size:16px;line-height:1.5;position:relative}
+.pv .mr-petik cite{display:block;margin-top:6px;font-style:normal;font-family:inherit;font-size:12.5px;color:#f3dc95}
+.pv .mr-tb{width:100%;border-collapse:collapse;font-size:13px;margin:6px 0 10px;table-layout:fixed}
+.pv .mr-tb th{font-size:11px;text-align:left;color:var(--mute);padding:6px 4px;border-bottom:2px solid var(--line)}
+.pv .mr-tb td{padding:8px 4px;border-bottom:1px solid var(--line);animation:scMsg .4s ease both;animation-delay:var(--d)}
+.pv .mr-tb tr.merah td{background:#fdf0ef}
+.pv .mr-tb tr.jum td{font-weight:900;background:#f1f8f3;border-bottom:0}
+.pv .mr-hasil{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:12px}
+.pv .mr-hasil>div{padding:10px 12px;border-radius:12px;background:#f6f3ec}
+.pv .mr-hasil span{display:block;font-size:11.5px;color:var(--mute)}.pv .mr-hasil b{font-size:15px}.pv .mr-hasil b.hijau{color:#0f7a4d}
+.pv .mr-kal{border:2px dashed #b9dcc8;border-radius:16px;padding:12px;margin:8px 0 12px;background:#fbfefc}
+.pv .mr-kal label{display:flex;flex-direction:column;gap:4px;font-size:12.5px;font-weight:700}
+.pv .mr-kal input{font-size:16px;padding:10px;border-radius:10px;border:1px solid var(--line);width:100%;box-sizing:border-box}
+.pv .mr-rumus div span{font-size:12px}

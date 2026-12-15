@@ -181,11 +181,9 @@ function lukisApp() {
       <a href="#/" class="on"><span class="ic">🏠</span>Home</a>
       <a href="#/premium" class="pa"><span class="ic">⭐</span>Premium Akses</a>
     </nav>
-    <a class="piramid-kad" href="#/ebook/piramid">
-      <svg class="pk-pir" viewBox="0 0 60 54" aria-hidden="true">${['#1e3a8a', '#1769aa', '#0e8a80', '#3b8f2f', '#c08a12'].map((c, i) => {
-        const yb = 52 - i * 10, yt = yb - 9, w = y => (y - 2) / 50 * 28;
-        return `<path style="animation-delay:${i * .18}s" d="${i === 4 ? `M30 2 L${30 + w(yb)} ${yb} L${30 - w(yb)} ${yb}Z` : `M${30 - w(yt)} ${yt} L${30 + w(yt)} ${yt} L${30 + w(yb)} ${yb} L${30 - w(yb)} ${yb}Z`}" fill="${c}" stroke="#f3dc95" stroke-width=".8"/>`; }).join('')}</svg>
-      <span class="tx"><small>EBOOK PERCUMA</small><b>PIRAMID KEWANGAN ISLAM</b><span class="hg">Cipta · Lindung · Kembang · Agih · Sucikan</span></span>
+    <a class="merah-kad" href="#/ebook/merah">
+      <svg class="mk-graf" viewBox="0 0 60 44" aria-hidden="true"><path d="M4 10 L16 16 L24 30 L32 36 L40 24 L48 14 L56 6" fill="none" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" pathLength="100"/><circle r="3.5" fill="#fff"><animateMotion dur="3s" repeatCount="indefinite" path="M4 10 L16 16 L24 30 L32 36 L40 24 L48 14 L56 6"/></circle></svg>
+      <span class="tx"><small>EBOOK PERCUMA</small><b>MERAH JANGAN TAKUT</b><span class="hg">5 Golden Rules · Kuasa RCA</span></span>
       <span class="ra">›</span>
     </a>
     <a class="scam-kad" href="#/ebook/scam">
