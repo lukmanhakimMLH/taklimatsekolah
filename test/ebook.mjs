@@ -198,7 +198,7 @@ try {
   assert.equal(await Y.locator('form[data-f=daftar]').count(), 0);
   await Y.context().close();
   const biaya = await P.locator('.bt-biaya').getAttribute('href');
-  assert.match(decodeURIComponent(biaya), /wa\.me\/60197784918.*Siti Aminah binti Ali \(IC \*\*\*\*-1234, SK Taman Merdeka\)\. Saya ingin memohon pembiayaan peribadi/);
+  assert.match(decodeURIComponent(biaya), /wa\.me\/601176089264.*Siti Aminah binti Ali \(IC \*\*\*\*-1234, SK Taman Merdeka\)\. Saya ingin memohon pembiayaan peribadi/);
   assert.equal(await P.locator('.bt-biaya.kunci').count(), 0);
   ok('Borang QR: IC dipadam selepas lulus, hanya admin baca borang, pautan aktif sekali guna, daftar terbuka ditutup; butang Mohon Pembiayaan → WhatsApp');
 
