@@ -338,16 +338,16 @@ try {
     if (m > 1) { await K.click('.eb-nav a:has-text("Seterusnya")'); await K.waitForSelector(`.eb-atas:has-text("${m} / 9")`); }
     if (m >= 3 && m <= 7) assert.equal(await K.locator('.mr-seg.on').count(), 1);
     if (m === 8) {
-      assert.match(await K.locator('.mr-tb').first().textContent(), /RM69,000[\s\S]*78,935/);
-      assert.match(await K.locator('.eb-muka').textContent(), /\+RM9,935 \(14\.4%\)/);
-      await K.fill('[data-rca] [name=mula]', '10000'); await K.fill('[data-rca] [name=setiap]', '5000');
-      assert.match(await K.locator('.mr-out').textContent(), /RM25,000/);
+      assert.match(await K.locator('.mr-tb').first().textContent(), /RM21,000[\s\S]*RM15,510[\s\S]*RM57,154[\s\S]*64,777/);
+      assert.match(await K.locator('.eb-muka').textContent(), /\+RM7,623 \(13\.3%\)/);
+      await K.fill('[data-rca] [name=lebih]', '100000'); await K.fill('[data-rca] [name=gaji]', '5000');
+      assert.match(await K.locator('.mr-out').textContent(), /RM900[\s\S]*RM30,000/);
     }
     await K.waitForTimeout(2600);
     if (SHOTS) await K.screenshot({ path: path.join(SHOTS, `merah-${m}.png`), fullPage: true });
   }
   await K.click('#btnHabis'); await K.waitForSelector('.flash:has-text("habis baca Merah Jangan Takut")');
-  ok('Ebook Merah Jangan Takut: kad di Home (ganti Piramid), 5 Golden Rules (roda), RCA dengan KWSP setiap 3 bulan (RM21k + RM16k → +14.4%), kalkulator RCA, baca sahaja → disimpan');
+  ok('Ebook Merah Jangan Takut: kad di Home (ganti Piramid), 5 Golden Rules (roda), RCA guna KWSP Akaun Persaraan setiap 3 bulan (30% lebihan + 75% caruman: 21k → 15.5k → 11.7k → 9k, +13.3%), kalkulator RCA, baca sahaja → disimpan');
 
   // 4e. Data premium: klien sahaja (agent / orang lain tidak boleh baca)
   const tokAgent = (await signIn('agent@contoh.my', 'rahsia123')).idToken;
