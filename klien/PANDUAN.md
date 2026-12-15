@@ -52,3 +52,8 @@ cd test && npm install && npm run test:ut
 
 - Ebook "Merah Jangan Takut" (`klien/ebook-merah.js`): kad di Home (ganti Piramid), 5 Golden Rules (Jangka Panjang, Labur Berkala, Pantau & Semak setiap 3 bulan, Peluang Pasaran, Ambil Untung), RCA dengan KWSP (RM21k sekarang + RM16k setiap 3 bulan) + kalkulator. Baca sahaja.
 - Kad Piramid Kewangan Islam kini dalam Premium Akses, di atas BELAJAR FCPO.
+
+### Merah Jangan Takut – RCA guna KWSP (dikemas kini)
+- Contoh guna Akaun Persaraan (Akaun 1), labur setiap 3 bulan: 30% daripada lebihan atas Simpanan Asas, ditambah 75% caruman bulanan (11% + 13%/12%).
+- Contoh lebihan RM70,000, gaji RM5,000: RM21,000 → RM15,510 → RM11,667 → RM8,977 (jumlah RM57,154, 64,777 unit, +13.3%).
+- Kalkulator: isi lebihan atas Simpanan Asas + gaji bulanan.

@@ -10,7 +10,7 @@ const pita = (c, t) => `<div class="pr-pita" style="--c:${c}">${t}</div>`;
 // ---------- 5 Golden Rules (roda) ----------
 export const RULES = [
   { n: 1, t: 'Jangka Panjang', c: '#243b87', d: 'Labur untuk 5 tahun ke atas. Masa ialah kawan pelabur.' },
-  { n: 2, t: 'Labur Berkala', c: '#d9a43a', d: 'Jumlah tetap secara berkala, tak kira harga naik atau turun.' },
+  { n: 2, t: 'Labur Berkala', c: '#d9a43a', d: 'Labur setiap 3 bulan guna KWSP, tak kira harga naik atau turun.' },
   { n: 3, t: 'Pantau & Semak', c: '#3a8a88', d: 'Semak & imbang semula portfolio setiap 3 bulan.' },
   { n: 4, t: 'Peluang Pasaran', c: '#d8703a', d: 'Pasaran merah = harga diskaun. Tambah, jangan lari.' },
   { n: 5, t: 'Ambil Untung', c: '#b52a33', d: 'Capai sasaran? Ambil sebahagian untung & susun semula.' },
@@ -83,15 +83,16 @@ const anakPokok = `<svg viewBox="0 0 320 140" class="pr-gbr" role="img" aria-lab
     <text y="20" text-anchor="middle" font-size="10" font-weight="800" fill="#243b87">${t}</text></g>`).join('')}
 </svg>`;
 
-const kalendar = `<svg viewBox="0 0 320 150" class="pr-gbr" role="img" aria-label="Labur berkala setiap bulan">
+const kalendar = `<svg viewBox="0 0 320 150" class="pr-gbr" role="img" aria-label="Labur berkala setiap 3 bulan guna KWSP">
   <rect width="320" height="150" rx="16" fill="#fdf6e6"/>
-  ${['Jan', 'Feb', 'Mac', 'Apr', 'Mei', 'Jun'].map((m, i) => { const x = 18 + i * 49; return `
-  <g><rect x="${x}" y="70" width="42" height="56" rx="8" fill="#fff" stroke="#d9a43a" stroke-width="2"/><rect x="${x}" y="70" width="42" height="14" rx="6" fill="#d9a43a"/>
-    <text x="${x + 21}" y="81" text-anchor="middle" font-size="8.5" font-weight="900" fill="#fff">${m}</text>
-    <text x="${x + 21}" y="112" text-anchor="middle" font-size="16" opacity="0">✅<animate attributeName="opacity" values="0;0;1;1" keyTimes="0;${(i / 6 + .1).toFixed(2)};${(i / 6 + .12).toFixed(2)};1" dur="6s" repeatCount="indefinite"/></text>
-    <circle cx="${x + 21}" r="8" fill="#f2c94c" stroke="#b8862b" stroke-width="2" opacity="0"><animate attributeName="cy" values="10;100" dur="1s" begin="${(i * 1).toFixed(1)}s;${(i * 1 + 6).toFixed(1)}s;${(i * 1 + 12).toFixed(1)}s;${(i * 1 + 18).toFixed(1)}s"/><animate attributeName="opacity" values="1;1;0" keyTimes="0;.8;1" dur="1s" begin="${(i * 1).toFixed(1)}s;${(i * 1 + 6).toFixed(1)}s;${(i * 1 + 12).toFixed(1)}s;${(i * 1 + 18).toFixed(1)}s"/></circle></g>`; }).join('')}
-  <text x="20" y="28" font-size="11" font-weight="900" fill="#8a6414">Auto setiap bulan · tak perlu teka harga</text>
-  <text x="20" y="46" font-size="9.5" fill="#6b7385">Disiplin lebih penting daripada jumlah besar.</text>
+  ${[['Jan', '21k'], ['Apr', '15.5k'], ['Jul', '11.7k'], ['Okt', '9k']].map(([m, v], i) => { const x = 22 + i * 72; return `
+  <g><rect x="${x}" y="66" width="60" height="66" rx="8" fill="#fff" stroke="#d9a43a" stroke-width="2"/><rect x="${x}" y="66" width="60" height="16" rx="6" fill="#d9a43a"/>
+    <text x="${x + 30}" y="78" text-anchor="middle" font-size="9" font-weight="900" fill="#fff">${m}</text>
+    <text x="${x + 30}" y="104" text-anchor="middle" font-size="14" opacity="0">✅<animate attributeName="opacity" values="0;0;1;1" keyTimes="0;${(i / 4 + .12).toFixed(2)};${(i / 4 + .14).toFixed(2)};1" dur="6s" repeatCount="indefinite"/></text>
+    <text x="${x + 30}" y="124" text-anchor="middle" font-size="9.5" font-weight="900" fill="#8a6414" opacity="0">RM${v}<animate attributeName="opacity" values="0;0;1;1" keyTimes="0;${(i / 4 + .12).toFixed(2)};${(i / 4 + .14).toFixed(2)};1" dur="6s" repeatCount="indefinite"/></text>
+    <circle cx="${x + 30}" r="8" fill="#f2c94c" stroke="#b8862b" stroke-width="2" opacity="0"><animate attributeName="cy" values="10;96" dur=".9s" begin="${(i * 1.5).toFixed(1)}s;${(i * 1.5 + 6).toFixed(1)}s;${(i * 1.5 + 12).toFixed(1)}s;${(i * 1.5 + 18).toFixed(1)}s"/><animate attributeName="opacity" values="1;1;0" keyTimes="0;.8;1" dur=".9s" begin="${(i * 1.5).toFixed(1)}s;${(i * 1.5 + 6).toFixed(1)}s;${(i * 1.5 + 12).toFixed(1)}s;${(i * 1.5 + 18).toFixed(1)}s"/></circle></g>`; }).join('')}
+  <text x="20" y="28" font-size="11" font-weight="900" fill="#8a6414">Setiap 3 bulan guna KWSP · tak perlu teka harga</text>
+  <text x="20" y="46" font-size="9.5" fill="#6b7385">Jumlah ikut kelayakan KWSP pada masa itu.</text>
 </svg>`;
 
 const sukuTahun = `<svg viewBox="0 0 320 160" class="pr-gbr" role="img" aria-label="Semak portfolio setiap 3 bulan">
@@ -125,27 +126,36 @@ const sasaran = `<svg viewBox="0 0 320 170" class="pr-gbr" role="img" aria-label
 </svg>`;
 
 // ---------- RCA melalui KWSP ----------
+// Skim Pelaburan Ahli KWSP: setiap 3 bulan boleh labur 30% daripada simpanan Akaun Persaraan yang melebihi Simpanan Asas.
+// Caruman bulanan (pekerja 11% + majikan 13%/12%) → 75% masuk Akaun Persaraan. Simpanan Asas dianggap tetap dalam tempoh contoh.
 const HARGA = [1.00, 0.85, 0.75, 0.90], AKHIR = 1.00, BULAN = ['Sekarang', 'Bulan 3', 'Bulan 6', 'Bulan 9'];
-export function kiraRca(mula, setiap) {
-  const rows = HARGA.map((h, i) => { const rmx = i ? setiap : mula; return { b: BULAN[i], h, rm: rmx, u: rmx / h }; });
+export const carumanPersaraan = gaji => gaji * (0.11 + (gaji <= 5000 ? 0.13 : 0.12)) * 0.75;
+export function kiraRca(lebihan, gaji) {
+  let E = lebihan; const tambah = carumanPersaraan(gaji) * 3;
+  const rows = HARGA.map((h, i) => { const rmx = Math.max(0, E) * 0.3; const r = { b: BULAN[i], lebih: E, h, rm: rmx, u: rmx / h }; E = E - rmx + tambah; return r; });
   const modal = rows.reduce((a, r) => a + r.rm, 0), unit = rows.reduce((a, r) => a + r.u, 0), nilai = unit * AKHIR;
-  return { rows, modal, unit, nilai, untung: nilai - modal, pct: modal ? (nilai - modal) / modal * 100 : 0, kos: unit ? modal / unit : 0 };
+  return { rows, modal, unit, nilai, tambah, untung: nilai - modal, pct: modal ? (nilai - modal) / modal * 100 : 0, kos: unit ? modal / unit : 0, lebihUnit: modal ? (unit - modal) / modal * 100 : 0 };
 }
-const jadualRca = k => `<table class="mr-tb"><thead><tr><th>Bila</th><th>Harga NAV</th><th>Labur</th><th>Unit dapat</th></tr></thead><tbody>
-  ${k.rows.map((r, i) => `<tr class="${r.h < 1 ? 'merah' : ''}" style="--d:${i * .3}s"><td>${r.b}</td><td>RM${r.h.toFixed(2)}${r.h < 1 ? ' 🔴' : ''}</td><td>${rm(r.rm)}</td><td><b>${Math.round(r.u).toLocaleString('en-MY')}</b></td></tr>`).join('')}
-  <tr class="jum"><td colspan="2">Jumlah</td><td>${rm(k.modal)}</td><td>${Math.round(k.unit).toLocaleString('en-MY')}</td></tr></tbody></table>
-  <div class="mr-hasil"><div><span>Modal</span><b>${rm(k.modal)}</b></div><div><span>Nilai bila harga balik RM1.00</span><b class="hijau">${rm(k.nilai)}</b></div>
+const jadualRca = k => `<table class="mr-tb"><thead><tr><th>Bila</th><th>Boleh labur (30%)</th><th>Harga NAV</th><th>Unit dapat</th></tr></thead><tbody>
+  ${k.rows.map((r, i) => `<tr class="${r.h < 1 ? 'merah' : ''}" style="--d:${i * .3}s"><td>${r.b}</td><td>${rm(r.rm)}</td><td>RM${r.h.toFixed(2)}${r.h < 1 ? ' 🔴' : ''}</td><td><b>${Math.round(r.u).toLocaleString('en-MY')}</b></td></tr>`).join('')}
+  <tr class="jum"><td>Jumlah</td><td>${rm(k.modal)}</td><td></td><td>${Math.round(k.unit).toLocaleString('en-MY')}</td></tr></tbody></table>
+  <div class="mr-hasil"><div><span>Jumlah dilabur</span><b>${rm(k.modal)}</b></div><div><span>Nilai bila harga balik RM1.00</span><b class="hijau">${rm(k.nilai)}</b></div>
     <div><span>Untung</span><b class="hijau">+${rm(k.untung)} (${k.pct.toFixed(1)}%)</b></div><div><span>Kos purata seunit</span><b>RM${k.kos.toFixed(3)}</b></div></div>`;
+const contoh = kiraRca(70000, 5000);
 const bakulUnit = (() => {
-  const k = kiraRca(21000, 16000), M = 26000;
-  return `<svg viewBox="0 0 320 170" class="pr-gbr" role="img" aria-label="Unit yang diperoleh setiap 3 bulan">
-  <rect width="320" height="170" rx="16" fill="#f1f8f3"/>
-  <text x="18" y="22" font-size="10.5" font-weight="900" fill="#0b6e4f">Unit dapat setiap 3 bulan (KWSP)</text>
-  ${k.rows.map((r, i) => { const x = 30 + i * 72, h = r.u / M * 110; return `<g>
-    <rect x="${x}" y="${150 - h}" width="48" height="${h}" rx="6" fill="${r.h < 1 ? '#c62828' : '#243b87'}" opacity=".85" class="mr-bar" style="--d:${i * .4}s"/>
-    <text x="${x + 24}" y="${144 - h}" text-anchor="middle" font-size="9" font-weight="900" fill="#1b2333">${(r.u / 1000).toFixed(1)}k</text>
-    <text x="${x + 24}" y="164" text-anchor="middle" font-size="8.5" fill="#3d4556">RM${r.h.toFixed(2)}</text></g>`; }).join('')}
-  <text x="18" y="38" font-size="9" font-weight="800" fill="#c62828">🔴 harga merah = unit lebih banyak</text>
+  const k = contoh, M = 26000;
+  return `<svg viewBox="0 0 320 180" class="pr-gbr" role="img" aria-label="Jumlah boleh dilabur & unit diperoleh setiap 3 bulan">
+  <rect width="320" height="180" rx="16" fill="#f1f8f3"/>
+  <text x="18" y="22" font-size="10.5" font-weight="900" fill="#0b6e4f">Setiap 3 bulan: jumlah KWSP & unit dapat</text>
+  <text x="18" y="38" font-size="9" font-weight="800" fill="#c62828">🔴 harga merah = unit lebih banyak untuk setiap ringgit</text>
+  ${k.rows.map((r, i) => { const x = 26 + i * 74, hR = r.rm / M * 100, hU = r.u / M * 100; return `<g>
+    <rect x="${x}" y="${150 - hR}" width="26" height="${hR}" rx="5" fill="#d9a43a" class="mr-bar" style="--d:${i * .4}s"/>
+    <rect x="${x + 29}" y="${150 - hU}" width="26" height="${hU}" rx="5" fill="${r.h < 1 ? '#c62828' : '#243b87'}" opacity=".85" class="mr-bar" style="--d:${i * .4 + .2}s"/>
+    <text x="${x + 13}" y="${145 - hR}" text-anchor="middle" font-size="8" font-weight="900" fill="#8a6414">${(r.rm / 1000).toFixed(1)}k</text>
+    <text x="${x + 42}" y="${145 - hU}" text-anchor="middle" font-size="8" font-weight="900" fill="#1b2333">${(r.u / 1000).toFixed(1)}k</text>
+    <text x="${x + 28}" y="164" text-anchor="middle" font-size="8.5" fill="#3d4556">${r.b}</text><text x="${x + 28}" y="175" text-anchor="middle" font-size="8" fill="#6b7385">RM${r.h.toFixed(2)}</text></g>`; }).join('')}
+  <rect x="228" y="46" width="9" height="9" rx="2" fill="#d9a43a"/><text x="240" y="54" font-size="8" fill="#3d4556">RM dilabur</text>
+  <rect x="228" y="60" width="9" height="9" rx="2" fill="#c62828"/><text x="240" y="68" font-size="8" fill="#3d4556">unit dapat</text>
 </svg>`;
 })();
 
@@ -159,12 +169,11 @@ export function pasangMerah(root, { wa: no = '', nama = '' } = {}) {
   const out = f.querySelector('.mr-out');
   const kira = () => {
     const n = x => Math.max(0, Number(String(f.querySelector(`[name=${x}]`).value).replace(/[^\d.]/g, '')) || 0);
-    out.innerHTML = jadualRca(kiraRca(n('mula'), n('setiap')));
+    out.innerHTML = `<p class="tiny muted" style="margin:0 0 6px">Caruman masuk Akaun Persaraan ≈ <b>${rm(carumanPersaraan(n('gaji')))}</b> sebulan (75% daripada caruman 11% + ${n('gaji') <= 5000 ? 13 : 12}%).</p>` + jadualRca(kiraRca(n('lebih'), n('gaji')));
   };
   f.addEventListener('input', kira); kira();
 }
 
-const contoh = kiraRca(21000, 16000);
 
 // ========================= EBOOK =========================
 export const MERAH = {
@@ -200,7 +209,7 @@ export const MERAH = {
       ${roda({ sorot: 2 })}
       ${pita('#d9a43a', '2 · LABUR BERKALA')}
       ${kalendar}
-      <p>Labur jumlah tetap secara <b>berkala</b>, setiap bulan atau setiap 3 bulan, <b>tak kira harga naik atau turun</b>. Ini dipanggil <b>Ringgit Cost Averaging (RCA)</b>.</p>
+      <p>Labur secara <b>berkala</b>, contohnya <b>setiap 3 bulan guna KWSP</b>, <b>tak kira harga naik atau turun</b>. Ini dipanggil <b>Ringgit Cost Averaging (RCA)</b>.</p>
       <div class="pr-3">${[['📈', 'Harga naik', 'Dapat kurang unit, tapi nilai sedia ada naik'], ['📉', 'Harga turun', 'Dapat LEBIH unit pada harga diskaun'], ['😌', 'Tenang', 'Tak perlu teka bila masa terbaik']]
         .map(([i, t, d], k) => `<div style="--d:${k * .2}s"><span>${i}</span><b>${t}</b><small>${d}</small></div>`).join('')}</div>
       ${kotak('tip', '💡 Rahsia', 'RCA buat pasaran merah jadi <b>kawan</b>, bukan musuh. Lihat contoh sebenar dengan KWSP di muka 8.')}` },
@@ -232,20 +241,23 @@ export const MERAH = {
 
     { t: 'Merah adalah peluang: RCA dengan KWSP', h: `
       ${pita('#0b6e4f', '💚 RINGGIT COST AVERAGING · KWSP')}
-      <p>Caruman KWSP masuk <b>setiap bulan</b>. Melalui Skim Pelaburan Ahli KWSP, anda boleh melabur sebahagian simpanan yang melebihi Simpanan Asas, dan memohon semula <b>selepas 3 bulan</b>. Itu RCA semula jadi!</p>
-      <h4>Contoh: labur ${rm(21000)} sekarang, kemudian ${rm(16000)} setiap 3 bulan</h4>
+      <p>Duit dalam <b>Akaun Persaraan (Akaun 1)</b> hanya boleh dikeluarkan pada umur <b>55 tahun</b>. Tapi melalui <b>Skim Pelaburan Ahli KWSP</b>, sebahagiannya boleh dilaburkan dalam unit trust supaya terus berkembang.</p>
+      <div class="pr-3">${[['🧮', '30% lebihan', 'Boleh labur 30% daripada simpanan yang melebihi Simpanan Asas'], ['⏳', 'Setiap 3 bulan', 'Boleh mohon semula selepas 3 bulan'], ['💼', '75% caruman', 'Caruman bulanan masuk ke Akaun Persaraan']]
+        .map(([i, t, d], k) => `<div style="--d:${k * .2}s"><span>${i}</span><b>${t}</b><small>${d}</small></div>`).join('')}</div>
+      <h4>Contoh: lebihan atas Simpanan Asas ${rm(70000)}, gaji ${rm(5000)}</h4>
+      <p class="small">Caruman 24% × 75% ≈ <b>${rm(carumanPersaraan(5000))}</b> masuk Akaun Persaraan sebulan, iaitu <b>${rm(contoh.tambah)}</b> setiap 3 bulan. Kerana setiap kali hanya 30% boleh dilabur, jumlahnya mengecil: <b>${contoh.rows.map(r => rm(r.rm)).join(' → ')}</b>.</p>
       ${bakulUnit}
       ${jadualRca(contoh)}
-      <div class="eb-banding"><div class="merah"><span>Berhenti bila merah</span><b>0%</b><em>${rm(69000)}</em><small>labur ${rm(21000)} sahaja, baki tak dilabur</small></div>
-        <div class="hijau"><span>Teruskan RCA</span><b>+${contoh.pct.toFixed(1)}%</b><em>${rm(contoh.nilai)}</em><small>labur setiap 3 bulan</small></div></div>
-      <p class="eb-besar">Harga cuma <b>kembali ke RM1.00</b>, tak naik lebih pun. Tapi kerana anda terus beli masa merah, kos purata anda turun ke <b>RM${contoh.kos.toFixed(2)}</b>. Itulah kuasa RCA.</p>
+      <div class="eb-banding"><div class="merah"><span>Kalau harga tak pernah turun</span><b>${Math.round(contoh.modal).toLocaleString('en-MY')}</b><em>unit</em><small>semua dibeli pada RM1.00</small></div>
+        <div class="hijau"><span>RCA masa merah</span><b>${Math.round(contoh.unit).toLocaleString('en-MY')}</b><em>unit</em><small>+${contoh.lebihUnit.toFixed(1)}% lebih unit</small></div></div>
+      <p class="eb-besar">Harga cuma <b>kembali ke RM1.00</b>, tak naik lebih pun. Tapi kerana anda terus labur setiap 3 bulan masa merah, kos purata turun ke <b>RM${contoh.kos.toFixed(2)}</b> dan nilai jadi <b>${rm(contoh.nilai)}</b> (+${contoh.pct.toFixed(1)}%). Itulah kuasa RCA.</p>
       <h4>🧮 Cuba dengan angka anda</h4>
       <div class="mr-kal" data-rca>
-        <div class="two"><label>Labur sekarang (RM)<input name="mula" inputmode="numeric" value="21000"></label><label>Setiap 3 bulan (RM)<input name="setiap" inputmode="numeric" value="16000"></label></div>
-        <p class="tiny muted">Andaian harga: RM1.00 → 0.85 → 0.75 → 0.90, kemudian kembali RM1.00.</p>
+        <div class="two"><label>Lebihan atas Simpanan Asas (RM)<input name="lebih" inputmode="numeric" value="70000"></label><label>Gaji bulanan (RM)<input name="gaji" inputmode="numeric" value="5000"></label></div>
+        <p class="tiny muted">Semak "jumlah layak dilabur" dalam i-Akaun KWSP anda. Andaian harga: RM1.00 → 0.85 → 0.75 → 0.90, kemudian kembali RM1.00.</p>
         <div class="mr-out"></div>
       </div>
-      ${kotak('amaran', '⚠️ Penting', 'Ini contoh andaian untuk faham konsep, bukan ramalan. Harga dana boleh terus turun. Kelayakan & had pelaburan KWSP tertakluk kepada syarat KWSP terkini.')}
+      ${kotak('amaran', '⚠️ Penting', 'Ini contoh andaian untuk faham konsep, bukan ramalan. Harga dana boleh terus turun. Simpanan Asas meningkat ikut umur, dan dividen KWSP tidak dikira. Kelayakan & had pelaburan tertakluk kepada syarat KWSP terkini.')}
       ${wa('kwsp', 'Nak mula RCA guna KWSP? Bincang dengan saya')}` },
 
     { t: 'Rumusan', h: `
