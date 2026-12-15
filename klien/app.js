@@ -161,7 +161,7 @@ function laluan() {
   document.body.classList.toggle('premium', dlmPremium);
   pvBox.hidden = !dlmPremium;
   if (dlmPremium) {
-    Premium.mula({ fs, ic: icSesi, nama: D?.nama || '', root: pvBox });
+    Premium.mula({ fs, ic: icSesi, nama: D?.nama || '', wa: D?.ejenWa || '', root: pvBox });
     Premium.papar();
   } else { pvBox.innerHTML = ''; if (D) lukisApp(); }
 }

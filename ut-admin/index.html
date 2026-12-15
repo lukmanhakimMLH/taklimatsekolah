@@ -112,6 +112,7 @@ dialog .ft{padding:12px 16px;border-top:1px solid var(--line);display:flex;gap:8
   <button data-tab="dash" class="on">Ringkasan</button>
   <button data-tab="clients">Klien</button>
   <button data-tab="funds">Dana &amp; Harga</button>
+  <button data-tab="downline" id="tabDown" hidden>👥 Downline</button>
 </nav>
 <main id="app"></main>
 
@@ -206,6 +207,7 @@ function render(){
   if(view.tab==='dash') app.innerHTML=viewDash();
   else if(view.tab==='clients') app.innerHTML = view.clientId ? viewClient(view.clientId) : viewClients();
   else if(view.tab==='funds') app.innerHTML=viewFunds();
+  else if(view.tab==='downline') app.innerHTML=viewDownline();
   if(view.tab==='clients'&&view.clientId) isiAkaun(view.clientId);
 }
 
@@ -1033,6 +1035,125 @@ function csvRows(txs){
 function exportAllCSV(){ download(`transaksi-ut-${today()}.csv`, '﻿'+csvRows([...DB.tx].sort((a,b)=>a.date.localeCompare(b.date))), 'text/csv'); }
 function exportClientCSV(id){ const c=client(id); download(`${c.name.replace(/\W+/g,'_')}-${today()}.csv`, '﻿'+csvRows(DB.tx.filter(t=>t.clientId===id).sort((a,b)=>a.date.localeCompare(b.date))), 'text/csv'); }
 
+/* ============ DOWNLINE (cloud.js) ============ */
+// Downline: terima profil (untuk PDF/WhatsApp), senarai dana leader, & klien dari cloud
+window.utTerimaProfil=p=>{ if(!DB.settings||!DB.settings.agentName||DB.settings.agentName===AGENT_DEFAULT.agentName){
+  DB.settings={...(DB.settings||{}),agentName:p.nama,agentPhone:'0'+String(p.wa).replace(/^60/,''),agentCode:p.kod||'',fb:'',ig:'',tiktok:''}; save(); } };
+window.utTerimaDana=list=>{
+  const norm=x=>String(x||'').replace(/\W/g,'').toLowerCase(); let n=0;
+  for(const f of list){
+    let ex=DB.funds.find(x=>x.id===f.id)||DB.funds.find(x=>norm(x.name)===norm(f.name));
+    const hist=(f.history||[]).map(h=>({date:h.d,nav:+h.v}));
+    if(!ex){ ex={id:f.id,name:f.name,history:[]}; DB.funds.push(ex); n++; }
+    Object.assign(ex,{name:f.name||ex.name,house:f.house||ex.house||'',code:f.code||ex.code||'',category:f.category||ex.category||''});
+    if(f.charge!=null) ex.charge=f.charge;
+    hist.forEach(h=>{ if(!(ex.history||[]).some(x=>x.date===h.date)) (ex.history=ex.history||[]).push(h); });
+    ex.history.sort((a,b)=>a.date.localeCompare(b.date));
+    if(f.nav&&(!ex.navDate||(f.navDate||'')>=ex.navDate)){ ex.nav=f.nav; ex.navDate=f.navDate; }
+  }
+  save(); render(); return n;
+};
+window.utTerimaKlien=docs=>{
+  const norm=x=>String(x||'').replace(/\D/g,''); let n=0;
+  for(const d of docs){
+    if(DB.clients.some(c=>norm(c.ic)===d.ic)) continue;
+    const cid=uid(); DB.clients.push({id:cid,name:d.nama,ic:d.ic.replace(/^(\d{6})(\d{2})(\d{4})$/,'$1-$2-$3'),phone:d.telPapar||d.tel,epf:d.epf||'',created:Date.now(),notes:'Dipulihkan dari cloud'});
+    for(const [fid,f] of Object.entries(d.funds||{})) if(!fund(fid)) DB.funds.push({id:fid,name:f.name,house:f.house||'',category:f.category||'',nav:f.nav,navDate:f.navDate,history:(f.history||[]).map(h=>({date:h.d,nav:+h.v}))});
+    (d.tx||[]).forEach(t=>DB.tx.push({id:uid(),clientId:cid,fundId:t.fundId,type:t.type,date:t.date,units:+t.units,amount:+t.amount,price:+t.price,source:t.source||'',created:t.created||Date.now()}));
+    n++;
+  }
+  if(n){ save(); render(); } return n;
+};
+// kira ringkasan portfolio dokumen cloud guna fungsi sedia ada (DB sementara)
+function denganDB(tmp,fn){ const o=DB; DB=tmp; try{ return fn(); } finally{ DB=o; } }
+function dbDariDoc(d){
+  return {clients:[{id:'x',name:d.nama,ic:d.ic,phone:d.telPapar}],
+    funds:Object.entries(d.funds||{}).map(([id,f])=>({id,name:f.name,house:f.house,category:f.category,nav:+f.nav,navDate:f.navDate,history:(f.history||[]).map(h=>({date:h.d,nav:+h.v}))})),
+    tx:(d.tx||[]).map((t,i)=>({...t,id:'t'+i,clientId:'x'}))};
+}
+let DL=null; // {ejen, klien, saya, ralat}
+async function muatDownline(){
+  DL={muat:true}; if(view.tab==='downline') render();
+  try{ DL=await utCloud.senaraiDownline(); }catch(e){ DL={ralat:e.mesej||e.message}; }
+  DL.ringkas={}; (DL.klien||[]).forEach(d=>{ const t=dbDariDoc(d); DL.ringkas[d.ic]=denganDB(t,()=>clientSummary('x')); });
+  if(view.tab==='downline') render();
+}
+const kumpulan=d=>d.ejen||DL.saya;
+function viewDownline(){
+  if(!window.utCloud?.S.utama) return `<div class="card empty">Hanya leader.</div>`;
+  if(!DL){ muatDownline(); return `<div class="card empty">Memuatkan…</div>`; }
+  if(DL.muat) return `<div class="card empty">Memuatkan…</div>`;
+  if(DL.ralat) return `<div class="card empty neg">${esc(DL.ralat)}</div>`;
+  if(view.ic) return viewKlienDownline(view.ic);
+  if(view.ejen) return viewEjen(view.ejen);
+  const menunggu=DL.ejen.filter(e=>e.status==='menunggu'), lain=DL.ejen.filter(e=>e.status!=='menunggu');
+  const kad=e=>{ const ks=DL.klien.filter(d=>d.ejen===e.uid); const aum=ks.reduce((a,d)=>a+(DL.ringkas[d.ic]?.value||0),0), lab=ks.reduce((a,d)=>a+(DL.ringkas[d.ic]?.invested||0),0);
+    return `<div class="card client ejen" data-uid="${e.uid}" onclick="go({tab:'downline',ejen:'${e.uid}'})">
+      <div class="avatar">${esc(e.nama.trim().split(/\s+/).slice(0,2).map(w=>w[0]).join('').toUpperCase())}</div>
+      <div style="flex:1;min-width:0"><div class="nm">${esc(e.nama)} ${e.status==='aktif'?'':`<span class="chip red">${esc(e.status)}</span>`}</div>
+        <div class="sub">${ks.length} klien · ${esc(e.kod||'')}${e.kod?' · ':''}${esc(e.email||'')}</div></div>
+      <div class="num"><div><b>${rm(aum)}</b></div><div class="muted" style="font-size:12px">dilabur ${rm(lab)}</div></div></div>`; };
+  const tot=DL.klien.filter(d=>d.ejen&&d.ejen!==DL.saya), aumT=tot.reduce((a,d)=>a+(DL.ringkas[d.ic]?.value||0),0);
+  return `<div class="row" style="margin-bottom:12px"><span class="muted" style="flex:1;font-size:13px">Production downline <b>tidak</b> dikira dalam Ringkasan / sales anda.</span><button onclick="muatDownline()">↻ Muat semula</button></div>
+    ${menunggu.length?`<h3>Menunggu kelulusan (${menunggu.length})</h3>${menunggu.map(e=>`<div class="card" data-tunggu="${e.uid}"><div class="row"><div style="flex:1;min-width:0"><b>${esc(e.nama)}</b>
+      <div class="muted" style="font-size:12.5px">${esc(e.email)} · WhatsApp ${esc(e.wa)}${e.kod?' · Kod '+esc(e.kod):''}</div></div>
+      <button class="pri sm" onclick="tukarEjen('${e.uid}','aktif')">✓ Lulus</button><button class="sm danger" onclick="tukarEjen('${e.uid}','ditolak')">Tolak</button></div></div>`).join('')}`:''}
+    <div class="kpis"><div class="kpi"><div class="l">Downline aktif</div><div class="v">${DL.ejen.filter(e=>e.status==='aktif').length}</div></div>
+      <div class="kpi"><div class="l">Klien downline</div><div class="v">${tot.length}</div></div>
+      <div class="kpi"><div class="l">Nilai pasaran (downline)</div><div class="v">${rm(aumT)}</div></div></div>
+    <h3>Downline</h3>${lain.length?lain.map(kad).join(''):`<div class="card empty">Belum ada downline. Minta downline buka link apps admin ini → ☁ → log masuk dengan email sendiri → isi borang daftar.<div class="row" style="justify-content:center;margin-top:8px"><button class="sm" onclick="navigator.clipboard.writeText(location.href.split('#')[0].split('?')[0]).then(()=>toast('Link disalin'))">📋 Salin link apps admin</button></div></div>`}`;
+}
+function viewEjen(uidE){
+  const e=DL.ejen.find(x=>x.uid===uidE); if(!e){ view={tab:'downline'}; return viewDownline(); }
+  const ks=DL.klien.filter(d=>d.ejen===uidE).sort((a,b)=>a.nama.localeCompare(b.nama));
+  return `<button class="back" onclick="go({tab:'downline'})">‹ Semua downline</button>
+    <div class="card"><h2 style="margin:0">${esc(e.nama)}</h2>
+      <div class="muted" style="font-size:13px">${esc(e.email)} · WhatsApp ${esc(e.wa)}${e.kod?' · Kod '+esc(e.kod):''} · Status: <b>${esc(e.status)}</b></div>
+      <div class="row" style="margin-top:10px"><a class="sm" style="text-decoration:none" href="https://wa.me/${esc(e.wa)}" target="_blank"><button class="sm" style="background:#25D366;border-color:#25D366;color:#fff">💬 WhatsApp</button></a>
+        ${e.status==='aktif'?`<button class="sm danger" onclick="tukarEjen('${e.uid}','gantung')">Gantung</button>`:`<button class="sm pri" onclick="tukarEjen('${e.uid}','aktif')">Aktifkan</button>`}</div></div>
+    <h3>Klien (${ks.length})</h3>
+    ${ks.length?ks.map(d=>{ const r=DL.ringkas[d.ic]; return `<div class="card client" onclick="go({tab:'downline',ejen:'${uidE}',ic:'${d.ic}'})">
+      <div class="avatar">${esc(d.nama.trim().split(/\s+/).slice(0,2).map(w=>w[0]).join('').toUpperCase())}</div>
+      <div style="flex:1;min-width:0"><div class="nm">${esc(d.nama)}</div><div class="sub">${r.hs.filter(h=>h.units>0).length} dana · ${esc(d.telPapar||'')}</div></div>
+      <div class="num"><div><b>${rm(r.value)}</b></div><div class="${cls(r.totalRet)}" style="font-size:12.5px">${pct(r.totalRetPct)}</div></div></div>`; }).join(''):`<div class="card empty">Tiada klien.</div>`}`;
+}
+function viewKlienDownline(ic){
+  const d=DL.klien.find(x=>x.ic===ic); if(!d){ view={tab:'downline'}; return viewDownline(); }
+  const t=dbDariDoc(d), s=DL.ringkas[ic], e=DL.ejen.find(x=>x.uid===d.ejen);
+  const hs=denganDB(t,()=>s.hs.map(h=>({h,f:fund(h.fundId)})));
+  const txs=[...t.tx].sort((a,b)=>b.date.localeCompare(a.date)), fn=id=>t.funds.find(f=>f.id===id)?.name||'?';
+  const pilih=[...DL.ejen.filter(x=>x.status==='aktif'&&x.uid!==d.ejen).map(x=>`<option value="${x.uid}">${esc(x.nama)}</option>`), d.ejen!==DL.saya?`<option value="${DL.saya}">Saya (leader)</option>`:''].join('');
+  return `<button class="back" onclick="go({tab:'downline',ejen:'${d.ejen||''}'})">‹ ${esc(e?.nama||'Kembali')}</button>
+    <div class="card"><h2 style="margin:0">${esc(d.nama)}</h2>
+      <div class="muted" style="font-size:13px">IC: ${esc(d.ic)} · ☎ ${esc(d.telPapar||d.tel)}${d.epf?' · KWSP '+esc(d.epf):''}</div>
+      <div class="muted" style="font-size:13px">Ejen: <b>${esc(d.ejenNama||'')}</b> · Hanya lihat (downline yang rekod)</div>
+      <div class="akaun" id="akaunDL">📱 Apps klien: <button class="sm" onclick="resetKlienDL('${ic}')">Reset kata laluan</button></div>
+      ${pilih?`<div class="row" style="margin-top:8px"><select id="pindahKe" style="flex:1">${pilih}</select><button class="sm" onclick="pindahDL('${ic}')">Pindah klien</button></div>`:''}</div>
+    <div class="kpis">
+      <div class="kpi"><div class="l">Nilai pasaran semasa</div><div class="v">${rm(s.value)}</div></div>
+      <div class="kpi"><div class="l">Jumlah dilabur</div><div class="v">${rm(s.invested)}</div></div>
+      <div class="kpi"><div class="l">Jumlah pulangan</div><div class="v ${cls(s.totalRet)}">${rm(s.totalRet)}<div style="font-size:13px">${pct(s.totalRetPct)}</div></div></div>
+      <div class="kpi"><div class="l">Telah redeem</div><div class="v">${rm(s.proceeds)}</div></div></div>
+    <h3>Pegangan</h3><div class="card scroll"><table class="tbl"><tr><th>Dana</th><th class="num">Unit</th><th class="num">Kos purata</th><th class="num">NAV</th><th class="num">Nilai</th><th class="num">U/R</th></tr>
+      ${hs.length?'':'<tr><td colspan="6" class="muted">Tiada pegangan.</td></tr>'}${hs.map(({h,f})=>`<tr><td>${esc(f?.name||'?')}${h.source?` <span class="chip">${esc(h.source)}</span>`:''}</td><td class="num">${u4(h.units)}</td><td class="num">${nav4(h.avgCost)}</td><td class="num">${nav4(h.nav)}</td><td class="num">${rm(h.value)}</td><td class="num ${cls(h.unreal)}">${pct(h.unrealPct)}</td></tr>`).join('')}</table></div>
+    <h3>Sejarah transaksi</h3><div class="card scroll"><table class="tbl"><tr><th>Tarikh</th><th>Jenis</th><th>Dana</th><th class="num">Harga</th><th class="num">Unit</th><th class="num">Amaun</th></tr>
+      ${txs.map(x=>`<tr><td style="white-space:nowrap">${fdate(x.date)}</td><td>${x.type==='buy'?'<span class="chip buy">Labur</span>':x.type==='redeem'?'<span class="chip red">Redeem</span>':'<span class="chip dist">Agihan</span>'}${x.source?' <span class="muted" style="font-size:11.5px">'+esc(x.source)+'</span>':''}</td><td>${esc(fn(x.fundId))}</td><td class="num">${nav4(x.price)}</td><td class="num">${x.type==='redeem'?'−':''}${u4(x.units)}</td><td class="num">${x.type==='dist'?'<span class="muted">'+rm(x.units*x.price)+'</span>':rm(x.amount)}</td></tr>`).join('')}</table></div>`;
+}
+async function tukarEjen(u,st){
+  const e=DL.ejen.find(x=>x.uid===u); const t={aktif:'Luluskan / aktifkan',ditolak:'Tolak',gantung:'Gantung'}[st];
+  if(!confirm(`${t} ${e?.nama||''}?${st==='gantung'?'\n\nDownline tak boleh hantar/ubah klien. Klien masih boleh log masuk apps klien.':''}`)) return;
+  try{ await utCloud.statusEjen(u,st); toast('Dikemas kini'); await muatDownline(); }catch(err){ alert(err.mesej||err.message); }
+}
+async function pindahDL(ic){
+  const sel=document.getElementById('pindahKe'), nm=sel.options[sel.selectedIndex].text;
+  if(!confirm(`Pindah klien ini kepada ${nm}?\n\nButang WhatsApp dalam apps klien akan pergi ke ${nm}.`)) return;
+  try{ await utCloud.pindahKlien(ic, sel.value); toast('Klien dipindah'); const u=sel.value; await muatDownline(); go({tab:'downline',ejen:u===DL.saya?'':u}); }catch(err){ alert(err.mesej||err.message); }
+}
+async function resetKlienDL(ic){
+  if(!confirm('Reset kata laluan klien ini?\n\nKlien perlu DAFTAR SEMULA (IC + no. telefon + kata laluan baru).')) return;
+  try{ await utCloud.resetKlien(ic); toast('Direset – minta klien daftar semula'); }catch(e){ alert(e.mesej||e.message); }
+}
+
 /* ============ APPS KLIEN (sync Firebase – lihat cloud.js) ============ */
 const KLIEN_URL=new URL('../klien/',location.href).href;
 function cloudChip(){
@@ -1041,6 +1162,8 @@ function cloudChip(){
   if(!S) t='☁ …';
   else if(!S.dikonfigur){ t='☁ Tiada Firebase'; k='bad'; }
   else if(S.status==='luar'){ t='☁ Log masuk'; k='bad'; }
+  else if(S.status==='bukan'&&S.peranan==='baru'){ t='☁ Daftar downline'; k='bad'; }
+  else if(S.status==='bukan'&&S.peranan==='menunggu'){ t='☁ Menunggu kelulusan'; k='bad'; }
   else if(S.status==='bukan'||S.status==='ralat'){ t='☁ Ralat sync'; k='bad'; }
   else if(S.status==='hantar'||S.status==='menunggu'||S.status==='semak'){ t='☁ Menghantar…'; }
   else if(S.status==='ok'){ t='☁ Klien dikemas kini'; k='ok'; }
@@ -1048,7 +1171,10 @@ function cloudChip(){
   if(dlg.open&&document.getElementById('cloudBox')) document.getElementById('cloudBox').innerHTML=cloudHTML();
 }
 let _adm=null;
-window.addEventListener('utcloud',()=>{ cloudChip(); const a=!!window.utCloud?.S.admin; if(a!==_adm){ _adm=a; if(view.tab==='clients'&&view.clientId) isiAkaun(view.clientId); } });
+window.addEventListener('utcloud',()=>{ cloudChip(); const S=window.utCloud?.S; const a=!!S?.admin;
+  const td=document.getElementById('tabDown'); if(td) td.hidden=!S?.utama;
+  if(!S?.utama){ DL=null; if(view.tab==='downline') go({tab:'dash'}); }
+  if(a!==_adm){ _adm=a; if(view.tab==='clients'&&view.clientId) isiAkaun(view.clientId); } });
 function cloudHTML(){
   const S=window.utCloud?.S;
   if(!S) return '<p class="muted">Memuatkan…</p>';
@@ -1061,16 +1187,40 @@ function cloudHTML(){
     <div class="hint">Kali pertama: akaun baru dicipta, dan orang pertama yang log masuk menjadi admin. Boleh guna akaun apps Taklimat yang sama.</div>
     ${S.mesej?`<p class="neg" style="font-size:13px">${esc(S.mesej)}</p>`:''}
     <div class="row" style="margin-top:10px"><button type="button" class="pri" onclick="cloudLogin()">Log masuk</button></div>${pautan}`;
-  const st={ok:'<span class="pos">✓ Berjaya</span>',hantar:'Menghantar…',menunggu:'Menghantar…',semak:'Menyemak…',ralat:'<span class="neg">Gagal</span>',bukan:'<span class="neg">Bukan admin</span>'}[S.status]||S.status;
-  return `<div class="metric"><span>Log masuk</span><span>${esc(S.user.email||'')}</span></div>
+  const keluar=`<div class="row" style="margin-top:10px"><button type="button" class="danger" onclick="utCloud.logout()">Log keluar</button></div>`;
+  if(S.status==='semak') return `<div class="metric"><span>Log masuk</span><span>${esc(S.user.email||'')}</span></div><p class="muted">Menyemak…</p>`;
+  if(S.peranan==='baru') return `<div class="metric"><span>Log masuk</span><span>${esc(S.user.email||'')}</span></div>
+    <h3>Daftar sebagai downline</h3><p style="font-size:13.5px">Akaun ini belum didaftar. Isi maklumat di bawah – leader akan luluskan. Butang WhatsApp dalam apps klien anda akan pergi ke nombor ini.</p>
+    <label>Nama penuh *</label><input id="dj_nama"><label>No. WhatsApp *</label><input id="dj_wa" type="tel" placeholder="012-345 6789"><label>Kod ejen (pilihan)</label><input id="dj_kod">
+    ${S.mesej?`<p class="neg" style="font-size:13px">${esc(S.mesej)}</p>`:''}
+    <div class="row" style="margin-top:10px"><button type="button" class="pri" onclick="daftarDownline()">Hantar permohonan</button><button type="button" class="danger" onclick="utCloud.logout()">Log keluar</button></div>`;
+  if(['menunggu','gantung','ditolak'].includes(S.peranan)) return `<div class="metric"><span>Log masuk</span><span>${esc(S.user.email||'')}</span></div>
+    <div class="calc" style="background:#fff4e0">${esc(S.mesej)}</div>
+    <div class="row" style="margin-top:10px"><button type="button" onclick="utCloud.semakSemula()">↻ Semak semula</button><button type="button" class="danger" onclick="utCloud.logout()">Log keluar</button></div>`;
+  const st={ok:'<span class="pos">✓ Berjaya</span>',hantar:'Menghantar…',menunggu:'Menghantar…',ralat:'<span class="neg">Gagal</span>',bukan:'<span class="neg">Bukan admin</span>'}[S.status]||S.status;
+  const ejen=S.peranan==='ejen'?`<div class="calc"><b>Downline:</b> ${esc(S.profil.nama)} · WhatsApp ${esc(S.profil.wa)}
+      <div class="row" style="margin-top:6px"><button type="button" class="sm" onclick="tarikDanaUI()">↻ Ambil harga dana leader</button><button type="button" class="sm" onclick="editProfilEjen()">Edit profil</button></div></div>`:
+    S.utama?`<div class="metric"><span>Peranan</span><span><b>Leader</b> (akses penuh)</span></div>`:'';
+  return ejen+`<div class="metric"><span>Log masuk</span><span>${esc(S.user.email||'')}</span></div>
     <div class="metric"><span>Status</span><span>${st}</span></div>
     ${S.mesej?`<div class="metric"><span>Mesej</span><span>${esc(S.mesej)}</span></div>`:''}
     ${S.terakhir?`<div class="metric"><span>Terakhir dihantar</span><span>${S.terakhir.toLocaleTimeString('ms-MY')}</span></div>`:''}
     ${S.admin?`<div class="metric"><span>Klien dalam apps klien</span><span>${S.jumlah}</span></div>`:''}
     ${S.skip.length?`<div class="calc" style="background:#fdecea"><b>${S.skip.length} klien TIDAK dihantar</b> (betulkan No. IC):<br>${S.skip.map(x=>`• ${esc(x.nama)} – ${esc(x.sebab)}`).join('<br>')}</div>`:''}
-    <div class="row" style="margin-top:10px">${S.admin?`<button type="button" onclick="utCloud.hantar(true)">↻ Hantar semula semua</button>`:''}<button type="button" class="danger" onclick="utCloud.logout()">Log keluar</button></div>
+    <div class="row" style="margin-top:10px">${S.admin?`<button type="button" onclick="utCloud.hantar(true)">↻ Hantar semula semua</button><button type="button" onclick="tarikKlienUI()">⤓ Pulih klien dari cloud</button>`:''}<button type="button" class="danger" onclick="utCloud.logout()">Log keluar</button></div>
+    ${S.admin?'<div class="hint">Pulih klien: tukar telefon / browser? Klien anda (nama, IC, telefon, transaksi) diambil semula dari cloud. Maklumat sulit (gambar IC, gaji…) hanya ada dalam backup.</div>':''}
     ${pautan}`;
 }
+async function daftarDownline(){
+  try{ await utCloud.daftarEjen({nama:val('dj_nama'),wa:val('dj_wa'),kod:val('dj_kod')}); toast('Permohonan dihantar'); }catch(e){ utCloud.S.mesej=e.mesej||e.message; cloudChip(); }
+}
+function editProfilEjen(){
+  const p=utCloud.S.profil;
+  modal('Profil downline',`<label>Nama penuh</label><input id="pe_nama" value="${esc(p.nama)}"><label>No. WhatsApp</label><input id="pe_wa" value="${esc('0'+String(p.wa).replace(/^60/,''))}"><label>Kod ejen</label><input id="pe_kod" value="${esc(p.kod||'')}">`,
+    [{label:'Batal'},{label:'Simpan',cls:'pri',fn:async()=>{ try{ await utCloud.kemasProfil({nama:val('pe_nama'),wa:val('pe_wa'),kod:val('pe_kod')}); toast('Profil disimpan'); }catch(e){ alert(e.mesej||e.message); } }}]);
+}
+async function tarikDanaUI(){ try{ const n=await utCloud.tarikDana(); toast(n?`${n} dana baru · harga dikemas kini`:'Harga dana dikemas kini'); }catch(e){ alert(e.mesej||e.message); } }
+async function tarikKlienUI(){ try{ const n=await utCloud.tarikKlien(); toast(n?`${n} klien dipulihkan`:'Semua klien sudah ada'); }catch(e){ alert(e.mesej||e.message); } }
 function openCloud(){ modal('☁ Apps klien (sync)', `<div id="cloudBox">${cloudHTML()}</div>`, [{label:'Tutup'}]); }
 async function cloudLogin(){
   const e=val('cl_email'), p=document.getElementById('cl_pw').value;

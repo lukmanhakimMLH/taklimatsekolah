@@ -23,7 +23,8 @@ const PEL = TAX.PELEPASAN.map(p => UBAH_PEL[p.id] ? { ...p, d: UBAH_PEL[p.id] } 
 const KAT_RESIT = PEL.filter(p => p.resit);
 const katResit = id => PEL.find(p => p.id === id) || PEL.find(p => p.id === 'lain');
 const kiraTax = v => TAX.kalkulator({ ...v, pencen: false });
-const WHATSAPP = '60197784918'; // butang "Tutup jurang bersama FWD Takaful" (sama seperti apps Ebook)
+const WHATSAPP = '60197784918'; // nombor asal (leader); klien downline guna nombor ejen masing-masing (ut_klien.ejenWa)
+const waNo = () => (/^60\d{8,11}$/.test(C?.wa || '') ? C.wa : WHATSAPP);
 const RANCANG = 'https://lukmanhakimmlh.github.io/BIJAKKEWANGAN/';
 
 let C = null; // { fs, ic, nama, root }
@@ -495,7 +496,7 @@ r('/perlindungan', async () => {
 function lukisLindung(f) {
   const v = Object.fromEntries(new FormData(f)), k = kiraLindung(v), el = document.getElementById('lhasil');
   if (!el) return k;
-  const wa = `https://wa.me/${WHATSAPP}?text=${encodeURIComponent(`Salam, saya ${C.nama}. Jurang perlindungan keluarga saya dianggarkan ${rm0(k.jurang)}. Saya nak tahu cara tutup jurang ini bersama FWD Takaful.`)}`;
+  const wa = `https://wa.me/${waNo()}?text=${encodeURIComponent(`Salam, saya ${C.nama}. Jurang perlindungan keluarga saya dianggarkan ${rm0(k.jurang)}. Saya nak tahu cara tutup jurang ini bersama FWD Takaful.`)}`;
   const bar = k.perlu ? Math.min(100, k.ada / k.perlu * 100) : 0;
   el.innerHTML = !Number(v.gaji) ? '<p class="muted center">Isi gaji untuk melihat keperluan perlindungan anda.</p>' : `
   <div class="lh-top ${k.jurang ? '' : 'cukup'}"><span>${k.jurang ? 'Jurang perlindungan anda' : 'Perlindungan anda mencukupi'}</span><b>${rm0(k.jurang)}</b>
@@ -742,7 +743,7 @@ r('/ebook/:id', async ({ id }, q) => {
   const n = e.muka.length, m = Math.min(n, Math.max(1, Number(q.m) || 1)), mk = e.muka[m - 1];
   const eb = m === n ? await muat('ebook') || {} : {};
   const kunciKuiz = mk.kuiz && !e.kuizPilihan && !eb[id];
-  return { title: e.tajuk, back: e.balik || '#/premium', cls: 'ebk', after: () => e.pasang?.(C.root, { wa: WHATSAPP, nama: C.nama }), body: `
+  return { title: e.tajuk, back: e.balik || '#/premium', cls: 'ebk', after: () => e.pasang?.(C.root, { wa: waNo(), nama: C.nama }), body: `
 <div class="eb" style="--eb:${e.warna};--eb2:${e.warna2}">
   <div class="eb-atas"><span>${e.ikon} ${esc(e.tajuk)}</span><span>${m} / ${n}</span></div>
   <div class="eb-prog"><i style="width:${m / n * 100}%"></i></div>
