@@ -101,9 +101,9 @@ async function daftarAdmin(p, v) {
 // Peserta: borang QR → admin luluskan → pautan aktif
 let A = null, ICPNG = null;
 const digitT = s => String(s).replace(/\D/g, '');
-async function isiBorang(v, { semak = ['spekar'], slip, cbm, ref } = {}) {
+async function isiBorang(v, { semak = ['spekar'], slip, cbm, ref, e } = {}) {
   const B = await halaman();
-  await B.goto(URL0 + '#/borang' + (ref ? '?ref=' + ref : '')); await B.waitForSelector('form[data-f=borang]');
+  await B.goto(URL0 + '#/borang' + (ref ? '?ref=' + ref : e ? '?e=' + e : '')); await B.waitForSelector('form[data-f=borang]');
   await B.fill('#b-nama', v.nama); await B.fill('#b-ic', v.ic); await B.fill('#b-tel', v.telefon); await B.fill('#b-agensi', v.agensi);
   for (const s of semak) await B.check(`[name=semak][value=${s}]`);
   if (slip) { await B.setInputFiles('[name=slip]', slip); await B.waitForSelector('[data-pv=slip] img'); }
@@ -824,6 +824,95 @@ try {
   await shot(E, 'eb-36-scam-semak');
   await E.click('[data-act=habisBacaH]'); await E.waitForSelector('.flash:has-text("Cara Kebal Dari Scam")');
   ok('Cara Kebal Dari Scam (percuma): kad bawah Piramid → 9 muka (fakta PDRM RM2.97 bilion, emas serah terima, 997 24 jam) → semak tahap kebal 10/10 → kuiz 5/5 → habis');
+
+  // 34. EJEN (downline): daftar → admin luluskan → QR sendiri → client masuk bawah ejen → polisi + ACE → APA → MAPA
+  const J = await halaman();
+  await J.goto(URL0 + '#/login'); await J.click('a:has-text("Daftar sebagai ejen")'); await J.waitForSelector('form[data-f=daftarEjen]');
+  await J.fill('#e-nama', 'Aiman Ejen Rekaan'); await J.fill('#e-ic', '930303-03-3333'); await J.fill('#e-tel', '0133333333');
+  await J.fill('#e-kod', 'AG777'); await J.fill('#e-up', 'Lukman'); await J.fill('#e-email', 'ejen1@x.my');
+  await J.fill('#e-pw', 'rahsia123'); await J.fill('#e-pw2', 'rahsia123');
+  await J.click('button:has-text("DAFTAR EJEN")'); await J.waitForSelector('h2:has-text("Menunggu kelulusan")');
+  await J.goto(URL0 + '#/admin'); await J.waitForSelector('h2:has-text("Menunggu kelulusan")');
+  const tJ = await login('ejen1@x.my'), uidJ = tJ.localId;
+  assert.equal((await get(`eb_mohon`, bearer(tJ))).status, 403, 'calon tidak boleh senarai borang');
+  await A.goto(URL0 + '#/admin/ejen'); await A.waitForSelector('.li:has-text("Aiman Ejen Rekaan") [data-act=lulusEjen]');
+  await shot(A, 'eb-37-admin-ejen');
+  await A.click('[data-act=lulusEjen]'); await A.waitForSelector('.flash:has-text("Ejen diluluskan")');
+  await A.waitForSelector('a.li:has-text("Aiman Ejen Rekaan")');
+  await J.click('[data-act=cubaLagi]'); await J.waitForSelector('nav.tabs a:has-text("QR saya")');
+  await J.goto(URL0 + '#/'); await J.waitForSelector('a.bt-ejen');
+  await J.click('a.bt-ejen'); await J.waitForSelector('nav.tabs a:has-text("QR saya")');
+  assert.match(await J.locator('main').textContent(), /Belum ada client/);
+  assert.equal(await J.locator('nav.tabs a:has-text("Ebook")').count(), 0, 'ejen tiada tab admin penuh');
+  await J.click('nav.tabs a:has-text("QR saya")'); await J.waitForSelector('.qrkad svg');
+  const urlQr = await J.inputValue('.qrkad ~ input'); assert.ok(urlQr.endsWith('#/borang?e=' + uidJ), urlQr);
+  await shot(J, 'eb-38-ejen-qr');
+  // ejen tidak boleh baca data peserta lain / borang semua / tab admin
+  const tAdm = await login('admin@x.my');
+  assert.equal((await get(`eb_users/${tAdm.localId}`, bearer(tJ))).status, 403, 'ejen tidak boleh baca peserta lain');
+  assert.equal((await get(`eb_mohon`, bearer(tJ))).status, 403, 'ejen tidak boleh senarai semua borang');
+  assert.equal((await get(`eb_polisi/${tAdm.localId}`, bearer(tJ))).status, 403);
+  await J.goto(URL0 + '#/admin/ebook'); await J.waitForSelector('nav.tabs a:has-text("QR saya")');
+  // client imbas QR ejen
+  const vC = { nama: 'Client Ejen Rekaan', ic: '940404044444', telefon: '0144444444', agensi: 'SK Rekaan', jawatan: 'Guru DG41', email: 'clientej@x.my' };
+  const BC = await isiBorang(vC, { e: uidJ });
+  await BC.waitForSelector(':text("sedang disemak")'); await BC.context().close();
+  assert.equal((await get(`eb_mohon/${vC.ic}`)).body.fields.ejen.stringValue, uidJ);
+  await A.goto(URL0 + '#/admin/kelulusan'); await A.waitForSelector(`.li:has-text("${vC.nama}") .ej-lbl:has-text("Aiman")`);
+  await J.goto(URL0 + '#/admin/kelulusan'); await J.waitForSelector(`.li:has-text("${vC.nama}")`);
+  assert.equal(await J.locator('a.li').count(), 1, 'ejen nampak borang client sendiri sahaja');
+  await J.click(`.li:has-text("${vC.nama}")`); await J.click('button:has-text("LULUSKAN")'); await J.waitForSelector('#pautanAktif');
+  const urlC = await J.inputValue('#pautanAktif');
+  const CJ = await halaman(); await CJ.goto(urlC); await CJ.waitForSelector('form[data-f=aktif]');
+  await CJ.fill('#a-jawatan', vC.jawatan); await CJ.fill('#a-email', vC.email); await CJ.fill('#a-pw', 'rahsia123'); await CJ.fill('#a-pw2', 'rahsia123');
+  await CJ.click('button:has-text("AKTIFKAN")'); await CJ.waitForSelector('.bt-pakses');
+  assert.equal(await CJ.locator('.bt-ajak').count(), 0, 'client downline tiada Ajak Rakan');
+  assert.match(await CJ.locator('.bt-biaya').getAttribute('href'), /wa\.me\/601176089264/);
+  await CJ.click('.bt-pakses'); await CJ.waitForSelector('.pa-kunci');
+  assert.match(await CJ.locator('.pa-btn a').first().getAttribute('href'), /wa\.me\/60133333333\?/, 'WhatsApp ke no. ejen');
+  const uidC = (await get(`eb_ic/${vC.ic}`)).body.fields.uid.stringValue;
+  assert.equal((await get(`eb_users/${uidC}`)).body.fields.ejen.stringValue, uidJ);
+  // ejen: client dalam panel → jadikan klien → polisi + ACE
+  await J.goto(URL0 + '#/admin'); await J.waitForSelector(`a.li:has-text("${vC.nama}")`);
+  await J.click(`a.li:has-text("${vC.nama}")`); await J.waitForSelector('button:has-text("Jadikan KLIEN TAKAFUL")');
+  assert.equal(await J.locator('h3:has-text("Peranan")').count(), 0, 'ejen tidak boleh tukar peranan');
+  await J.click('button:has-text("Jadikan KLIEN TAKAFUL")'); await J.waitForSelector('.pa-skrg:has-text("KLIEN TAKAFUL")');
+  await J.click('a:has-text("Tambah polisi")'); await J.waitForSelector('form[data-f=polisi]');
+  await J.fill('#pl-asas', '100000'); await J.fill('#pl-haji', '50000'); await J.fill('#pl-tarikh', '2027-01-15'); await J.fill('#pl-tempoh', '20');
+  await J.fill('#pl-ace', '1500');
+  await J.click('[data-act=tambahPenerima]'); await J.fill('.pn-row >> nth=0 >> .pn-n', 'Waris Rekaan'); await J.fill('.pn-row >> nth=0 >> .pn-p', '100');
+  await shot(J, 'eb-39-ejen-polisi');
+  await J.click('button:has-text("SIMPAN POLISI")'); await J.waitForSelector('.flash:has-text("masuk APA")');
+  const kes = (await j(`${FS}/rk_kes`, { headers: owner })).body.documents;
+  assert.equal(kes.length, 1); const kf = kes[0].fields;
+  assert.equal(kf.ejen.stringValue, uidJ); assert.equal(Number(kf.ace.integerValue ?? kf.ace.doubleValue), 1500);
+  assert.equal(Number(kf.y.integerValue), 2027); assert.equal(Number(kf.m.integerValue), 1);
+  // client nampak amanah ejen downline
+  await CJ.goto(URL0 + '#/'); await CJ.reload(); await CJ.waitForSelector('.bt-pakses'); await CJ.goto(URL0 + '#/polisi'); await CJ.waitForSelector('.pl-hibah');
+  assert.match(await CJ.locator('main').textContent(), /Aiman Ejen Rekaan/);
+  // APA ejen (rekrut/): setup 2027 → kes Closed automatik ACE RM 1,500 (baca sahaja)
+  await J.goto(`/ebook/rekrut/?emu=${PROJ}#/apa`); await J.evaluate(() => localStorage.setItem('qz-year', '2027')); await J.reload();
+  await J.waitForSelector('#goal'); await J.fill('#goal', '120000'); await J.click('#ok');
+  await J.waitForSelector('.tabs'); await J.goto(`/ebook/rekrut/?emu=${PROJ}#/apa/bulan/1`);
+  await J.waitForSelector(`.card.agent:has-text("${vC.nama}")`);
+  assert.match(await J.locator(`.card.agent:has-text("${vC.nama}")`).textContent(), /RM 1,500[^]*Closed/);
+  await shot(J, 'eb-40-apa-bulan');
+  await J.click(`.card.agent:has-text("${vC.nama}")`); await J.waitForSelector('h2:has-text("Kes dari Polisi")');
+  assert.ok(!(await get(`rk_apa/${uidJ}`)).body.fields.years.mapValue.fields['2027'].mapValue.fields.months?.mapValue?.fields?.['1']?.arrayValue?.values?.length, 'kes automatik tidak disimpan dalam doc APA');
+  // leader: MAPA nampak ejen & ACE
+  await A.goto(`/ebook/rekrut/?emu=${PROJ}#/pasukan/ejen`); await A.evaluate(() => localStorage.setItem('qz-year', '2027')); await A.reload();
+  await A.waitForSelector(`.card.agent:has-text("Aiman Ejen Rekaan")`, { timeout: 15000 });
+  assert.match(await A.locator(`.card.agent:has-text("Aiman Ejen Rekaan")`).textContent(), /RM 1,500/);
+  await shot(A, 'eb-41-mapa');
+  // admin: label & tapis ejen; tukar client ke admin → kes APA ikut pindah
+  await A.goto(URL0 + `#/admin?ejen=${uidJ}`); await A.waitForSelector(`a.li:has-text("${vC.nama}") .ej-lbl`);
+  assert.equal(await A.locator('a.li[href^="#/admin/peserta/"]').count(), 1);
+  await A.click(`a.li:has-text("${vC.nama}")`); await A.waitForSelector('#pilihEjen');
+  await A.selectOption('#pilihEjen', ''); await A.click('[data-act=tukarEjen]'); await A.waitForSelector('.flash:has-text("di bawah anda")');
+  const kes2 = (await j(`${FS}/rk_kes`, { headers: owner })).body.documents;
+  assert.equal(kes2.length, 1); assert.equal(kes2[0].fields.ejen.stringValue, tAdm.localId);
+  assert.equal((await get(`eb_users/${uidC}`, bearer(tJ))).status, 403, 'client yang dipindah tidak lagi boleh dibaca ejen');
+  ok('EJEN: daftar → admin luluskan → Panel Ejen terhad + QR sendiri → client daftar melalui QR ejen (masuk bawah ejen, WhatsApp ke no. ejen, tiada Ajak Rakan) → ejen luluskan, tanda klien, isi polisi + ACE → kes Closed masuk APA ejen (baca sahaja) & MAPA leader → admin tapis & pindah client (kes APA ikut)');
 
   console.log(`\nSEMUA ${n} UJIAN LULUS`);
 } catch (e) {

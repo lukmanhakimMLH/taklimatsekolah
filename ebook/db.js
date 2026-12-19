@@ -65,6 +65,7 @@ export async function buatProfil(user, v, buangJikaGagal = false) {
     nama: v.nama, telefon: v.telefon, email: (user.email || v.email).toLowerCase(), ic: v.ic, jawatan: v.jawatan, agensi: v.agensi,
     role: 'peserta', akses: v.token && v.klien ? 'klien' : 'free', createdAt: ts(), updatedAt: ts(),
     ...(v.token ? { token: v.token, semakPilih: v.semakPilih || [], rujukOleh: v.rujukOleh || '' } : {}),
+    ...(v.token && v.ejen ? { ejen: v.ejen } : {}),
   };
   const cuba = async admin => {
     const b = writeBatch(fs);
@@ -100,7 +101,7 @@ export const semuaSemakan = async () => (await getDocs(collection(fs, 'eb_semaka
 
 // ---------- ADMIN: PESERTA ----------
 export const semuaPeserta = async () => (await getDocs(collection(fs, 'eb_users'))).docs.map(data);
-export const pesertaIkutIc = async ic => (await getDocs(query(collection(fs, 'eb_users'), where('ic', '==', ic)))).docs.map(data)[0] || null;
+export const pesertaIkutIc = async (ic, ejenUid) => (await getDocs(ejenUid ? query(collection(fs, 'eb_users'), where('ic', '==', ic), where('ejen', '==', ejenUid)) : query(collection(fs, 'eb_users'), where('ic', '==', ic)))).docs.map(data)[0] || null;
 // akses: 'free' | 'klien' (klien takaful) | 'bayar' (RM999, sah 1 tahun dari tarikh rekod)
 export function setAkses(uid, akses, me) {
   const v = { akses, aksesOleh: me.nama, aksesAt: ts(), aksesHingga: null, updatedAt: ts() };
@@ -108,6 +109,9 @@ export function setAkses(uid, akses, me) {
   return updateDoc(d('eb_users', uid), v);
 }
 export const setRole = (uid, role) => updateDoc(d('eb_users', uid), { role, updatedAt: ts() });
+// Client ejen (downline): peserta yang ejen == uid ejen
+export const pesertaEjen = async uid => (await getDocs(query(collection(fs, 'eb_users'), where('ejen', '==', uid)))).docs.map(data);
+export const setEjenPeserta = (uid, ejen) => updateDoc(d('eb_users', uid), { ejen: ejen || '', updatedAt: ts() });
 export async function padamPeserta(u) {
   const b = writeBatch(fs);
   b.delete(d('eb_users', u.id));
@@ -185,13 +189,15 @@ export async function hantarMohon(v) {
   try { await setDoc(d('eb_mohon', v.ic), { ...v, status: 'baru', createdAt: ts() }); }
   catch (e) { if (e.code === 'permission-denied') throw ralat('No. IC ini sudah menghantar borang. Sila hubungi penceramah / admin.'); throw e; }
 }
-export const senaraiMohon = async () => (await getDocs(collection(fs, 'eb_mohon'))).docs.map(data)
+export const senaraiMohon = async ejenUid => (await getDocs(ejenUid ? query(collection(fs, 'eb_mohon'), where('ejen', '==', ejenUid)) : collection(fs, 'eb_mohon'))).docs.map(data)
   .sort((a, b) => (b.createdAt?.seconds || 0) - (a.createdAt?.seconds || 0));
+export const setEjenMohon = (ic, ejen) => updateDoc(d('eb_mohon', ic), { ejen: ejen || '' });
+export const setEjenAktif = (token, ejen) => updateDoc(d('eb_aktif', token), { ejen: ejen || '' });
 export const getMohon = async ic => data(await getDoc(d('eb_mohon', ic)));
 const rawak = n => Array.from(crypto.getRandomValues(new Uint8Array(n)), x => 'abcdefghjkmnpqrstuvwxyz23456789'[x % 31]).join('');
 export async function luluskanMohon(m, me) {
   const token = rawak(24), b = writeBatch(fs);
-  b.set(d('eb_aktif', token), { ic: m.ic, nama: m.nama, telefon: m.telefon, agensi: m.agensi, semak: m.semak || [], ref: m.ref || '', klien: !!m.klien, createdAt: ts() });
+  b.set(d('eb_aktif', token), { ic: m.ic, nama: m.nama, telefon: m.telefon, agensi: m.agensi, semak: m.semak || [], ref: m.ref || '', klien: !!m.klien, ejen: m.ejen || '', createdAt: ts() });
   b.update(d('eb_mohon', m.ic), { status: 'lulus', token, lulusOleh: me.nama, lulusAt: ts(), icDepan: deleteField(), icBelakang: deleteField() });
   await b.commit();
   return token;
@@ -256,3 +262,64 @@ export const polisi = async uid => data(await getDoc(d('eb_polisi', uid)));
 export const polisiSimpan = (uid, senarai, me) => setDoc(d('eb_polisi', uid), { senarai, oleh: me.nama, updatedAt: ts() });
 export const ejen = async () => data(await getDoc(d('eb_meta', 'ejen')));
 export const ejenSimpan = v => setDoc(d('eb_meta', 'ejen'), { ...v, at: ts() });
+
+// ---------- EJEN (downline): daftar → admin luluskan → panel ejen terhad + APA ----------
+// eb_users.role: 'calon' (menunggu kelulusan) → 'ejen'. eb_ejen/{uid} = { nama, kod, telefon } (awam: QR & WhatsApp client)
+export async function daftarEjen(v) {
+  let user, baru = true;
+  try { ({ user } = await createUserWithEmailAndPassword(auth, v.email, v.password)); }
+  catch (e) {
+    if (e.code !== 'auth/email-already-in-use') throw e;
+    try { ({ user } = await signInWithEmailAndPassword(auth, v.email, v.password)); baru = false; }
+    catch { throw ralat('Email ini sudah ada akaun. Masukkan kata laluan akaun itu, atau tekan "Lupa kata laluan" di halaman log masuk.'); }
+    if ((await getDoc(d('eb_users', user.uid))).exists()) throw ralat('Email ini sudah berdaftar dalam apps. Sila log masuk, dan minta admin tukar peranan anda kepada EJEN.');
+  }
+  const profil = { nama: v.nama, telefon: v.telefon, email: (user.email || v.email).toLowerCase(), ic: v.ic, jawatan: 'Ejen Takaful', agensi: v.agensi || 'FWD Takaful',
+    kod: v.kod || '', perekrut: v.perekrut || '', role: 'calon', akses: 'free', createdAt: ts(), updatedAt: ts() };
+  try {
+    const b = writeBatch(fs);
+    b.set(d('eb_users', user.uid), profil);
+    b.set(d('eb_ic', v.ic), { uid: user.uid });
+    await b.commit();
+  } catch (e) {
+    const ic = await getDoc(d('eb_ic', v.ic)).catch(() => null);
+    if (baru) await user.delete().catch(() => {});
+    if (ic?.exists()) throw ralat('No. IC ini sudah didaftarkan. Sila log masuk, atau hubungi admin.');
+    throw e;
+  }
+}
+export const senaraiEjen = async () => (await getDocs(query(collection(fs, 'eb_users'), where('role', 'in', ['ejen', 'calon'])))).docs.map(data);
+export const getEjen = async uid => uid ? data(await getDoc(d('eb_ejen', uid))) : null;
+export async function luluskanEjen(u) {
+  const b = writeBatch(fs);
+  b.update(d('eb_users', u.id), { role: 'ejen', updatedAt: ts() });
+  b.set(d('eb_ejen', u.id), { nama: u.nama, kod: u.kod || '', telefon: u.telefon || '', at: ts() });
+  await b.commit();
+}
+export async function berhentiEjen(u) {
+  const b = writeBatch(fs);
+  b.update(d('eb_users', u.id), { role: 'peserta', updatedAt: ts() });
+  b.delete(d('eb_ejen', u.id));
+  await b.commit();
+}
+export const ejenKemas = (uid, v) => setDoc(d('eb_ejen', uid), { nama: v.nama, kod: v.kod, telefon: v.telefon, at: ts() });
+
+// ---------- APA: kes automatik daripada polisi (rk_kes) ----------
+// rk_kes/{clientUid}_{polisiId} = { ejen, ejenNama, klien, nama, tel, y, m, ace, asas, pelan, at }
+// Apps APA (rekrut/) gabungkan kes ini sebagai kes Closed dalam APA ejen; MAPA leader kira dalam group sale.
+// ejenSaya: uid ejen yang membuat panggilan (ejen hanya boleh baca kes sendiri); kosong = admin (semua)
+export const kesKlien = async (uid, ejenSaya) => (await getDocs(ejenSaya
+  ? query(collection(fs, 'rk_kes'), where('klien', '==', uid), where('ejen', '==', ejenSaya))
+  : query(collection(fs, 'rk_kes'), where('klien', '==', uid)))).docs.map(data);
+export async function kesSegerak(klien, senarai, ejen, ejenSaya) {
+  const ada = await kesKlien(klien.id, ejenSaya);
+  const mahu = new Map();
+  senarai.filter(x => x.id && Number(x.ace) > 0 && /^\d{4}-\d{2}/.test(x.tarikh || '')).forEach(x => mahu.set(`${klien.id}_${x.id}`, {
+    ejen: ejen.uid, ejenNama: ejen.nama || '', klien: klien.id, nama: klien.nama, tel: klien.telefon || '',
+    y: Number(x.tarikh.slice(0, 4)), m: Number(x.tarikh.slice(5, 7)), ace: Number(x.ace), asas: Number(x.asas) || 0, pelan: 'Khairat Pusaka', at: ts() }));
+  const b = writeBatch(fs);
+  ada.filter(k => !mahu.has(k.id)).forEach(k => b.delete(d('rk_kes', k.id)));
+  mahu.forEach((v, id) => b.set(d('rk_kes', id), v));
+  await b.commit();
+}
+export const adminUid = async () => (await getDoc(d('eb_meta', 'admin'))).data()?.uid || null;

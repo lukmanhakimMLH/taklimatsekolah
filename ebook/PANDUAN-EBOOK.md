@@ -142,3 +142,12 @@ cd test && npm install && npm run test:ebook
 - Kad merah "EBOOK PERCUMA · CARA KEBAL DARI SCAM" di bawah kad Piramid. Semua peserta boleh baca.
 - 9 muka (edisi penjawat awam): formula 3T, statistik PDRM (2025: 66,204 kes, RM2.97 bilion), pelaburan emas (beli emas dapat emas, serah terima segera), skim Ponzi, panggilan palsu, pinjaman fi pendahuluan, APK & OTP, kerja part-time & akaun keldai, tindakan segera (997 24 jam, Semak Mule), semakan tahap kebal + kuiz 5 soalan.
 - Sumber fakta: kenyataan KPN (Jun 2026), portal malaysia.gov.my (NSRC 997), PDRM Semak Mule, Senarai Amaran Pelabur SC. Kemas kini angka setiap tahun.
+
+## Ejen (downline) & APA / MAPA
+- **Satu apps**: APA, MAPA & Rekrut DISC kini dalam `ebook/rekrut/` (pautan "📊 APA" dalam tab admin / Panel Ejen). Guna log masuk & Firebase yang sama (koleksi `rk_*`). Apps Rekrut lama (`qaizer-`) tidak digunakan lagi; data bermula 2027.
+- **Daftar ejen**: halaman log masuk → **Daftar sebagai ejen** (nama, IC, telefon, kod ejen, upline). Status "Menunggu kelulusan" sehingga admin → tab **Ejen** → **Luluskan** (atau luluskan dalam MAPA). Tukar peranan peserta sedia ada kepada `ejen` juga boleh di halaman peserta.
+- **Panel Ejen** (terhad, client sendiri sahaja – dikuatkuasa oleh rules): Client · + Semakan · Kelulusan · QR saya · APA. Ejen boleh luluskan borang, tanda klien takaful, rekod RM999, isi semakan & polisi untuk client sendiri. Tiada tab Ebook / Info / Mata / Ejen / peranan.
+- **QR ejen**: `#/borang?e=<uid ejen>` → client terus masuk bawah ejen. Admin boleh lihat QR mana-mana ejen (Ejen → nama → QR) dan tukar ejen client (halaman peserta → kad 👤 Ejen client, atau halaman kelulusan sebelum aktif). Senarai peserta admin ada label 👤 & tapis ikut ejen.
+- **Client downline**: semua WhatsApp ke no. ejen (Premium Akses, kunci, Piramid, Scam), kecuali **Mohon Pembiayaan** (no. khas). Tiada Ajak Rakan, Pengumuman & Mata Ganjaran. Amanah polisi papar maklumat ejen downline.
+- **Polisi → APA**: medan **📊 ACE (RM)** dalam borang polisi. Bila disimpan (dengan tarikh polisi), kes **Closed** masuk APA ejen client (atau APA admin untuk client sendiri) pada bulan tarikh polisi → dikira dalam MAPA. Ubah / padam polisi atau tukar ejen → kes APA ikut. Dalam APA, kes ini baca sahaja (`rk_kes`).
+- Rules baharu: `eb_ejen`, `rk_*`, akses ejen pada `eb_mohon` / `eb_aktif` / `eb_users` / `eb_semakan` / `eb_polisi`. **Publish semula `firestore.rules`.**

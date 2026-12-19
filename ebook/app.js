@@ -1,5 +1,5 @@
 // Financial Apps – ebook & semakan untuk peserta taklimat penjawat awam (hash router, tanpa server)
-import * as DB from './db.js?v=13';
+import * as DB from './db.js?v=14';
 import { KOD } from './kod-organisasi.js?v=1';
 import * as TAX from './tax.js?v=1';
 import { CSS as LAP_CSS, CSS_SP, laporanCbm, laporanSpekar, meter, analisis as analisisCbm, TAHAP as TAHAP_CBM, SEBAB, BAND } from './laporan.js?v=3';
@@ -55,9 +55,17 @@ const p2 = n => String(n).padStart(2, '0');
 const tarikh = t => { const d = toDate(t); return d ? `${p2(d.getDate())}/${p2(d.getMonth() + 1)}/${d.getFullYear()}` : ''; };
 const isStaf = u => u && ['admin', 'penceramah'].includes(u.role);
 const isAdmin = u => u && u.role === 'admin';
+// Ejen (downline): panel terhad, client sendiri sahaja
+const isEjen = u => u && u.role === 'ejen';
+const isKerja = u => isStaf(u) || isEjen(u);
 const bayarAktif = u => u?.akses === 'bayar' && toDate(u.aksesHingga) > new Date();
-const aksesPenuh = u => isStaf(u) || u?.akses === 'klien' || bayarAktif(u);
-const waLink = teks => CFG.whatsapp ? `https://wa.me/${digit(CFG.whatsapp)}?text=${encodeURIComponent(teks)}` : '';
+const aksesPenuh = u => isKerja(u) || u?.akses === 'klien' || bayarAktif(u);
+// Client downline: semua WhatsApp ke no. ejen dia (kecuali Mohon Pembiayaan); tiada Ajak Rakan / Pengumuman / Mata
+let ejenSaya = null;
+const clientEjen = () => !!me?.ejen;
+const noWa = t => { const d = digit(t); return d.startsWith('0') ? '6' + d : d; };
+const waNo = () => noWa(ejenSaya?.telefon || CFG.whatsapp || '');
+const waLink = teks => waNo() ? `https://wa.me/${waNo()}?text=${encodeURIComponent(teks)}` : '';
 
 // Kiraan semakan (Kalkulator Gaji Bersih Sebenar)
 export function kira(s) {
@@ -153,7 +161,7 @@ function paint({ title, body, back, cls = '', bare = false }) {
   ${back ? `<a class="bk" href="${esc(back)}" aria-label="Kembali">‹</a>` : '<img class="lg" src="icon.svg?v=2" alt="">'}
   <span class="tt">${esc(title)}</span>
   ${me ? `<span class="tr">
-    ${isStaf(me) ? '<a class="chip" href="#/admin">Admin</a>' : ''}
+    ${isStaf(me) ? '<a class="chip" href="#/admin">Admin</a>' : isEjen(me) ? '<a class="chip" href="#/admin">Panel Ejen</a>' : ''}
     <button class="chip o" data-act="logout">Keluar</button></span>` : ''}
 </header>
 <main>
@@ -182,8 +190,10 @@ async function route() {
     const m = path.match(rt.re);
     if (!m) continue;
     if (rt.guard !== 'awam' && rt.guard !== 'lengkap' && !me) return go(DB.auth.currentUser ? '#/lengkap' : '#/login');
+    if (me?.role === 'calon' && rt.guard !== 'awam') return paint(halamanCalon());
     if (rt.guard === 'staf' && !isStaf(me)) return go('#/');
-    if (rt.guard === 'admin' && !isAdmin(me)) return go('#/admin');
+    if (rt.guard === 'kerja' && !isKerja(me)) return go('#/');
+    if (rt.guard === 'admin' && !isAdmin(me)) return go(isKerja(me) ? '#/admin' : '#/');
     const main = $app.querySelector('main'); if (main) main.style.opacity = .5;
     // Pengawas: jika sambungan tersangkut (cth iPhone selepas lama dibiar), jangan biar skrin pudar tanpa penjelasan
     const pengawas = setTimeout(() => {
@@ -235,7 +245,6 @@ document.addEventListener('click', async e => {
   try { await ACTS[a.dataset.act](a.dataset, a); } catch (err) { console.error(err); alert(DB.mesejRalat(err)); }
 });
 ACTS.logout = () => DB.logout();
-ACTS.cubaLagi = () => route();
 // Kembali ke apps selepas skrin dikunci / tukar aplikasi: muat semula halaman yang tersangkut
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && $app.querySelector('main')?.style.opacity === '0.5') route(); });
 ACTS.tutupModal = () => document.querySelector('.modal')?.remove();
@@ -282,7 +291,41 @@ r('/login', () => me ? go('#/') : ({ title: CFG.namaApps, body: `
   <label for="password">Kata laluan</label><input id="password" name="password" type="password" required minlength="6" autocomplete="current-password">
   <button class="btn">LOG MASUK</button>
 </form>
-<p class="center small">Belum ada akaun? <b>Imbas QR semasa taklimat</b> untuk mendaftar.<br><a href="#" data-act="lupa">Lupa kata laluan?</a></p>` }), 'awam');
+<p class="center small">Belum ada akaun? <b>Imbas QR semasa taklimat</b> untuk mendaftar.<br><a href="#" data-act="lupa">Lupa kata laluan?</a></p>
+<p class="center small">Ejen takaful? <a href="#/daftar-ejen"><b>Daftar sebagai ejen</b></a></p>` }), 'awam');
+
+// ================= EJEN (DOWNLINE): DAFTAR & MENUNGGU KELULUSAN =================
+r('/daftar-ejen', () => me ? go('#/') : ({ title: 'Daftar Ejen', back: '#/login', body: `
+<form data-f="daftarEjen" class="card">
+  <h2>Daftar sebagai Ejen</h2>
+  <p class="small muted">Untuk ejen takaful dalam pasukan. Selepas leader luluskan, anda dapat <b>Panel Ejen</b> (client sendiri, QR sendiri) dan <b>APA</b>.</p>
+  <label for="e-nama">Nama penuh</label><input id="e-nama" name="nama" required minlength="2" maxlength="100" autocomplete="name">
+  <label for="e-ic">No. IC</label><input id="e-ic" name="ic" required inputmode="numeric" placeholder="cth 900101-01-1234" maxlength="14">
+  <label for="e-tel">No. telefon (WhatsApp client akan ke nombor ini)</label><input id="e-tel" name="telefon" type="tel" required inputmode="tel" placeholder="cth 0123456789">
+  <div class="two"><div><label for="e-kod">Kod ejen</label><input id="e-kod" name="kod" maxlength="30"></div>
+    <div><label for="e-up">Direkrut oleh</label><input id="e-up" name="perekrut" maxlength="80" placeholder="nama upline"></div></div>
+  <label for="e-email">Email</label><input id="e-email" name="email" type="email" required autocomplete="email">
+  <label for="e-pw">Kata laluan</label><input id="e-pw" name="password" type="password" required minlength="6" autocomplete="new-password">
+  <label for="e-pw2">Ulang kata laluan</label><input id="e-pw2" name="password2" type="password" required minlength="6" autocomplete="new-password">
+  <button class="btn gold">DAFTAR EJEN</button>
+</form>
+<p class="center small">Sudah ada akaun? <a href="#/login"><b>Log masuk</b></a></p>` }), 'awam');
+FORMS.daftarEjen = async v => {
+  const ic = digit(v.ic), telefon = digit(v.telefon);
+  if (ic.length !== 12) throw { mesej: 'No. IC mesti 12 digit.' };
+  if (telefon.length < 9 || telefon.length > 13) throw { mesej: 'No. telefon tidak sah.' };
+  if (v.password !== v.password2) throw { mesej: 'Kata laluan tidak sama.' };
+  menungguDaftar = true;
+  try { await DB.daftarEjen({ nama: v.nama.trim(), ic, telefon, kod: (v.kod || '').trim(), perekrut: (v.perekrut || '').trim(), email: v.email.trim(), password: v.password }); }
+  finally { menungguDaftar = false; }
+  await muatMe(); go('#/');
+};
+const halamanCalon = () => ({ title: CFG.namaApps, body: `<div class="card center"><div class="mic">⏳</div><h2>Menunggu kelulusan</h2>
+  <p>Hai <b>${esc(me.nama)}</b>, pendaftaran ejen anda telah diterima.</p>
+  <p class="small">Leader perlu luluskan sebelum anda boleh guna Panel Ejen & APA. Buka semula apps selepas diluluskan.</p>
+  <button class="btn o" data-act="cubaLagi">Semak semula</button></div>
+<p class="center"><a href="#" data-act="logout">Log keluar</a></p>` });
+ACTS.cubaLagi = async () => { await muatMe().catch(() => {}); route(); };
 
 r('/daftar', async () => {
   if (me) return go('#/');
@@ -378,8 +421,9 @@ r('/', async () => {
   const cb = adaCbm(sm) ? sm.cbm : null, cbA = cb ? analisisCbm(cb) : null;
   const badge = me.akses === 'klien' ? '<span class="pill g">KLIEN TAKAFUL</span>'
     : bayarAktif(me) ? `<span class="pill g">AKSES PENUH · hingga ${tarikh(me.aksesHingga)}</span>`
-    : isStaf(me) ? `<span class="pill b">${me.role.toUpperCase()}</span>` : '<span class="pill">AKSES PERCUMA</span>';
-  return { title: CFG.namaApps, body: `${bannerHtml({ ann, resit: resit || [], penuh, mata })}${kadPasang()}
+    : isKerja(me) ? `<span class="pill b">${me.role.toUpperCase()}</span>` : '<span class="pill">AKSES PERCUMA</span>';
+  return { title: CFG.namaApps, body: `${bannerHtml({ ann: clientEjen() ? null : ann, resit: resit || [], penuh, mata: clientEjen() ? 0 : mata })}${kadPasang()}
+${isEjen(me) ? `<a class="bt bt-ejen satu" href="#/admin"><span class="ri">🧑‍💼</span><span class="tx"><b>PANEL EJEN</b><span class="s">Client saya · Semakan · Kelulusan · QR · APA</span></span><span class="ra">›</span></a>` : ''}
 <section class="card profil">
   <div class="row1"><h2>Maklumat Saya</h2>${badge}</div>
   <dl>
@@ -449,9 +493,9 @@ ${langkahHtml({ sm, k, cb, cbA, penuh, percuma, lind, resit: resit || [], txs })
   <span class="ri">💰</span><span class="tx"><b>Mohon Pembiayaan Peribadi</b><span class="s">Hubungi kami terus melalui WhatsApp</span></span><span class="ra">›</span>
 </a>
 
-<a class="bt bt-ajak satu" href="#/ganjaran">
+${clientEjen() || isEjen(me) ? '' : `<a class="bt bt-ajak satu" href="#/ganjaran">
   <span class="ri">🎁</span><span class="tx"><b>Ajak Rakan & Ganjaran</b><span class="s">${mata ? `${mata} mata tahun ini · tebus hadiah` : 'Ajak rakan, kumpul mata, tebus hadiah'}</span></span><span class="ra">›</span>
-</a>
+</a>`}
 <a class="bt bt-pakses satu${penuh ? '' : ' kunci'}" href="#/premium-akses">
   <span class="ri">⭐</span><span class="tx"><b>PREMIUM AKSES</b><span class="s">Khas untuk client takaful saya</span><span class="s s2">${penuh ? (me.akses === 'klien' ? '✅ Klien Takaful – akses tanpa had' : bayarAktif(me) ? `✅ AKTIF hingga ${tarikh(me.aksesHingga)}` : '✅ Akses penuh') : 'Lihat semua kemudahan premium'}</span></span><span class="ra">›</span>
 </a>
@@ -561,11 +605,11 @@ r('/laporan/:jenis', async ({ jenis }) => {
   return paparLaporan(html, TAJUK_LAP[jenis], '#/');
 });
 r('/admin/laporan/:jenis/:ic', async ({ jenis, ic }) => {
-  const [sm, p] = await Promise.all([DB.getSemakan(ic), DB.pesertaIkutIc(ic)]);
+  const [sm, p] = await Promise.all([DB.getSemakan(ic), DB.pesertaIkutIc(ic, isEjen(me) ? me.id : '').catch(() => null)]);
   const html = TAJUK_LAP[jenis] && await bina(jenis, sm, { nama: p?.nama || sm?.nama || 'Peserta', ic });
   if (!html) return { title: 'Laporan', back: `#/admin/semakan/${ic}`, body: '<div class="card">Belum ada data untuk laporan ini.</div>' };
   return paparLaporan(html, 'Pratonton · ' + TAJUK_LAP[jenis], `#/admin/semakan/${ic}`);
-}, 'staf');
+}, 'kerja');
 
 r('/profil', () => ({ title: 'Maklumat Saya', back: '#/', body: `
 <form data-f="profil" class="card">
@@ -998,18 +1042,32 @@ window.addEventListener('afterprint', () => tutup(false));
 tirai.addEventListener('click', () => tutup(false));
 
 // ================= ADMIN / PENCERAMAH =================
-const tabsAdmin = on => `<nav class="tabs">
+const tabsAdmin = on => isEjen(me) ? `<nav class="tabs">
+  <a href="#/admin" class="${on === 'p' ? 'on' : ''}">Client</a>
+  <a href="#/admin/semakan" class="${on === 's' ? 'on' : ''}">+ Semakan</a>
+  <a href="#/admin/kelulusan" class="${on === 'k' ? 'on' : ''}">Kelulusan</a>
+  <a href="#/admin/qr" class="${on === 'q' ? 'on' : ''}">QR saya</a>
+  <a href="${pautanApa()}">📊 APA</a>
+</nav>` : `<nav class="tabs">
   <a href="#/admin" class="${on === 'p' ? 'on' : ''}">Peserta</a>
   <a href="#/admin/semakan" class="${on === 's' ? 'on' : ''}">+ Semakan</a>
-  ${isAdmin(me) ? `<a href="#/admin/kelulusan" class="${on === 'k' ? 'on' : ''}">Kelulusan</a><a href="#/admin/ebook" class="${on === 'e' ? 'on' : ''}">Ebook</a><a href="#/admin/pengumuman" class="${on === 'i' ? 'on' : ''}">Info</a><a href="#/admin/ganjaran" class="${on === 'g' ? 'on' : ''}">Mata</a>` : ''}
+  ${isAdmin(me) ? `<a href="#/admin/kelulusan" class="${on === 'k' ? 'on' : ''}">Kelulusan</a><a href="#/admin/ebook" class="${on === 'e' ? 'on' : ''}">Ebook</a><a href="#/admin/pengumuman" class="${on === 'i' ? 'on' : ''}">Info</a><a href="#/admin/ganjaran" class="${on === 'g' ? 'on' : ''}">Mata</a><a href="#/admin/ejen" class="${on === 'j' ? 'on' : ''}">Ejen</a><a href="${pautanApa()}">📊 APA</a>` : ''}
 </nav>`;
+// APA / MAPA (folder rekrut/, log masuk dikongsi)
+const pautanApa = (h = '#/apa') => 'rekrut/' + (location.search.includes('emu') ? location.search : '') + h;
+let ejenCache = null;
+const semuaEjen = async (segar = false) => (!segar && ejenCache) || (ejenCache = await DB.senaraiEjen().catch(() => []));
+const namaEjen = (uid, L) => (L || ejenCache || []).find(e => e.id === uid)?.nama || '';
 const aksesPill = u => u.akses === 'klien' ? '<span class="pill g">KLIEN</span>'
   : u.akses === 'bayar' ? (bayarAktif(u) ? `<span class="pill g">BAYAR · ${tarikh(u.aksesHingga)}</span>` : '<span class="pill r">BAYAR TAMAT</span>')
   : '<span class="pill">FREE</span>';
 
-r('/admin', async () => {
-  const [ps, sms, ruang] = await Promise.all([DB.semuaPeserta(), DB.semuaSemakan(), isAdmin(me) ? DB.ruangSemua().catch(() => null) : null]);
+r('/admin', async (_, q) => {
+  if (isEjen(me)) return panelEjen();
+  const [semua, sms, ruang, ejL] = await Promise.all([DB.semuaPeserta(), DB.semuaSemakan(), isAdmin(me) ? DB.ruangSemua().catch(() => null) : null, isAdmin(me) ? semuaEjen(true) : []]);
   const ada = new Set(sms.map(s => s.ic));
+  const ejAktif = ejL.filter(e => e.role === 'ejen');
+  const ps = !q.ejen ? semua : semua.filter(p => q.ejen === 'saya' ? !p.ejen : p.ejen === q.ejen);
   ps.sort((a, b) => (toDate(b.createdAt) || 0) - (toDate(a.createdAt) || 0));
   const icDaftar = new Set(ps.map(p => p.ic));
   const tanpaAkaun = sms.filter(s => !icDaftar.has(s.ic));
@@ -1019,20 +1077,22 @@ r('/admin', async () => {
 ${ruang != null ? (mb => `<div class="card ruang"><div class="row1"><b>Ruang resit peserta</b><span>${mb.toFixed(1)} MB / 1,024 MB</span></div>
   <i><em style="width:${Math.min(100, mb / 1024 * 100).toFixed(1)}%" class="${mb > 800 ? 'lebih' : ''}"></em></i>
   <span class="tiny muted">${mb > 800 ? '⚠️ Hampir penuh – naik taraf Firebase ke pelan Blaze.' : 'Pelan percuma Firebase: 1 GB (termasuk ebook). Resit lama diarkib oleh peserta selepas e-Filing.'}</span></div>`)(ruang / 1048576) : ''}
+${ejAktif.length ? `<div class="seg ej-tapis"><a class="${!q.ejen ? 'on' : ''}" href="#/admin">Semua</a><a class="${q.ejen === 'saya' ? 'on' : ''}" href="#/admin?ejen=saya">Client saya</a>${ejAktif.map(e => `<a class="${q.ejen === e.id ? 'on' : ''}" href="#/admin?ejen=${e.id}">👤 ${esc(e.nama.split(' ')[0])}</a>`).join('')}</div>` : ''}
 <input class="cari" data-cari=".li[data-teks]" placeholder="Cari nama, IC, agensi, telefon…">
-${ps.map(p => `<a class="li" href="#/admin/peserta/${p.id}" data-teks="${esc([p.nama, p.ic, p.agensi, p.telefon, p.email, p.jawatan].join(' ').toLowerCase())}">
+${ps.map(p => `<a class="li" href="#/admin/peserta/${p.id}" data-teks="${esc([p.nama, p.ic, p.agensi, p.telefon, p.email, p.jawatan, namaEjen(p.ejen, ejL)].join(' ').toLowerCase())}">
   <div class="row1"><b>${esc(p.nama)}</b>${aksesPill(p)}</div>
   <div class="s">${esc(fmtIc(p.ic))} · ${esc(p.jawatan)} · ${esc(p.agensi)}</div>
-  <div class="s">${ada.has(p.ic) ? '✅ Sudah disemak' : '⏳ Belum disemak'}${p.role !== 'peserta' ? ` · <b>${esc(p.role.toUpperCase())}</b>` : ''}</div>
+  <div class="s">${ada.has(p.ic) ? '✅ Sudah disemak' : '⏳ Belum disemak'}${p.role !== 'peserta' ? ` · <b>${esc(p.role.toUpperCase())}</b>` : ''}${p.ejen ? ` · <span class="ej-lbl">👤 ${esc(namaEjen(p.ejen, ejL) || 'ejen')}</span>` : ''}</div>
 </a>`).join('') || '<p class="muted">Belum ada peserta.</p>'}
-${tanpaAkaun.length ? `<h3>Semakan tanpa akaun (${tanpaAkaun.length})</h3>${tanpaAkaun.map(s => `<a class="li" href="#/admin/semakan/${s.ic}" data-teks="${esc((s.nama || '') + ' ' + s.ic)}">
+${tanpaAkaun.length && !q.ejen ? `<h3>Semakan tanpa akaun (${tanpaAkaun.length})</h3>${tanpaAkaun.map(s => `<a class="li" href="#/admin/semakan/${s.ic}" data-teks="${esc((s.nama || '') + ' ' + s.ic)}">
   <b>${esc(s.nama || '(tiada nama)')}</b><div class="s">${esc(fmtIc(s.ic))} · belum daftar apps</div></a>`).join('')}` : ''}` };
-}, 'staf');
+}, 'kerja');
 
 r('/admin/peserta/:uid', async ({ uid }) => {
   const p = await DB.getUser(uid);
   if (!p) return { title: 'Peserta', back: '#/admin', body: '<div class="card">Tidak dijumpai.</div>' };
-  const sm = await DB.getSemakan(p.ic);
+  const sm = await DB.getSemakan(p.ic).catch(() => null);
+  const ejL = isAdmin(me) ? await semuaEjen() : [];
   const k = adaGaji(sm) ? kira(sm) : null;
   const diri = p.id === me.id;
   return { title: p.nama, back: '#/admin', body: `
@@ -1050,28 +1110,69 @@ r('/admin/peserta/:uid', async ({ uid }) => {
   <p>3 · CBM: ${adaCbm(sm) ? `<b>${sm.cbm.skor ?? 'Tiada skor'}</b> · ${TAHAP_CBM[analisisCbm(sm.cbm).tahap].t}` : '<span class="muted">belum</span>'}</p>
   <a class="btn sm" href="#/admin/semakan/${p.ic}">${sm ? 'Kemas kini semakan' : 'Isi semakan'}</a>
 </div>
-${isAdmin(me) && !diri ? `<div class="card"><h3>Akses</h3>
+${isAdmin(me) && !diri && p.role === 'peserta' ? kadEjenPeserta(p, ejL) : ''}
+${isKerja(me) && !isStaf(me) || isAdmin(me) && !diri ? `<div class="card"><h3>Akses</h3>
   <p class="pa-skrg">Status sekarang: <b>${p.akses === 'klien' ? '✅ KLIEN TAKAFUL (premium tanpa had)' : bayarAktif(p) ? `✅ PREMIUM BAYAR hingga ${tarikh(p.aksesHingga)}` : p.akses === 'bayar' ? '⚠️ BAYARAN TAMAT (kini FREE)' : '🔒 FREE'}</b></p>
   <p class="small muted">Klien takaful = akses penuh tanpa had masa. Bayar RM${HARGA} = akses penuh 1 tahun dari hari ini.</p>
   <button class="btn" data-act="akses" data-uid="${p.id}" data-v="klien" ${p.akses === 'klien' ? 'disabled' : ''}>Jadikan KLIEN TAKAFUL</button>
   <button class="btn gold" data-act="akses" data-uid="${p.id}" data-v="bayar" data-confirm="Rekod bayaran RM${HARGA}? Akses penuh 1 tahun bermula hari ini.">Rekod bayaran RM${HARGA} (1 tahun)</button>
   <button class="btn o" data-act="akses" data-uid="${p.id}" data-v="free" ${p.akses === 'free' ? 'disabled' : ''}>Tukar ke FREE</button>
 </div>
-${isAdmin(me) ? polisiAdminHtml(p.id, (await DB.polisi(p.id).catch(() => null))?.senarai || []) : ''}
+${polisiAdminHtml(p.id, (await DB.polisi(p.id).catch(() => null))?.senarai || [])}` : ''}
+${isAdmin(me) && !diri ? `
 <div class="card"><h3>Peranan</h3>
-  <div class="seg">${['peserta', 'penceramah', 'admin'].map(r => `<button class="${p.role === r ? 'on' : ''}" data-act="role" data-uid="${p.id}" data-v="${r}" data-confirm="Tukar peranan kepada ${r.toUpperCase()}?">${r}</button>`).join('')}</div>
-  <p class="tiny muted">Penceramah boleh lihat peserta & isi semakan. Admin boleh urus akses & ebook.</p>
+  <div class="seg">${['peserta', 'penceramah', 'ejen', 'admin'].map(r => `<button class="${p.role === r ? 'on' : ''}" data-act="role" data-uid="${p.id}" data-v="${r}" data-confirm="Tukar peranan kepada ${r.toUpperCase()}?">${r}</button>`).join('')}</div>
+  <p class="tiny muted">Penceramah boleh lihat peserta & isi semakan. Ejen urus client sendiri + APA. Admin boleh urus semua.</p>
 </div>
 <button class="btn r" data-act="padamPeserta" data-uid="${p.id}" data-confirm="Padam akaun ${esc(p.nama)} daripada apps? (Semakan dikekalkan)">Padam peserta</button>` : ''}` };
-}, 'staf');
+}, 'kerja');
+// --- Panel Ejen: client sendiri sahaja ---
+async function panelEjen() {
+  const [ps, ms, ej] = await Promise.all([DB.pesertaEjen(me.id), DB.senaraiMohon(me.id).catch(() => []), DB.getEjen(me.id).catch(() => null)]);
+  const sms = await Promise.all(ps.map(p => DB.getSemakan(p.ic).catch(() => null)));
+  const ada = new Set(sms.filter(Boolean).map(s => s.ic));
+  ps.sort((a, b) => (toDate(b.createdAt) || 0) - (toDate(a.createdAt) || 0));
+  const baru = ms.filter(m => m.status === 'baru').length;
+  const n = { semua: ps.length, sm: ps.filter(p => ada.has(p.ic)).length, penuh: ps.filter(p => p.akses === 'klien' || bayarAktif(p)).length };
+  return { title: 'Panel Ejen', back: '#/', body: `${tabsAdmin('p')}
+<a class="card ej-apa" href="${pautanApa()}"><span class="mic">📊</span><span><b>APA saya</b><span class="small">Pledge · Follow-up · Closed · ACE bulanan. Polisi client yang anda isi masuk automatik.</span></span><span class="ra">›</span></a>
+${baru ? `<a class="flash" href="#/admin/kelulusan">📝 ${baru} borang QR baru menunggu kelulusan anda ›</a>` : ''}
+<div class="stats"><div><b>${n.semua}</b><span>Client</span></div><div><b>${n.sm}</b><span>Disemak</span></div><div><b>${n.penuh}</b><span>Premium</span></div></div>
+${ej && !digit(ej.telefon) ? '<div class="flash err">No. telefon ejen anda kosong. Client tidak dapat WhatsApp anda. Minta leader kemas kini.</div>' : ''}
+<input class="cari" data-cari=".li[data-teks]" placeholder="Cari nama, IC, agensi, telefon…">
+${ps.map(p => `<a class="li" href="#/admin/peserta/${p.id}" data-teks="${esc([p.nama, p.ic, p.agensi, p.telefon, p.email].join(' ').toLowerCase())}">
+  <div class="row1"><b>${esc(p.nama)}</b>${aksesPill(p)}</div>
+  <div class="s">${esc(fmtIc(p.ic))} · ${esc(p.jawatan)} · ${esc(p.agensi)}</div>
+  <div class="s">${ada.has(p.ic) ? '✅ Sudah disemak' : '⏳ Belum disemak'}</div>
+</a>`).join('') || `<div class="card center"><p><b>Belum ada client.</b></p><p class="small muted">Kongsi <b>QR saya</b> kepada bakal client. Borang mereka masuk ke tab Kelulusan anda.</p><a class="btn" href="#/admin/qr">📱 QR saya</a></div>`}` };
+}
+// --- Admin: tetapkan ejen bagi seorang peserta ---
+const kadEjenPeserta = (p, ejL) => { const aktif = ejL.filter(e => e.role === 'ejen'); return `<div class="card"><h3>👤 Ejen client</h3>
+  <p class="small">${p.ejen ? `Client ini di bawah ejen <b>${esc(namaEjen(p.ejen, ejL) || '(tidak dijumpai)')}</b>. WhatsApp & Amanah polisi guna maklumat ejen ini.` : 'Client anda sendiri (admin).'}</p>
+  ${aktif.length ? `<select id="pilihEjen"><option value="">— Saya (admin) —</option>${aktif.map(e => `<option value="${e.id}" ${p.ejen === e.id ? 'selected' : ''}>${esc(e.nama)}${e.kod ? ' · ' + esc(e.kod) : ''}</option>`).join('')}</select>
+  <button class="btn sm" data-act="tukarEjen" data-uid="${p.id}">Simpan ejen</button>` : '<p class="tiny muted">Belum ada ejen. Ejen daftar di halaman log masuk → "Daftar sebagai ejen", kemudian luluskan di tab Ejen.</p>'}</div>`; };
+ACTS.tukarEjen = async ({ uid }) => {
+  const v = document.getElementById('pilihEjen')?.value || '', p = await DB.getUser(uid);
+  await DB.setEjenPeserta(uid, v);
+  const sen = (await DB.polisi(uid).catch(() => null))?.senarai || [];
+  if (sen.length) await segerakApa({ ...p, ejen: v }, sen).catch(e => console.warn(e));
+  setFlash(v ? 'Ejen ditetapkan. Kes APA polisi client ini dipindah ke ejen tersebut.' : 'Client kini di bawah anda (admin).'); route();
+};
 ACTS.akses = async ({ uid, v }) => {
   await DB.setAkses(uid, v, me);
   let pesan = 'Akses dikemas kini.';
+  if (!isAdmin(me)) { setFlash(pesan); return route(); }
   const p = v !== 'free' ? await DB.getUser(uid) : null, perujuk = p?.rujukOleh ? await cariPerujuk(p.rujukOleh) : null;
   if (perujuk && perujuk.id !== uid && await DB.beriMataRujuk(perujuk.id, uid, me).catch(e => { console.warn(e); return false; })) pesan += ` +30 mata untuk perujuk ${perujuk.nama}.`;
   setFlash(pesan); route();
 };
-ACTS.role = async ({ uid, v }) => { await DB.setRole(uid, v); setFlash('Peranan dikemas kini.'); route(); };
+ACTS.role = async ({ uid, v }) => {
+  const p = await DB.getUser(uid);
+  if (v === 'ejen' && p.role !== 'ejen') await DB.luluskanEjen(p);
+  else if (p.role === 'ejen' && v !== 'ejen') { await DB.berhentiEjen(p); if (v !== 'peserta') await DB.setRole(uid, v); }
+  else await DB.setRole(uid, v);
+  ejenCache = null; setFlash('Peranan dikemas kini.'); route();
+};
 ACTS.padamPeserta = async ({ uid }) => { const p = await DB.getUser(uid); await DB.padamPeserta(p); setFlash('Peserta dipadam.'); go('#/admin'); };
 
 // --- Semakan (penceramah isi) ---
@@ -1080,12 +1181,14 @@ r('/admin/semakan', () => ({ title: 'Semakan Baru', back: '#/admin', body: `${ta
   <label>No. IC peserta</label><input name="ic" required inputmode="numeric" maxlength="14" placeholder="cth 900101-01-1234" autofocus>
   <button class="btn">TERUSKAN</button>
   <p class="tiny muted">Peserta boleh disemak sebelum atau selepas mendaftar apps. Semakan dipadankan melalui No. IC.</p>
-</form>` }), 'staf');
+</form>` }), 'kerja');
 FORMS.cariIc = async v => { const ic = digit(v.ic); if (ic.length !== 12) throw { mesej: 'No. IC mesti 12 digit.' }; go(`#/admin/semakan/${ic}`); };
+const urusMohon = () => isAdmin(me) || isEjen(me);
 
 const medan = (nama, label, sm, hint = '') => `<label>${label}</label><input name="${nama}" type="number" step="0.01" min="0" inputmode="decimal" value="${esc(sm?.[nama] ?? '')}" ${hint}>`;
 r('/admin/semakan/:ic', async ({ ic }) => {
-  const [sm, p, mh] = await Promise.all([DB.getSemakan(ic), DB.pesertaIkutIc(ic), isAdmin(me) ? DB.getMohon(ic).catch(() => null) : null]);
+  const [sm, p, mh] = await Promise.all([isEjen(me) ? DB.getSemakan(ic).catch(() => null) : DB.getSemakan(ic), DB.pesertaIkutIc(ic, isEjen(me) ? me.id : '').catch(() => null), urusMohon() ? DB.getMohon(ic).catch(() => null) : null]);
+  if (isEjen(me) && !p && !mh) return { title: 'Semakan', back: '#/admin', body: `<div class="card center"><div class="mic">🔒</div><h2>Bukan client anda</h2><p class="small">No. IC ${esc(fmtIc(ic))} tiada dalam senarai client atau borang QR anda. Client perlu daftar melalui <b>QR saya</b>.</p><a class="btn o" href="#/admin/qr">📱 QR saya</a></div>` };
   borangCbm = mh?.cbmData || null;
   return { title: 'Semakan ' + fmtIc(ic), back: p ? `#/admin/peserta/${p.id}` : '#/admin', body: `
 ${mh?.slip?.length ? `<div class="card"><h3>📎 Slip gaji (borang QR)</h3><div class="rsimg">${mh.slip.map(s => `<img src="${s}" alt="Slip gaji">`).join('')}</div>
@@ -1142,7 +1245,7 @@ ${adaSpekar(sm) ? (s => `${jadualSpekar(s, true)}<div class="card"><h3>Ulasan SP
 </form>
 ${adaCbm(sm) ? `<a class="btn o sm" href="#/admin/laporan/cbm/${esc(ic)}">Pratonton laporan CBM</a>` : ''}
 ${sm && isAdmin(me) ? `<button class="btn o r-o" data-act="padamSemakan" data-ic="${esc(ic)}" data-confirm="Padam semakan ini? Ebook percuma peserta akan dikunci semula.">Padam semakan</button>` : ''}` };
-}, 'staf');
+}, 'kerja');
 const JENIS = ['Pinjaman', 'Yuran', 'Simpanan', 'Khairat / Takaful', 'Lain-lain'];
 const barisSpekar = (r = {}) => `<div class="baris">
   <div class="two"><input name="kod" placeholder="Kod cth D0222" maxlength="6" value="${esc(r.kod || '')}" autocapitalize="characters">
@@ -1243,7 +1346,7 @@ FORMS.cbm = async (v, f) => {
       baki: Number(g('baki')) || 0, had: Number(g('had')) || 0, cagaran: g('cagaran'), conduct: parseConduct(g('conduct')), lgl: g('lgl'), lglTarikh: g('lglTarikh') });
   }
   await DB.simpanCbm(ic, { tarikh: tk, skor, sebab: skor == null ? v.sebab : '', enquiry: Number(v.enquiry) || 0, saa: Number(v.saa) || 0, pinjaman }, me);
-  if (isAdmin(me) && borangCbm) await DB.buangCbmMohon(ic).catch(() => {});
+  if (urusMohon() && borangCbm) await DB.buangCbmMohon(ic).catch(() => {});
   setFlash('CBM disimpan. Ebook percuma peserta kini dibuka.');
   route();
 };
@@ -1267,7 +1370,7 @@ FORMS.semakan = async (v, f) => {
   if (!data.pendapatan) throw { mesej: 'Isi jumlah pendapatan (A).' };
   if (data.bersihSlip > data.pendapatan) throw { mesej: 'Gaji bersih slip (B) tidak boleh melebihi pendapatan (A).' };
   await DB.simpanSemakan(ic, data, me);
-  if (isAdmin(me) && f.closest('main')?.querySelector('img[alt="Slip gaji"]')) await DB.buangSlipMohon(ic).catch(() => {});
+  if (urusMohon() && f.closest('main')?.querySelector('img[alt="Slip gaji"]')) await DB.buangSlipMohon(ic).catch(() => {});
   setFlash('Semakan gaji disimpan. Ebook percuma peserta kini dibuka.');
   route();
 };
@@ -1354,7 +1457,10 @@ FORMS.muatNaik = async (v, f) => {
 };
 
 // ================= MULA =================
-async function muatMe() { me = DB.auth.currentUser ? await DB.getUser(DB.auth.currentUser.uid) : null; }
+async function muatMe() {
+  me = DB.auth.currentUser ? await DB.getUser(DB.auth.currentUser.uid) : null;
+  ejenSaya = me?.ejen ? await DB.getEjen(me.ejen).catch(() => null) : null;
+}
 window.addEventListener('hashchange', route);
 if (DB.dikonfigur) {
   DB.onAuth(async u => {
@@ -1381,9 +1487,10 @@ const gelaran = ic => ic && Number(String(ic).slice(-1)) % 2 === 0 ? 'Puan' : 'E
 const waPeserta = (tel, teks) => { let n = digit(tel); if (n.startsWith('0')) n = '6' + n; return `https://wa.me/${n}?text=${encodeURIComponent(teks)}`; };
 const pautanApps = () => location.href.split('#')[0];
 
-r('/borang', (_, q) => ({ title: 'Daftar ' + CFG.namaApps, body: `
+r('/borang', async (_, q) => { const ej = q.e ? await DB.getEjen(q.e).catch(() => null) : null; return { title: 'Daftar ' + CFG.namaApps, body: `
 <div class="hero"><img src="icon.svg?v=2" alt=""><h1>${esc(CFG.namaApps)}</h1><p>Borang pendaftaran peserta taklimat</p></div>
-<form data-f="borang" class="card borang" data-ref="${esc(q.ref || '')}">
+${ej ? `<div class="card ej-borang">👤 Ejen anda: <b>${esc(ej.nama)}</b></div>` : ''}
+<form data-f="borang" class="card borang" data-ref="${esc(ej ? '' : q.ref || '')}" data-e="${esc(ej ? q.e : '')}">
   <h2>1 · Maklumat diri</h2>
   <label for="b-nama">Nama penuh (seperti dalam IC)</label><input id="b-nama" name="nama" required minlength="2" maxlength="100" autocomplete="name">
   <label for="b-ic">No. IC</label><input id="b-ic" name="ic" required inputmode="numeric" maxlength="14" placeholder="cth 900101-01-1234">
@@ -1404,7 +1511,7 @@ r('/borang', (_, q) => ({ title: 'Daftar ' + CFG.namaApps, body: `
   <button class="btn gold">HANTAR</button>
   <div class="small" id="kemajuan"></div>
 </form>
-<p class="tiny muted center">Maklumat anda hanya dilihat oleh admin. Gambar IC dipadam selepas pendaftaran diluluskan.</p>` }), 'awam');
+<p class="tiny muted center">Maklumat anda hanya dilihat oleh ${ej ? 'ejen anda & admin' : 'admin'}. Gambar IC dipadam selepas pendaftaran diluluskan.</p>` }; }, 'awam');
 
 // tandatangan dengan jari
 let ttdAda = false;
@@ -1466,6 +1573,7 @@ FORMS.borang = async (v, f) => {
   if (slip?.length) doc.slip = slip.slice(0, 2);
   if (cbmData) doc.cbmData = cbmData;
   if (f.dataset.ref) doc.ref = f.dataset.ref.slice(0, 19);
+  if (f.dataset.e) doc.ejen = f.dataset.e;
   if (JSON.stringify(doc).length > 1000000) throw { mesej: 'Fail terlalu besar. Cuba gambar yang lebih kecil, atau slip gaji 1 muka sahaja.' };
   out.textContent = 'Menghantar…';
   await DB.hantarMohon(doc);
@@ -1499,7 +1607,7 @@ r('/aktif/:t', async ({ t }) => {
 FORMS.aktif = async (v, f) => {
   const t = f.dataset.t, a = await DB.getAktif(t);
   if (!a || a.guna) throw { mesej: 'Pautan tidak sah atau sudah digunakan.' };
-  const prof = { nama: a.nama, telefon: a.telefon, ic: a.ic, jawatan: v.jawatan.trim(), agensi: a.agensi, token: t, semakPilih: a.semak || [], rujukOleh: a.ref || '', klien: !!a.klien };
+  const prof = { nama: a.nama, telefon: a.telefon, ic: a.ic, jawatan: v.jawatan.trim(), agensi: a.agensi, token: t, semakPilih: a.semak || [], rujukOleh: a.ref || '', klien: !!a.klien, ejen: a.ejen || '' };
   menungguDaftar = true;
   try {
     if (DB.auth.currentUser) await DB.buatProfil(DB.auth.currentUser, prof);
@@ -1515,19 +1623,21 @@ FORMS.aktif = async (v, f) => {
 
 // --- Admin: kelulusan & QR ---
 r('/admin/kelulusan', async () => {
-  const [ms, ps] = await Promise.all([DB.senaraiMohon(), DB.semuaPeserta()]);
+  const ej = isEjen(me);
+  const [ms, ps, ejL] = await Promise.all([DB.senaraiMohon(ej ? me.id : ''), ej ? DB.pesertaEjen(me.id) : DB.semuaPeserta(), ej ? [] : semuaEjen()]);
   const aktif = new Set(ps.map(p => p.ic)), baru = ms.filter(m => m.status === 'baru'), lulus = ms.filter(m => m.status === 'lulus');
-  const baris = m => `<a class="li" href="#/admin/kelulusan/${esc(m.ic)}" data-teks="${esc([m.nama, m.ic, m.agensi, m.telefon].join(' ').toLowerCase())}">
+  const baris = m => `<a class="li" href="#/admin/kelulusan/${esc(m.ic)}" data-teks="${esc([m.nama, m.ic, m.agensi, m.telefon, namaEjen(m.ejen, ejL)].join(' ').toLowerCase())}">
     <div class="row1"><b>${esc(m.nama)}</b>${m.klien ? '<span class="pill kl">⭐ KLIEN</span>' : ''}${m.status === 'baru' ? '<span class="pill">BARU</span>' : aktif.has(m.ic) ? '<span class="pill g">AKTIF</span>' : '<span class="pill">BELUM AKTIF</span>'}</div>
-    <div class="s">${esc(fmtIc(m.ic))} · ${esc(m.agensi)}</div><div class="s">Semak: ${(m.semak || []).map(k => SEMAK[k]).join(', ')} · ${tarikh(m.createdAt)}${m.ref ? ' · dirujuk' : ''}</div></a>`;
-  return { title: 'Kelulusan', back: '#/', body: `${tabsAdmin('k')}
-<a class="btn o sm" href="#/admin/qr">📱 QR & pautan borang</a>
+    <div class="s">${esc(fmtIc(m.ic))} · ${esc(m.agensi)}</div><div class="s">Semak: ${(m.semak || []).map(k => SEMAK[k]).join(', ')} · ${tarikh(m.createdAt)}${m.ref ? ' · dirujuk' : ''}${!ej && m.ejen ? ` · <span class="ej-lbl">👤 ${esc(namaEjen(m.ejen, ejL) || 'ejen')}</span>` : ''}</div></a>`;
+  return { title: 'Kelulusan', back: ej ? '#/admin' : '#/', body: `${tabsAdmin('k')}
+${ej ? '' : '<a class="btn o sm" href="#/admin/qr">📱 QR & pautan borang</a>'}
 <h3>Menunggu kelulusan (${baru.length})</h3>${baru.map(baris).join('') || '<p class="small muted">Tiada borang baru.</p>'}
 ${lulus.length ? `<h3>Diluluskan (${lulus.length})</h3><input class="cari" data-cari=".li[data-teks]" placeholder="Cari…">${lulus.map(baris).join('')}` : ''}` };
-}, 'admin');
+}, 'kerja');
 r('/admin/kelulusan/:ic', async ({ ic }) => {
-  const m = await DB.getMohon(ic);
+  const m = await DB.getMohon(ic).catch(() => null);
   if (!m) return { title: 'Kelulusan', back: '#/admin/kelulusan', body: '<div class="card">Borang tidak dijumpai.</div>' };
+  const ejL = isAdmin(me) ? await semuaEjen() : [], ejAktif = ejL.filter(e => e.role === 'ejen');
   const uid = m.status === 'lulus' ? await DB.uidIc(ic).catch(() => null) : null;
   const kadKlien = uid ? `<div class="card kl-kad"><h3>⭐ Peserta sudah aktif</h3><p class="small">Tukar akses (klien takaful / RM${HARGA}) & isi Polisi Takaful di halaman peserta.</p><a class="btn" href="#/admin/peserta/${uid}">Buka halaman peserta</a></div>`
     : `<div class="card kl-kad"><h3>⭐ Klien takaful</h3>
@@ -1549,15 +1659,27 @@ ${m.slip?.length ? `<div class="card"><h3>Slip gaji</h3><div class="rsimg">${m.s
 ${m.cbmData ? `<div class="card"><h3>Laporan CBM (dibaca dari PDF)</h3><p class="small">Skor <b>${esc(m.cbmData.skor ?? '-')}</b> · ${m.cbmData.pinjaman?.length || 0} pinjaman · tarikh ${esc(m.cbmData.tarikh || '-')}</p>
   <a class="btn sm" href="#/admin/semakan/${esc(ic)}">Buka borang CBM</a></div>` : ''}
 ${kadKlien}
+${isAdmin(me) && ejAktif.length && !uid ? `<div class="card"><h3>👤 Ejen</h3><p class="small">${m.ejen ? `Borang ini masuk melalui QR ejen <b>${esc(namaEjen(m.ejen, ejL))}</b>.` : 'Client anda sendiri (admin).'}</p>
+  <select id="pilihEjenM"><option value="">— Saya (admin) —</option>${ejAktif.map(e => `<option value="${e.id}" ${m.ejen === e.id ? 'selected' : ''}>${esc(e.nama)}</option>`).join('')}</select>
+  <button class="btn sm" data-act="tukarEjenMohon" data-ic="${esc(ic)}">Simpan ejen</button>
+  <p class="tiny muted">Selepas peserta aktif, tukar ejen di halaman peserta.</p></div>` : ''}
 <div class="card"><h3>Persetujuan & tandatangan</h3><div class="setuju small">${PERSETUJUAN(m.nama)}</div><img class="ttdimg" src="${m.ttd}" alt="Tandatangan"></div>
 ${m.status === 'baru' ? `<button class="btn gold" data-act="lulusMohon" data-ic="${esc(ic)}">✅ LULUSKAN</button>
 <button class="btn r" data-act="tolakMohon" data-ic="${esc(ic)}" data-confirm="Tolak & padam borang ${esc(m.nama)}? Peserta boleh hantar semula.">Tolak</button>`
   : `<div class="card"><h3>Pautan pengaktifan</h3><input id="pautanAktif" readonly value="${esc(url)}" onclick="this.select()">
   <a class="btn" id="waAktif" href="${esc(waPeserta(m.telefon, pesan))}" target="_blank" rel="noopener">📲 Hantar melalui WhatsApp</a></div>`}` };
-}, 'admin');
+}, 'kerja');
+ACTS.tukarEjenMohon = async ({ ic }) => {
+  const v = document.getElementById('pilihEjenM')?.value || '', m = await DB.getMohon(ic);
+  await DB.setEjenMohon(ic, v);
+  if (m.token) await DB.setEjenAktif(m.token, v).catch(e => console.warn(e));
+  setFlash('Ejen borang dikemas kini.'); route();
+};
 ACTS.lulusMohon = async ({ ic }) => { await DB.luluskanMohon(await DB.getMohon(ic), me); setFlash('Diluluskan. Hantar pautan pengaktifan kepada peserta melalui WhatsApp.'); route(); };
 ACTS.klienMohon = async ({ ic, v }) => { await DB.klienMohon(await DB.getMohon(ic), v === '1'); setFlash(v === '1' ? 'Ditandakan sebagai klien takaful.' : 'Tanda klien dibatalkan.'); route(); };
 ACTS.tolakMohon = async ({ ic }) => { await DB.tolakMohon(ic); setFlash('Borang ditolak.'); go('#/admin/kelulusan'); };
+// pautan borang QR: ejen → #/borang?e=<uid ejen>; admin → #/borang (atau ?e= untuk QR seorang ejen)
+const pautanBorang = e => `${pautanApps()}#/borang${e ? '?e=' + e : ''}`;
 
 let qrLib = null;
 async function qrcodeJs() {
@@ -1565,24 +1687,26 @@ async function qrcodeJs() {
   await new Promise((ok, no) => { const s = document.createElement('script'); s.src = 'https://cdnjs.cloudflare.com/ajax/libs/qrcode-generator/1.4.4/qrcode.min.js'; s.onload = ok; s.onerror = no; document.head.appendChild(s); });
   return (qrLib = window.qrcode);
 }
-r('/admin/qr', async () => {
-  const url = `${pautanApps()}#/borang`, qr = (await qrcodeJs())(0, 'M'); qr.addData(url); qr.make();
-  return { title: 'QR Pendaftaran', back: '#/admin/kelulusan', body: `
+r('/admin/qr', async (_, q) => {
+  const e = isEjen(me) ? me.id : (q.e || ''), ej = e ? await DB.getEjen(e).catch(() => null) : null;
+  const url = pautanBorang(e), qr = (await qrcodeJs())(0, 'M'); qr.addData(url); qr.make();
+  return { title: e ? 'QR Ejen' : 'QR Pendaftaran', back: isEjen(me) ? '#/admin' : e ? `#/admin/ejen/${e}` : '#/admin/kelulusan', body: `${isEjen(me) ? tabsAdmin('q') : ''}
 <div class="qrkad" id="qrkad"><img class="lg" src="icon.svg?v=2" alt=""><b>${esc(CFG.namaApps).toUpperCase()}</b><span>Imbas untuk daftar</span>
-  <div class="qr">${qr.createSvgTag({ cellSize: 6, margin: 2, scalable: true })}</div><small>Semakan Gaji · SPEKAR · CBM</small></div>
-<button class="btn gold" data-act="muatQr">⬇️ Muat turun QR (PNG)</button>
+  <div class="qr">${qr.createSvgTag({ cellSize: 6, margin: 2, scalable: true })}</div><small>${ej ? 'Ejen: ' + esc(ej.nama) : 'Semakan Gaji · SPEKAR · CBM'}</small></div>
+<button class="btn gold" data-act="muatQr" data-e="${esc(e)}">⬇️ Muat turun QR (PNG)</button>
 <label>Pautan borang</label><input readonly value="${esc(url)}" onclick="this.select()">
-<p class="tiny muted">Cetak QR ini atau paparkan di skrin semasa taklimat. Semua borang masuk ke tab Kelulusan.</p>` };
-}, 'admin');
-ACTS.muatQr = async () => {
-  const url = `${pautanApps()}#/borang`, qr = (await qrcodeJs())(0, 'M'); qr.addData(url); qr.make();
+<p class="tiny muted">${e ? `Client yang daftar melalui QR / pautan ini terus masuk di bawah ${isEjen(me) ? 'anda' : 'ejen ini'}. Borang masuk ke tab Kelulusan ${isEjen(me) ? 'anda' : 'ejen (admin juga nampak)'}.` : 'Cetak QR ini atau paparkan di skrin semasa taklimat. Semua borang masuk ke tab Kelulusan.'}</p>` };
+}, 'kerja');
+ACTS.muatQr = async ({ e }) => {
+  const ej = e ? await DB.getEjen(e).catch(() => null) : null;
+  const url = pautanBorang(e), qr = (await qrcodeJs())(0, 'M'); qr.addData(url); qr.make();
   const n = qr.getModuleCount(), sel = 20, tepi = 80, w = n * sel + tepi * 2, h = w + 260;
   const c = document.createElement('canvas'); c.width = w; c.height = h; const x = c.getContext('2d');
   x.fillStyle = '#0a0a0f'; x.fillRect(0, 0, w, h); x.fillStyle = '#fff'; x.fillRect(tepi - 20, 170, n * sel + 40, n * sel + 40);
   x.fillStyle = '#000'; for (let r = 0; r < n; r++) for (let k = 0; k < n; k++) if (qr.isDark(r, k)) x.fillRect(tepi + k * sel, 190 + r * sel, sel, sel);
   x.fillStyle = '#f5c542'; x.textAlign = 'center'; x.font = 'bold 64px sans-serif'; x.fillText(CFG.namaApps.toUpperCase(), w / 2, 95);
-  x.font = '36px sans-serif'; x.fillText('Imbas untuk daftar', w / 2, 145); x.fillText('Semakan Gaji · SPEKAR · CBM', w / 2, h - 30);
-  const a = document.createElement('a'); a.href = c.toDataURL('image/png'); a.download = 'QR-Daftar.png'; document.body.appendChild(a); a.click(); a.remove();
+  x.font = '36px sans-serif'; x.fillText('Imbas untuk daftar', w / 2, 145); x.fillText(ej ? 'Ejen: ' + ej.nama : 'Semakan Gaji · SPEKAR · CBM', w / 2, h - 30);
+  const a = document.createElement('a'); a.href = c.toDataURL('image/png'); a.download = ej ? `QR-${ej.nama.split(' ')[0]}.png` : 'QR-Daftar.png'; document.body.appendChild(a); a.click(); a.remove();
 };
 
 // --- Pasang apps (PWA) ---
@@ -1830,6 +1954,7 @@ function gambarHadiah(id) {
 }
 
 r('/ganjaran', async () => {
+  if (clientEjen() || isEjen(me)) return go('#/');
   const [log, tebus] = await Promise.all([DB.mataLog(me.id).catch(() => []), DB.tebusSaya(me.id).catch(() => [])]);
   const th = tahunIni(), mata = mataTahun(log), rakan = log.filter(x => x.jenis === 'rujuk').length;
   const tunggu = tebus.filter(t => t.status === 'minta' && t.tahun === th).reduce((a, t) => a + t.mata, 0), baki = mata - tunggu;
@@ -2297,19 +2422,21 @@ new MutationObserver(() => {
 // ================= PIRAMID KEWANGAN ISLAM: pasang semakan & butang WhatsApp =================
 new MutationObserver(() => {
   const e = $app.querySelector('.eb[data-pir]:not([data-siap])');
-  if (e) { e.dataset.siap = 1; pasangPiramid(e, { wa: digit(CFG.whatsapp || ''), nama: me?.nama || '' }); }
+  if (e) { e.dataset.siap = 1; pasangPiramid(e, { wa: waNo(), nama: me?.nama || '' }); }
 }).observe($app, { childList: true });
-new MutationObserver(() => { $app.querySelectorAll('.eb[data-scam]:not([data-siap])').forEach(e => { e.dataset.siap = 1; pasangScam(e, { wa: digit(CFG.whatsapp || ''), nama: me?.nama || '' }); }); }).observe($app, { childList: true });
+new MutationObserver(() => { $app.querySelectorAll('.eb[data-scam]:not([data-siap])').forEach(e => { e.dataset.siap = 1; pasangScam(e, { wa: waNo(), nama: me?.nama || '' }); }); }).observe($app, { childList: true });
 
 // ================= POLISI TAKAFUL SAYA (premium; admin isi, klien baca) =================
 const tarikhPanjang = s => { const d = s ? new Date(s + 'T00:00:00') : null; return d && !isNaN(d) ? d.toLocaleDateString('ms-MY', { day: 'numeric', month: 'long', year: 'numeric' }) : ''; };
 const ejenLalai = e => ({ nama: e?.nama || '', kod: e?.kod || '', telefon: e?.telefon || (CFG.whatsapp ? '+' + digit(CFG.whatsapp) : '') });
+// Maklumat Amanah: ejen downline (eb_ejen) jika client ejen, jika tidak maklumat ejen admin (eb_meta/ejen)
+const ejenPolisi = async p => p?.ejen ? (await DB.getEjen(p.ejen).catch(() => null)) || await DB.ejen().catch(() => null) : await DB.ejen().catch(() => null);
 let polisiCache = null;
 r('/polisi', async (_, q) => {
   if (kunciPenuh('Polisi Takaful Saya')) return;
-  const [d, ej] = await Promise.all([DB.polisi(me.id).catch(() => null), DB.ejen().catch(() => null)]);
+  const [d, ej] = await Promise.all([DB.polisi(me.id).catch(() => null), ejenPolisi(me)]);
   const senarai = d?.senarai || [], ejen = ejenLalai(ej);
-  const nota = isAdmin(me) ? `<div class="card pl-admin"><b>📝 Untuk admin:</b> polisi client diisi di <b>Admin → Peserta → cari nama / No. IC client → kad "📜 Polisi Takaful" → ＋ Tambah polisi</b>. Halaman ini paparan client.<a class="btn sm" href="#/admin">Pergi ke senarai peserta</a></div>` : '';
+  const nota = isKerja(me) ? `<div class="card pl-admin"><b>📝 Untuk ${isEjen(me) ? 'ejen' : 'admin'}:</b> polisi client diisi di <b>${isEjen(me) ? 'Panel Ejen' : 'Admin'} → ${isEjen(me) ? 'Client' : 'Peserta'} → cari nama / No. IC client → kad "📜 Polisi Takaful" → ＋ Tambah polisi</b>. Halaman ini paparan client.<a class="btn sm" href="#/admin">Pergi ke senarai peserta</a></div>` : '';
   if (!senarai.length) {
     const wa = waLink(`Salam, saya ${me.nama}. Saya nak tahu tentang polisi Khairat Pusaka (Hibah Takaful) FWD / semak polisi saya.`);
     return { title: 'Polisi Takaful Saya', back: '#/premium-akses', body: `${nota}<div class="card center pl-tiada">${POL.GAMBAR.bintang}<h2>Polisi anda belum dimasukkan</h2>
@@ -2333,8 +2460,9 @@ ACTS.cetakPolisi = () => { document.querySelectorAll('.pl-jadual').forEach(d => 
 new MutationObserver(() => { $app.querySelectorAll('.pl-hibah:not([data-siap])').forEach(e => { e.dataset.siap = 1; POL.pasangHibah(e); }); }).observe($app, { childList: true, subtree: true });
 // --- Admin: lihat halaman polisi seperti yang client nampak ---
 r('/admin/polisi-lihat/:uid', async ({ uid }, q) => {
-  const [p, d, ej] = await Promise.all([DB.getUser(uid), DB.polisi(uid).catch(() => null), DB.ejen().catch(() => null)]);
+  const [p, d] = await Promise.all([DB.getUser(uid), DB.polisi(uid).catch(() => null)]);
   if (!p) return go('#/admin');
+  const ej = await ejenPolisi(p);
   const senarai = d?.senarai || [], ejen = ejenLalai(ej);
   if (!senarai.length) return go(`#/admin/peserta/${uid}`);
   const i = Math.min(senarai.length - 1, Math.max(0, Number(q.p) || 0)), x = senarai[i];
@@ -2347,12 +2475,12 @@ ${POL.polisiHtml(x, { nama: p.nama, ic: fmtIc(p.ic), ejen, tarikhTeks: tarikhPan
   <button class="btn gold" data-act="kongsiWaris">📲 Kongsi dengan waris (WhatsApp)</button>
   <button class="btn o" data-act="cetakPolisi">🖨️ Simpan PDF / cetak</button>
 </div>` };
-}, 'admin');
+}, 'kerja');
 
 // --- Admin: isi polisi peserta ---
 const polisiAdminHtml = (uid, senarai) => `<div class="card"><h3>📜 Polisi Takaful</h3>
   ${senarai.length ? senarai.map((x, i) => `<div class="li pl-li"><div class="row1"><b>${esc(POL.PRODUK[x.produk]?.nama || 'Polisi')} · ${rm0(x.asas)}</b><a class="chip" href="#/admin/polisi/${uid}/${i}">Ubah</a></div>
-    <div class="s">${(x.penerima || []).length ? `👥 ${x.penerima.length} penerima · ` : '⚠️ Penerima hibah belum diisi · '}${x.haji > 0 ? `Haji & Umrah ${rm0(x.haji)} · ` : ''}${x.tarikh ? tarikh(new Date(x.tarikh + 'T00:00:00')) : ''}${x.sijil ? ` · ${esc(x.sijil)}` : ''}</div></div>`).join('') : '<p class="small muted">Belum ada polisi. Peserta (akses penuh) akan nampak halaman polisi selepas anda isi.</p>'}
+    <div class="s">${Number(x.ace) > 0 ? `📊 ACE ${rm0(x.ace)} · ` : '⚠️ ACE belum diisi (tak masuk APA) · '}${(x.penerima || []).length ? `👥 ${x.penerima.length} penerima · ` : '⚠️ Penerima hibah belum diisi · '}${x.haji > 0 ? `Haji & Umrah ${rm0(x.haji)} · ` : ''}${x.tarikh ? tarikh(new Date(x.tarikh + 'T00:00:00')) : ''}${x.sijil ? ` · ${esc(x.sijil)}` : ''}</div></div>`).join('') : '<p class="small muted">Belum ada polisi. Peserta (akses penuh) akan nampak halaman polisi selepas anda isi.</p>'}
   ${senarai.length ? `<a class="btn sm gold" href="#/admin/polisi-lihat/${uid}">👁️ Lihat macam client</a>` : ''}
   ${senarai.length < 5 ? `<a class="btn sm" href="#/admin/polisi/${uid}/baru">＋ Tambah polisi</a>` : ''}</div>`;
 r('/admin/polisi/:uid/:i', async ({ uid, i }) => {
@@ -2372,6 +2500,8 @@ r('/admin/polisi/:uid/:i', async ({ uid, i }) => {
   <div class="two"><div><label for="pl-tarikh">Tarikh polisi</label><input id="pl-tarikh" name="tarikh" type="date" value="${esc(x.tarikh || '')}"></div>
     <div><label for="pl-tempoh">Tempoh (tahun)</label><input id="pl-tempoh" name="tempoh" type="number" min="1" max="80" step="1" value="${esc(x.tempoh || '')}"></div></div>
   <label for="pl-sijil">No. sijil (pilihan)</label><input id="pl-sijil" name="sijil" maxlength="40" value="${esc(x.sijil || '')}">
+  <div class="pl-ace"><label for="pl-ace">📊 ACE (RM) · untuk APA</label><input id="pl-ace" name="ace" type="number" min="0" step="0.01" inputmode="decimal" value="${esc(x.ace ?? '')}" placeholder="cth 1200">
+    <p class="tiny muted">Bila disimpan, polisi ini masuk <b>APA ${esc(p.ejen ? (await DB.getEjen(p.ejen).catch(() => null))?.nama || 'ejen' : isEjen(me) ? 'anda' : 'admin')}</b> sebagai kes <b>Closed</b> pada bulan tarikh polisi, dan dikira dalam MAPA (group sale). Kosong = tidak masuk APA.</p></div>
   <div class="pl-pnf"><h4>👥 Penerima Hibah</h4><p class="tiny muted">Isi ikut sijil FWD. Jumlah peratus mesti 100%.</p>
     <div class="pn-list">${(x.penerima || []).map(barisPenerima).join('')}</div>
     <button type="button" class="btn sm o" data-act="tambahPenerima">＋ Tambah penerima</button>
@@ -2382,9 +2512,9 @@ r('/admin/polisi/:uid/:i', async ({ uid, i }) => {
     <h4>Bahagian 2 · Haji & Umrah</h4>${P.haji.map(y => baris(y.k, y.t)).join('')}
   </details>
   <button class="btn gold">SIMPAN POLISI</button>
-  ${baru ? '' : `<button type="button" class="btn r" data-act="padamPolisi" data-uid="${uid}" data-i="${esc(i)}" data-confirm="Padam polisi ini?">Padam polisi</button>`}
+  ${baru ? '' : `<button type="button" class="btn r" data-act="padamPolisi" data-uid="${uid}" data-i="${esc(i)}" data-confirm="Padam polisi ini? Kes dalam APA juga dipadam.">Padam polisi</button>`}
 </form>` };
-}, 'admin');
+}, 'kerja');
 function barisPenerima(x = {}) {
   return `<div class="pn-row"><input class="pn-n" maxlength="80" placeholder="Nama penerima" value="${esc(x.n || '')}" aria-label="Nama penerima">
   <select class="pn-h" aria-label="Hubungan">${Object.entries(POL.HUBUNGAN).map(([k, v]) => `<option value="${k}" ${x.h === k ? 'selected' : ''}>${v[1]} ${v[0]}</option>`).join('')}</select>
@@ -2415,16 +2545,70 @@ FORMS.polisi = async (v, f) => {
   const penerima = [...f.querySelectorAll('.pn-row')].map(r => ({ n: r.querySelector('.pn-n').value.trim(), h: r.querySelector('.pn-h').value, p: Number(r.querySelector('.pn-p').value) || 0 })).filter(r => r.n || r.p);
   if (penerima.some(r => !r.n || r.p <= 0)) throw { mesej: 'Lengkapkan nama & peratus setiap penerima (atau buang baris kosong).' };
   if (penerima.length && Math.round(penerima.reduce((t, r) => t + r.p, 0) * 100) / 100 !== 100) throw { mesej: 'Jumlah peratus penerima hibah mesti 100%.' };
-  const x = { produk: 'khairat', asas, haji, tarikh: v.tarikh || '', tempoh: Number(v.tempoh) || '', sijil: (v.sijil || '').trim(), m, penerima: penerima.slice(0, 10) };
+  const ace = Math.round((Number(v.ace) || 0) * 100) / 100;
+  if (ace < 0) throw { mesej: 'ACE tidak sah.' };
+  if (ace > 0 && !v.tarikh) throw { mesej: 'Isi tarikh polisi supaya ACE masuk bulan yang betul dalam APA.' };
   const senarai = [...((await DB.polisi(uid).catch(() => null))?.senarai || [])];
+  const lama = i === 'baru' ? null : senarai[Number(i)];
+  const x = { id: lama?.id || idPolisi(), produk: 'khairat', asas, haji, tarikh: v.tarikh || '', tempoh: Number(v.tempoh) || '', sijil: (v.sijil || '').trim(), ace, m, penerima: penerima.slice(0, 10) };
   if (i === 'baru') senarai.push(x); else senarai[Number(i)] = x;
+  senarai.forEach(y => { y.id ||= idPolisi(); });
   await DB.polisiSimpan(uid, senarai.slice(0, 5), me);
-  setFlash('Polisi disimpan. Peserta boleh lihat di Polisi Takaful Saya.'); go(`#/admin/peserta/${uid}`);
+  const apa = await segerakApa(await DB.getUser(uid), senarai.slice(0, 5)).then(() => true).catch(e => { console.warn(e); return false; });
+  setFlash(`Polisi disimpan. Peserta boleh lihat di Polisi Takaful Saya.${ace > 0 ? (apa ? ' Kes Closed ACE ' + rm0(ace) + ' masuk APA.' : ' ⚠️ APA tidak dapat dikemas kini – simpan semula nanti.') : ''}`); go(`#/admin/peserta/${uid}`);
 };
 ACTS.padamPolisi = async ({ uid, i }) => {
   const senarai = [...((await DB.polisi(uid))?.senarai || [])]; senarai.splice(Number(i), 1);
-  await DB.polisiSimpan(uid, senarai, me); setFlash('Polisi dipadam.'); go(`#/admin/peserta/${uid}`);
+  await DB.polisiSimpan(uid, senarai, me);
+  await segerakApa(await DB.getUser(uid), senarai).catch(e => console.warn(e));
+  setFlash('Polisi dipadam.'); go(`#/admin/peserta/${uid}`);
 };
+const idPolisi = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+// Kes APA (rk_kes) bagi semua polisi client: masuk APA ejen client (atau admin jika client sendiri)
+async function segerakApa(p, senarai) {
+  const uidEjen = p.ejen || (isAdmin(me) ? me.id : await DB.adminUid());
+  const nama = uidEjen === me.id ? me.nama : (await DB.getEjen(uidEjen).catch(() => null))?.nama || '';
+  await DB.kesSegerak(p, senarai, { uid: uidEjen, nama }, isEjen(me) ? me.id : '');
+}
+
+// --- Admin: ejen (downline) – kelulusan, maklumat, QR & client ---
+r('/admin/ejen', async () => {
+  const [L, ps] = await Promise.all([semuaEjen(true), DB.semuaPeserta()]);
+  const calon = L.filter(e => e.role === 'calon'), ejen = L.filter(e => e.role === 'ejen');
+  const bil = uid => ps.filter(p => p.ejen === uid).length;
+  return { title: 'Ejen', back: '#/admin', body: `${tabsAdmin('j')}
+<div class="card small">Ejen daftar sendiri di halaman log masuk → <b>"Daftar sebagai ejen"</b>. Selepas diluluskan, ejen dapat Panel Ejen (client sendiri sahaja), QR sendiri dan APA. Group sale semua ejen dalam <a href="${pautanApa('#/pasukan')}"><b>MAPA</b></a>.</div>
+<h3>Menunggu kelulusan (${calon.length})</h3>
+${calon.map(e => `<div class="li"><div class="row1"><b>${esc(e.nama)}</b><span class="pill">CALON</span></div>
+  <div class="s">${esc(e.telefon)} · ${esc(e.email)}${e.kod ? ' · kod ' + esc(e.kod) : ''}${e.perekrut ? ' · direkrut ' + esc(e.perekrut) : ''}</div>
+  <div class="two"><button class="btn sm gold" data-act="lulusEjen" data-uid="${e.id}">✅ Luluskan</button><button class="btn sm r" data-act="tolakEjen" data-uid="${e.id}" data-confirm="Tolak ${esc(e.nama)} sebagai ejen? Akaun kekal sebagai peserta biasa.">Tolak</button></div></div>`).join('') || '<p class="small muted">Tiada.</p>'}
+<h3>Ejen aktif (${ejen.length})</h3>
+${ejen.map(e => `<a class="li" href="#/admin/ejen/${e.id}"><div class="row1"><b>${esc(e.nama)}</b><span class="pill b">${bil(e.id)} client</span></div>
+  <div class="s">${esc(e.telefon)}${e.kod ? ' · kod ' + esc(e.kod) : ''}</div></a>`).join('') || '<p class="small muted">Belum ada ejen.</p>'}` };
+}, 'admin');
+ACTS.lulusEjen = async ({ uid }) => { await DB.luluskanEjen(await DB.getUser(uid)); ejenCache = null; setFlash('Ejen diluluskan. Dia boleh log masuk dan guna Panel Ejen & APA.'); route(); };
+ACTS.tolakEjen = async ({ uid }) => { await DB.setRole(uid, 'peserta'); ejenCache = null; setFlash('Pendaftaran ejen ditolak.'); route(); };
+r('/admin/ejen/:uid', async ({ uid }) => {
+  const [u, ej, ps] = await Promise.all([DB.getUser(uid), DB.getEjen(uid).catch(() => null), DB.pesertaEjen(uid).catch(() => [])]);
+  if (!u || u.role !== 'ejen') return go('#/admin/ejen');
+  const e = ej || { nama: u.nama, kod: u.kod || '', telefon: u.telefon || '' };
+  return { title: e.nama, back: '#/admin/ejen', body: `
+<form data-f="ejenEdit" data-uid="${uid}" class="card"><h2>Maklumat ejen</h2>
+  <p class="small muted">Dipapar kepada client ejen ini: butang WhatsApp, Amanah polisi & borang QR.</p>
+  <label>Nama</label><input name="nama" required minlength="2" maxlength="80" value="${esc(e.nama)}">
+  <div class="two"><div><label>Kod ejen</label><input name="kod" maxlength="30" value="${esc(e.kod)}"></div>
+    <div><label>No. telefon (WhatsApp)</label><input name="telefon" maxlength="20" inputmode="tel" value="${esc(e.telefon)}"></div></div>
+  <button class="btn">SIMPAN</button></form>
+<a class="btn o" href="#/admin/qr?e=${uid}">📱 QR & pautan borang ejen ini</a>
+<div class="card"><h3>Client (${ps.length})</h3>${ps.map(p => `<a class="li" href="#/admin/peserta/${p.id}"><div class="row1"><b>${esc(p.nama)}</b>${aksesPill(p)}</div><div class="s">${esc(fmtIc(p.ic))} · ${esc(p.agensi)}</div></a>`).join('') || '<p class="small muted">Belum ada client.</p>'}</div>
+<button class="btn r" data-act="berhentiEjen" data-uid="${uid}" data-confirm="Tukar ${esc(e.nama)} kepada peserta biasa? Panel Ejen & APA ditutup. Client kekal dengan label ejen ini sehingga anda tukar.">Berhentikan ejen</button>` };
+}, 'admin');
+FORMS.ejenEdit = async (v, f) => {
+  const telefon = digit(v.telefon);
+  if (telefon && (telefon.length < 9 || telefon.length > 13)) throw { mesej: 'No. telefon tidak sah.' };
+  await DB.ejenKemas(f.dataset.uid, { nama: v.nama.trim(), kod: (v.kod || '').trim(), telefon }); ejenCache = null; setFlash('Maklumat ejen disimpan.'); route();
+};
+ACTS.berhentiEjen = async ({ uid }) => { await DB.berhentiEjen(await DB.getUser(uid)); ejenCache = null; setFlash('Ejen diberhentikan.'); go('#/admin/ejen'); };
 
 // --- Admin: maklumat ejen (Info) ---
 const ejenBorang = e => `<form data-f="ejen" class="card"><h2>Maklumat ejen</h2>
