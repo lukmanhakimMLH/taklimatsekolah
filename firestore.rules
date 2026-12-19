@@ -133,13 +133,28 @@ service cloud.firestore {
     function ebMe() { return get(/databases/$(db)/documents/eb_users/$(request.auth.uid)).data; }
     function ebAdmin() { return ebHas() && ebMe().role == 'admin'; }
     function ebStaf() { return ebHas() && ebMe().role in ['admin', 'penceramah']; }
+    // Ejen (downline): urus client sendiri sahaja (eb_users.ejen == uid ejen)
+    function ebEjen() { return ebHas() && ebMe().role == 'ejen'; }
+    // Boleh guna semua kemudahan premium (staf & ejen)
+    function ebKerja() { return ebMe().role in ['admin', 'penceramah', 'ejen']; }
+    function ebEjenUid(u) {
+      return ebEjen() && exists(/databases/$(db)/documents/eb_users/$(u))
+        && get(/databases/$(db)/documents/eb_users/$(u)).data.get('ejen', '') == request.auth.uid;
+    }
+    function ebEjenIc(ic) {
+      return ebEjen() && (
+        (exists(/databases/$(db)/documents/eb_mohon/$(ic))
+          && get(/databases/$(db)/documents/eb_mohon/$(ic)).data.get('ejen', '') == request.auth.uid)
+        || (exists(/databases/$(db)/documents/eb_ic/$(ic))
+          && ebEjenUid(get(/databases/$(db)/documents/eb_ic/$(ic)).data.uid)));
+    }
     // Akses penuh: klien takaful, atau bayar RM999 (sah sehingga aksesHingga, 1 tahun)
     function ebPenuh() {
       return ebMe().akses == 'klien' || (ebMe().akses == 'bayar' && ebMe().aksesHingga > request.time);
     }
     // Boleh baca halaman ebook: staf, klien, atau ebook percuma + semakan sudah direkod
     function ebBolehBaca(id) {
-      return ebHas() && (ebMe().role in ['admin', 'penceramah'] || ebPenuh()
+      return ebHas() && (ebKerja() || ebPenuh()
         || (get(/databases/$(db)/documents/eb_ebooks/$(id)).data.percuma == true && exists(/databases/$(db)/documents/eb_semakan/$(ebMe().ic))));
     }
     function ebProfilOk(d) {
@@ -157,7 +172,7 @@ service cloud.firestore {
         && getAfter(/databases/$(db)/documents/eb_aktif/$(u.token)).data.guna == request.auth.uid;
     }
     function ebMohonOk(m, ic) {
-      return m.keys().hasOnly(['ic', 'nama', 'telefon', 'agensi', 'semak', 'icDepan', 'icBelakang', 'slip', 'cbmData', 'ttd', 'setuju', 'ref', 'status', 'createdAt'])
+      return m.keys().hasOnly(['ic', 'nama', 'telefon', 'agensi', 'semak', 'icDepan', 'icBelakang', 'slip', 'cbmData', 'ttd', 'setuju', 'ref', 'ejen', 'status', 'createdAt'])
         && m.ic == ic && m.status == 'baru' && m.setuju == true && m.createdAt == request.time
         && m.nama is string && m.nama.size() > 1 && m.nama.size() < 120
         && m.telefon is string && m.telefon.size() >= 9 && m.telefon.size() < 16
@@ -167,17 +182,27 @@ service cloud.firestore {
         && m.ttd is string && m.ttd.size() < 120000
         && (('gaji' in m.semak) == ('slip' in m)) && (!('slip' in m) || (m.slip is list && m.slip.size() > 0 && m.slip.size() <= 2))
         && (!('cbmData' in m) || m.cbmData is map)
-        && (!('ref' in m) || (m.ref is string && m.ref.size() < 20));
+        && (!('ref' in m) || (m.ref is string && m.ref.size() < 20))
+        && (!('ejen' in m) || (m.ejen is string && exists(/databases/$(db)/documents/eb_ejen/$(m.ejen))));
     }
     // Borang QR awam: sesiapa boleh hantar SEKALI bagi satu IC; hanya admin boleh baca / lulus / tolak
     match /eb_mohon/{ic} {
       allow read, update, delete: if ebAdmin();
+      // ejen: borang client sendiri sahaja; tidak boleh tukar ejen
+      allow read, delete: if ebEjen() && resource.data.get('ejen', '') == request.auth.uid;
+      allow update: if ebEjen() && resource.data.get('ejen', '') == request.auth.uid
+        && request.resource.data.get('ejen', '') == request.auth.uid;
       allow create: if ic.matches('^[0-9]{12}$') && ebMohonOk(request.resource.data, ic);
     }
     match /eb_aktif/{t} {
       allow get: if true;
       allow list, create, delete: if ebAdmin();
-      allow update: if ebAdmin() && changed().hasOnly(['klien']) && request.resource.data.klien is bool && !('guna' in resource.data);
+      allow update: if ebAdmin() && changed().hasOnly(['klien', 'ejen']) && request.resource.data.get('klien', false) is bool
+        && request.resource.data.get('ejen', '') is string && !('guna' in resource.data);
+      allow create: if ebEjen() && request.resource.data.ejen == request.auth.uid
+        && get(/databases/$(db)/documents/eb_mohon/$(request.resource.data.ic)).data.get('ejen', '') == request.auth.uid;
+      allow update: if ebEjen() && resource.data.get('ejen', '') == request.auth.uid
+        && changed().hasOnly(['klien']) && request.resource.data.klien is bool && !('guna' in resource.data);
       allow update: if signedIn() && changed().hasOnly(['guna', 'gunaAt']) && !('guna' in resource.data)
         && request.resource.data.guna == request.auth.uid
         && getAfter(/databases/$(db)/documents/eb_users/$(request.auth.uid)).data.ic == resource.data.ic;
@@ -199,7 +224,8 @@ service cloud.firestore {
         && request.resource.data.tamat is string && request.resource.data.tamat.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$');
     }
     match /eb_users/{uid} {
-      allow read: if signedIn() && (request.auth.uid == uid || ebStaf());
+      allow read: if signedIn() && (request.auth.uid == uid || ebStaf()
+        || (ebEjen() && resource.data.get('ejen', '') == request.auth.uid));
       allow create: if signedIn() && request.auth.uid == uid
         && ebProfilOk(request.resource.data)
         && request.resource.data.ic.matches('^[0-9]{12}$')
@@ -208,17 +234,30 @@ service cloud.firestore {
             || (request.resource.data.akses == 'klien' && request.resource.data.role == 'peserta' && ebAktifSah(request.resource.data)
                 && get(/databases/$(db)/documents/eb_aktif/$(request.resource.data.token)).data.get('klien', false) == true))
         && getAfter(/databases/$(db)/documents/eb_ic/$(request.resource.data.ic)).data.uid == uid
-        && ((request.resource.data.role == 'peserta' && ebAktifSah(request.resource.data))
-            || (request.resource.data.role == 'admin' && getAfter(/databases/$(db)/documents/eb_meta/admin).data.uid == uid));
+        && ((request.resource.data.role == 'peserta' && ebAktifSah(request.resource.data)
+              // client ejen: ejen mesti sama dengan pautan aktif
+              && request.resource.data.get('ejen', '') == get(/databases/$(db)/documents/eb_aktif/$(request.resource.data.token)).data.get('ejen', ''))
+            || (request.resource.data.role == 'admin' && !('ejen' in request.resource.data) && getAfter(/databases/$(db)/documents/eb_meta/admin).data.uid == uid)
+            // daftar sebagai ejen: menunggu kelulusan admin
+            || (request.resource.data.role == 'calon' && request.resource.data.akses == 'free'
+                && !('ejen' in request.resource.data) && !('token' in request.resource.data)
+                && request.resource.data.kod is string && request.resource.data.kod.size() <= 30
+                && request.resource.data.perekrut is string && request.resource.data.perekrut.size() <= 80));
       // peserta kemas kini profil sendiri (bukan IC, email, peranan atau akses)
       allow update: if signedIn() && request.auth.uid == uid && ebProfilOk(request.resource.data)
         && changed().hasOnly(['nama', 'telefon', 'jawatan', 'agensi', 'updatedAt']);
       // admin: tukar akses (free / klien takaful / bayar 1 tahun) & peranan pengguna lain
       allow update: if ebAdmin() && request.auth.uid != uid
-        && changed().hasOnly(['akses', 'aksesOleh', 'aksesAt', 'aksesHingga', 'role', 'updatedAt'])
+        && changed().hasOnly(['akses', 'aksesOleh', 'aksesAt', 'aksesHingga', 'role', 'ejen', 'upline', 'updatedAt'])
         && request.resource.data.akses in ['free', 'klien', 'bayar']
         && (request.resource.data.akses != 'bayar' || request.resource.data.aksesHingga is timestamp)
-        && request.resource.data.role in ['peserta', 'penceramah', 'admin'];
+        && request.resource.data.role in ['peserta', 'penceramah', 'admin', 'ejen', 'calon']
+        && request.resource.data.get('ejen', '') is string && request.resource.data.get('upline', '') is string;
+      // ejen: tukar akses client sendiri (klien takaful / bayar RM999 / free)
+      allow update: if ebEjen() && request.auth.uid != uid && resource.data.get('ejen', '') == request.auth.uid
+        && changed().hasOnly(['akses', 'aksesOleh', 'aksesAt', 'aksesHingga', 'updatedAt'])
+        && request.resource.data.akses in ['free', 'klien', 'bayar']
+        && (request.resource.data.akses != 'bayar' || request.resource.data.aksesHingga is timestamp);
       allow delete: if ebAdmin() && request.auth.uid != uid;
     }
     // indeks No. IC → uid (satu IC satu akaun)
@@ -230,8 +269,8 @@ service cloud.firestore {
     }
     // semakan gaji – diisi penceramah/admin; peserta baca semakan IC sendiri sahaja
     match /eb_semakan/{ic} {
-      allow read: if ebStaf() || (ebHas() && ebMe().ic == ic);
-      allow write: if ebStaf() && ic.matches('^[0-9]{12}$');
+      allow read: if ebStaf() || (ebHas() && ebMe().ic == ic) || ebEjenIc(ic);
+      allow write: if (ebStaf() || ebEjenIc(ic)) && ic.matches('^[0-9]{12}$');
     }
     // Tax Saya: maklumat kalkulator cukai – pemilik sahaja
     match /eb_taxsaya/{uid} {
@@ -242,27 +281,61 @@ service cloud.firestore {
     match /eb_lindung/{uid} {
       allow read, delete: if signedIn() && request.auth.uid == uid;
       allow create, update: if signedIn() && request.auth.uid == uid && ebHas()
-        && (ebPenuh() || ebMe().role in ['admin', 'penceramah']) && request.resource.data.keys().size() < 20;
+        && (ebPenuh() || ebKerja()) && request.resource.data.keys().size() < 20;
     }
     // Pencen Saya: maklumat kalkulator pencen – pemilik sahaja (simpan perlukan akses penuh)
     match /eb_pencen/{uid} {
       allow read, delete: if signedIn() && request.auth.uid == uid;
       allow create, update: if signedIn() && request.auth.uid == uid && ebHas()
-        && (ebPenuh() || ebMe().role in ['admin', 'penceramah']) && request.resource.data.keys().size() < 20;
+        && (ebPenuh() || ebKerja()) && request.resource.data.keys().size() < 20;
     }
     // Bebas Hutang: ebook Snowball/Avalanche dibaca + pelan kalkulator (pemilik sahaja)
     match /eb_hutang/{uid} {
       allow read, delete: if signedIn() && request.auth.uid == uid;
       allow create, update: if signedIn() && request.auth.uid == uid && ebHas()
-        && (ebPenuh() || ebMe().role in ['admin', 'penceramah']) && request.resource.data.keys().size() < 20
+        && (ebPenuh() || ebKerja()) && request.resource.data.keys().size() < 20
         && (!('hutang' in request.resource.data) || request.resource.data.hutang.size() <= 30);
     }
     // Polisi Takaful (cth Khairat Pusaka FWD): admin sahaja isi; pemilik & admin baca
     match /eb_polisi/{uid} {
-      allow read: if signedIn() && (request.auth.uid == uid || ebAdmin());
-      allow create, update: if ebAdmin() && request.resource.data.keys().hasOnly(['senarai', 'oleh', 'updatedAt'])
+      allow read: if signedIn() && (request.auth.uid == uid || ebAdmin() || ebEjenUid(uid));
+      allow create, update: if (ebAdmin() || ebEjenUid(uid)) && request.resource.data.keys().hasOnly(['senarai', 'oleh', 'updatedAt'])
         && request.resource.data.senarai is list && request.resource.data.senarai.size() <= 5;
-      allow delete: if ebAdmin();
+      allow delete: if ebAdmin() || ebEjenUid(uid);
+    }
+    // Ejen (downline): maklumat awam untuk borang QR (?e=uid) & butang WhatsApp client
+    match /eb_ejen/{uid} {
+      allow get: if true;
+      allow list, create, delete: if ebAdmin();
+      allow update: if (ebAdmin() || (ebEjen() && request.auth.uid == uid))
+        && request.resource.data.keys().hasOnly(['nama', 'kod', 'telefon', 'at'])
+        && request.resource.data.nama is string && request.resource.data.nama.size() > 1 && request.resource.data.nama.size() <= 80
+        && request.resource.data.kod is string && request.resource.data.kod.size() <= 30
+        && request.resource.data.telefon is string && request.resource.data.telefon.size() <= 20;
+    }
+
+    // ---------- APA / MAPA / Rekrut (folder ebook/rekrut/) – koleksi rk_* ----------
+    // Leader = admin apps ini. Ejen baca/tulis APA sendiri; leader baca semua.
+    match /rk_rekrut/{id} { allow read, write: if ebAdmin(); }
+    match /rk_apa/{uid} {
+      allow read, write: if ebAdmin() || (ebEjen() && request.auth.uid == uid);
+      match /fail/{fid} { allow read, write: if ebAdmin() || (ebEjen() && request.auth.uid == uid); }
+    }
+    match /rk_config/{id} {
+      allow read: if ebAdmin() || ebEjen();
+      allow write: if ebAdmin();
+    }
+    match /rk_meta/{id} { allow read, write: if ebAdmin(); }
+    match /rk_hierarki/{uid} {
+      allow read: if ebAdmin() || (ebEjen() && request.auth.uid == uid);
+      allow write: if ebAdmin();
+    }
+    // Kes automatik daripada Polisi Takaful (masuk APA ejen sebagai kes Closed)
+    match /rk_kes/{id} {
+      allow read: if ebAdmin() || (ebEjen() && resource.data.ejen == request.auth.uid);
+      allow create, update: if ebAdmin() || (ebEjen() && request.resource.data.ejen == request.auth.uid
+        && ebEjenUid(request.resource.data.klien) && (resource == null || resource.data.ejen == request.auth.uid));
+      allow delete: if ebAdmin() || (ebEjen() && resource.data.ejen == request.auth.uid);
     }
     // Maklumat ejen (dipapar dalam halaman Amanah untuk waris)
     match /eb_meta/ejen {
@@ -298,11 +371,11 @@ service cloud.firestore {
     // Baca, padam & arkib resit sendiri sentiasa dibenarkan (walaupun akses tamat).
     match /eb_resit/{uid}/item/{id} {
       allow read, delete: if signedIn() && request.auth.uid == uid;
-      allow create: if signedIn() && request.auth.uid == uid && ebHas() && (ebPenuh() || ebMe().role in ['admin', 'penceramah']);
+      allow create: if signedIn() && request.auth.uid == uid && ebHas() && (ebPenuh() || ebKerja());
       allow update: if signedIn() && request.auth.uid == uid;
       match /hal/{n} {
         allow read, delete: if signedIn() && request.auth.uid == uid;
-        allow create: if signedIn() && request.auth.uid == uid && ebHas() && (ebPenuh() || ebMe().role in ['admin', 'penceramah'])
+        allow create: if signedIn() && request.auth.uid == uid && ebHas() && (ebPenuh() || ebKerja())
           && request.resource.data.img is string && request.resource.data.img.size() < 1000000;
       }
     }

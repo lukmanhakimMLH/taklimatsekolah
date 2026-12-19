@@ -789,3 +789,15 @@ body.tertutup .lapor{filter:blur(30px)}
 .hb .sc-rumus{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:14px 0}
 .hb .sc-rumus div{background:#fff;border-radius:14px;padding:12px 10px;text-align:center;border-top:4px solid #8b1e2d;animation:ebPop .5s ease both;animation-delay:var(--d)}
 .hb .sc-rumus span{font-size:26px;display:block}.hb .sc-rumus b{display:block;font-size:14px;letter-spacing:.06em}.hb .sc-rumus small{font-size:11.5px;color:var(--mute)}
+/* ---------- Ejen (downline) & APA ---------- */
+.bt-ejen{background:linear-gradient(135deg,#1f2937,#3b4f7a);border:1px solid #c9a24a}
+.ej-apa{display:flex;align-items:center;gap:12px;text-decoration:none;color:#fff;background:linear-gradient(135deg,#13235a,#1e4fd8)}
+.ej-apa .mic{font-size:30px;margin:0}.ej-apa>span:nth-child(2){flex:1;display:flex;flex-direction:column;gap:2px}.ej-apa .small{opacity:.85}.ej-apa .ra{font-size:24px}
+.seg.ej-tapis{display:flex;gap:6px;overflow-x:auto;margin:0 0 10px;padding-bottom:2px}
+.seg.ej-tapis a{white-space:nowrap;padding:6px 12px;border-radius:20px;background:#fff;border:1px solid #d6dbea;text-decoration:none;color:var(--ink);font-weight:700;font-size:13px}
+.seg.ej-tapis a.on{background:var(--pri);color:#fff;border-color:var(--pri)}
+.ej-lbl{color:#1e4fd8;font-weight:700}
+.ej-borang{background:#eef3ff;border:1px solid #bcd0ff;font-size:15px}
+.pl-ace{background:#f3f7ff;border:1px solid #cfdcff;border-radius:12px;padding:4px 12px 2px;margin:10px 0}
+.pl-ace label{color:#1e3a8a}
+a.flash{display:block;text-decoration:none}
