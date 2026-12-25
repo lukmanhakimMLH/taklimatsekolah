@@ -20,7 +20,8 @@ const app = initializeApp(EMU ? { apiKey: 'demo', projectId: qs.get('emu') || 'd
 const auth = getAuth(app);
 const fs = getFirestore(app);
 if (EMU) { connectAuthEmulator(auth, 'http://localhost:9099', { disableWarnings: true }); connectFirestoreEmulator(fs, 'localhost', 8080); }
-const UTAMA = '../' + (EMU ? location.search : '');
+const EMBED = qs.has('embed');   // dibuka dalam Financial Apps (#/apa) – tiada butang sendiri
+const UTAMA = '../' + (EMU ? '?emu=' + qs.get('emu') : '');
 
 /* ---------- peta laluan ---------- */
 const PETA = { rekrut: 'rk_rekrut', apa: 'rk_apa', config: 'rk_config', meta: 'rk_meta', hierarki: 'rk_hierarki' };
@@ -111,6 +112,7 @@ async function kemasUser(uid, d) {
     const b = writeBatch(fs);
     b.update(ref, { role: 'ejen', updatedAt: serverTimestamp() });
     b.set(doc(fs, 'eb_ejen', uid), { nama: u.nama || '', kod: u.kod || '', telefon: u.telefon || '', at: serverTimestamp() });
+    b.set(doc(fs, 'rk_apa', uid), { profile: { nama: u.nama || '', kod: u.kod || '', tel: u.telefon || '' }, updatedAt: Date.now() }, { merge: true });
     return guard(b.commit());
   }
   if (d.status === 'rejected') return guard(updateDoc(ref, { role: 'peserta', updatedAt: serverTimestamp() }));
@@ -125,7 +127,7 @@ function skrin(ikon, tajuk, teks, btn = '') {
   document.getElementById('fab')?.classList.add('hidden'); const n = document.getElementById('nav'); if (n) n.innerHTML = '';
   document.getElementById('app').innerHTML = `<div style="max-width:420px;margin:24px auto 0"><div class="card" style="text-align:center">
     <div style="font-size:40px">${ikon}</div><h2>${tajuk}</h2><p class="muted">${teks}</p>${btn}
-    <a class="btn btn-primary" style="display:block;text-decoration:none;margin-top:8px" href="${UTAMA}">‹ Ke Financial Apps</a></div></div>`;
+    <a class="btn btn-primary" style="display:block;text-decoration:none;margin-top:8px" href="${UTAMA}" target="_top">‹ Ke Financial Apps</a></div></div>`;
 }
 
 /* ---------- aliran selepas log masuk ---------- */
@@ -148,7 +150,8 @@ async function selepasLogin(u) {
   });
 }
 function tambahButang(u) {
-  const top = document.querySelector('header .top'); if (!top || document.getElementById('balik')) return;
+  const top = document.querySelector('header .top'); if (EMBED) document.documentElement.classList.add('embed');
+  if (EMBED || !top || document.getElementById('balik')) return;
   const a = document.createElement('a'); a.id = 'balik'; a.className = 'btn btn-sm'; a.href = UTAMA; a.textContent = '‹ Apps'; a.title = 'Kembali ke Financial Apps';
   a.style.textDecoration = 'none'; top.prepend(a);
   const b = document.createElement('button'); b.id = 'logout'; b.className = 'btn-sm'; b.textContent = '⎋'; b.title = 'Log keluar ' + u.email;

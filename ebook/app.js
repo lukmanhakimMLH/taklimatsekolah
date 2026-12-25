@@ -1,5 +1,5 @@
 // Financial Apps – ebook & semakan untuk peserta taklimat penjawat awam (hash router, tanpa server)
-import * as DB from './db.js?v=14';
+import * as DB from './db.js?v=15';
 import { KOD } from './kod-organisasi.js?v=1';
 import * as TAX from './tax.js?v=1';
 import { CSS as LAP_CSS, CSS_SP, laporanCbm, laporanSpekar, meter, analisis as analisisCbm, TAHAP as TAHAP_CBM, SEBAB, BAND } from './laporan.js?v=3';
@@ -1054,7 +1054,7 @@ const tabsAdmin = on => isEjen(me) ? `<nav class="tabs">
   ${isAdmin(me) ? `<a href="#/admin/kelulusan" class="${on === 'k' ? 'on' : ''}">Kelulusan</a><a href="#/admin/ebook" class="${on === 'e' ? 'on' : ''}">Ebook</a><a href="#/admin/pengumuman" class="${on === 'i' ? 'on' : ''}">Info</a><a href="#/admin/ganjaran" class="${on === 'g' ? 'on' : ''}">Mata</a><a href="#/admin/ejen" class="${on === 'j' ? 'on' : ''}">Ejen</a><a href="${pautanApa()}">📊 APA</a>` : ''}
 </nav>`;
 // APA / MAPA (folder rekrut/, log masuk dikongsi)
-const pautanApa = (h = '#/apa') => 'rekrut/' + (location.search.includes('emu') ? location.search : '') + h;
+const pautanApa = (h = '#/apa') => '#/apa' + (h === '#/apa' ? '' : '?h=' + encodeURIComponent(h.slice(1)));
 let ejenCache = null;
 const semuaEjen = async (segar = false) => (!segar && ejenCache) || (ejenCache = await DB.senaraiEjen().catch(() => []));
 const namaEjen = (uid, L) => (L || ejenCache || []).find(e => e.id === uid)?.nama || '';
@@ -2570,6 +2570,14 @@ async function segerakApa(p, senarai) {
   const nama = uidEjen === me.id ? me.nama : (await DB.getEjen(uidEjen).catch(() => null))?.nama || '';
   await DB.kesSegerak(p, senarai, { uid: uidEjen, nama }, isEjen(me) ? me.id : '');
 }
+
+// --- APA / MAPA dibuka dalam apps ini (bingkai rekrut/, log masuk dikongsi) ---
+r('/apa', (_, q) => {
+  if (!isAdmin(me) && !isEjen(me)) return go('#/');
+  const h = /^\/[\w/-]*$/.test(q.h || '') ? q.h : '/apa', emu = new URLSearchParams(location.search).get('emu');
+  const src = 'rekrut/?embed=1' + (emu ? '&emu=' + encodeURIComponent(emu) : '') + '#' + h;
+  return { title: isAdmin(me) ? 'APA · MAPA' : 'APA Saya', back: '#/admin', cls: 'apa-mode', body: `<iframe class="apa-fr" src="${esc(src)}" title="APA"></iframe>` };
+}, 'kerja');
 
 // --- Admin: ejen (downline) – kelulusan, maklumat, QR & client ---
 r('/admin/ejen', async () => {
