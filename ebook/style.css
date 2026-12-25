@@ -801,3 +801,5 @@ body.tertutup .lapor{filter:blur(30px)}
 .pl-ace{background:#f3f7ff;border:1px solid #cfdcff;border-radius:12px;padding:4px 12px 2px;margin:10px 0}
 .pl-ace label{color:#1e3a8a}
 a.flash{display:block;text-decoration:none}
+body.apa-mode main{max-width:none;padding:0}
+.apa-fr{display:block;width:100%;border:0;background:var(--bg);height:calc(100vh - 52px - env(safe-area-inset-top));height:calc(100dvh - 52px - env(safe-area-inset-top))}

@@ -294,6 +294,8 @@ export async function luluskanEjen(u) {
   const b = writeBatch(fs);
   b.update(d('eb_users', u.id), { role: 'ejen', updatedAt: ts() });
   b.set(d('eb_ejen', u.id), { nama: u.nama, kod: u.kod || '', telefon: u.telefon || '', at: ts() });
+  // APA ejen terus wujud (muncul dalam MAPA); kali pertama ejen hanya isi target
+  b.set(d('rk_apa', u.id), { profile: { nama: u.nama, kod: u.kod || '', tel: u.telefon || '' }, updatedAt: Date.now() }, { merge: true });
   await b.commit();
 }
 export async function berhentiEjen(u) {

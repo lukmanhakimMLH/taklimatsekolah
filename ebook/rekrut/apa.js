@@ -124,21 +124,17 @@ function vSetup(){
   P.nama ||= ME.nama || ''; P.kod ||= ME.kod || ''; P.tel ||= ME.tel || '';
   $('#app').innerHTML = `
     <h2>Selamat datang ke APA ${YEAR} 👋</h2>
-    <p class="muted small" style="margin-top:-6px">Annual Plan anda. Isi sekali sahaja — boleh ubah kemudian di ⚙︎.</p>
+    <p class="muted small" style="margin-top:-6px">Annual Plan anda sudah sedia. Isi <b>target</b> anda sahaja — boleh ubah kemudian di ⚙︎ Tetapan.</p>
     <div class="card">
-      <label>Nama penuh *</label><input id="nama" value="${esc(P.nama)}">
-      <label>Kod ejen</label><input id="kod" value="${esc(P.kod)}">
-      <label>No. tel</label><input id="tel" type="tel" value="${esc(P.tel)}">
-      <label>Goal ACE ${YEAR} (RM) *</label><input id="goal" inputmode="decimal" value="${Y.goal||''}" placeholder="cth: 150000">
-      <div class="row"><div class="grow"><label>Current CE (%)</label><input id="ce" inputmode="decimal" value="${Y.ce||''}"></div>
-      <div class="grow"><label>Current PR (%)</label><input id="pr" inputmode="decimal" value="${Y.pr||''}"></div></div>
+      ${P.nama ? `<div class="small muted">${esc([P.nama, P.kod&&('Kod '+P.kod), P.tel].filter(Boolean).join(' · '))}</div>` : `<label>Nama penuh *</label><input id="nama" value="">`}
+      <label>🎯 Target (Goal ACE) ${YEAR} (RM) *</label><input id="goal" inputmode="decimal" value="${Y.goal||''}" placeholder="cth: 150000">
     </div>
     <button class="btn-primary" style="width:100%" id="ok">Mula</button>`;
   $('#ok').onclick = async () => {
-    const nama=$('#nama').value.trim(), goal=num($('#goal').value);
-    if(!nama || !goal) return toast('Nama dan Goal ACE wajib');
-    Object.assign(P, {nama, kod:$('#kod').value.trim(), tel:$('#tel').value.trim()});
-    Object.assign(Y, {goal, ce:num($('#ce').value), pr:num($('#pr').value)});
+    const nama=(P.nama || $('#nama')?.value || '').trim(), goal=num($('#goal').value);
+    if(!nama || !goal) return toast('Isi target (Goal ACE)');
+    P.nama = nama;
+    Y.goal = goal;
     await save(); APA.route(['apa']);
   };
 }

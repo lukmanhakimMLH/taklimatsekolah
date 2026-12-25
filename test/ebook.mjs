@@ -890,19 +890,29 @@ try {
   // client nampak amanah ejen downline
   await CJ.goto(URL0 + '#/'); await CJ.reload(); await CJ.waitForSelector('.bt-pakses'); await CJ.goto(URL0 + '#/polisi'); await CJ.waitForSelector('.pl-hibah');
   assert.match(await CJ.locator('main').textContent(), /Aiman Ejen Rekaan/);
-  // APA ejen (rekrut/): setup 2027 → kes Closed automatik ACE RM 1,500 (baca sahaja)
-  await J.goto(`/ebook/rekrut/?emu=${PROJ}#/apa`); await J.evaluate(() => localStorage.setItem('qz-year', '2027')); await J.reload();
-  await J.waitForSelector('#goal'); await J.fill('#goal', '120000'); await J.click('#ok');
-  await J.waitForSelector('.tabs'); await J.goto(`/ebook/rekrut/?emu=${PROJ}#/apa/bulan/1`);
-  await J.waitForSelector(`.card.agent:has-text("${vC.nama}")`);
-  assert.match(await J.locator(`.card.agent:has-text("${vC.nama}")`).textContent(), /RM 1,500[^]*Closed/);
+  // APA ejen (dalam apps, #/apa): APA dicipta semasa lulus → kali pertama isi target sahaja → kes Closed automatik ACE RM 1,500 (baca sahaja)
+  assert.equal((await get(`rk_apa/${uidJ}`)).body.fields.profile.mapValue.fields.nama.stringValue, 'Aiman Ejen Rekaan', 'APA dicipta semasa lulus');
+  await J.evaluate(() => localStorage.setItem('qz-year', '2027'));
+  await J.goto(URL0 + '#/admin'); await J.click('a.ej-apa'); await J.waitForSelector('iframe.apa-fr');
+  assert.match(J.url(), /#\/apa$/, 'APA dibuka dalam apps');
+  const FJ = J.frameLocator('iframe.apa-fr');
+  await FJ.locator('#goal').waitFor(); assert.equal(await FJ.locator('#nama').count(), 0, 'kali pertama hanya target');
+  assert.equal(await FJ.locator('#balik').count(), 0, 'tiada butang keluar apps dalam bingkai');
+  await shot(J, 'eb-40a-apa-target');
+  await FJ.locator('#goal').fill('120000'); await FJ.locator('#ok').click();
+  await FJ.locator('.tabs').waitFor(); await FJ.locator('.tabs button:has-text("Bulanan")').click();
+  const kad = FJ.locator(`.card.agent:has-text("${vC.nama}")`); await kad.waitFor();
+  assert.match(await kad.textContent(), /RM 1,500[^]*Closed/);
   await shot(J, 'eb-40-apa-bulan');
-  await J.click(`.card.agent:has-text("${vC.nama}")`); await J.waitForSelector('h2:has-text("Kes dari Polisi")');
+  await kad.click(); await FJ.locator('h2:has-text("Kes dari Polisi")').waitFor();
   assert.ok(!(await get(`rk_apa/${uidJ}`)).body.fields.years.mapValue.fields['2027'].mapValue.fields.months?.mapValue?.fields?.['1']?.arrayValue?.values?.length, 'kes automatik tidak disimpan dalam doc APA');
-  // leader: MAPA nampak ejen & ACE
-  await A.goto(`/ebook/rekrut/?emu=${PROJ}#/pasukan/ejen`); await A.evaluate(() => localStorage.setItem('qz-year', '2027')); await A.reload();
-  await A.waitForSelector(`.card.agent:has-text("Aiman Ejen Rekaan")`, { timeout: 15000 });
-  assert.match(await A.locator(`.card.agent:has-text("Aiman Ejen Rekaan")`).textContent(), /RM 1,500/);
+  // leader: MAPA (dalam apps) nampak ejen & ACE
+  await A.evaluate(() => localStorage.setItem('qz-year', '2027'));
+  await A.goto(URL0 + '#/admin/ejen'); await A.click('a:has-text("MAPA")'); await A.waitForSelector('iframe.apa-fr');
+  const FA = A.frameLocator('iframe.apa-fr');
+  await FA.locator('.tabs button:has-text("Ejen")').click();
+  const kadA = FA.locator('.card.agent:has-text("Aiman Ejen Rekaan")'); await kadA.waitFor({ timeout: 15000 });
+  assert.match(await kadA.textContent(), /RM 1,500/);
   await shot(A, 'eb-41-mapa');
   // admin: label & tapis ejen; tukar client ke admin → kes APA ikut pindah
   await A.goto(URL0 + `#/admin?ejen=${uidJ}`); await A.waitForSelector(`a.li:has-text("${vC.nama}") .ej-lbl`);
